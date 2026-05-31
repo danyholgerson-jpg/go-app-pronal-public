@@ -1,0 +1,124 @@
+{{define "content"}}
+<h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">Krijo Postim të Ri</h1>
+
+<form method="POST" action="/api/posts/create" enctype="multipart/form-data" id="new-post-form">
+    <div class="grid-2">
+        <div class="form-group">
+            <label for="title">Titulli</label>
+            <input type="text" id="title" name="title" class="form-control" required placeholder="p.sh. Apartament në qender" />
+        </div>
+        <div class="form-group">
+            <label for="price">Çmimi (&euro;)</label>
+            <input type="number" id="price" name="price" class="form-control" step="0.01" min="0" required placeholder="0.00" />
+        </div>
+    </div>
+
+    <div class="grid-3">
+        <div class="form-group">
+            <label for="offer_type">Lloji i ofertës</label>
+            <select id="offer_type" name="offer_type" class="form-control" required>
+                <option value="sale">Shitje</option>
+                <option value="rent">Qera</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="type">Lloji i pronës</label>
+            <select id="type" name="type" class="form-control" required>
+                <option value="apartment">Apartment</option>
+                <option value="house">House</option>
+                <option value="villa">Villa</option>
+                <option value="land">Land</option>
+                <option value="commercial">Commercial</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="currency">Monedha</label>
+            <select id="currency" name="currency" class="form-control">
+                <option value="EUR" selected>EUR</option>
+                <option value="USD">USD</option>
+                <option value="ALL">ALL</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="grid-3">
+        <div class="form-group">
+            <label for="bedrooms">Dhoma gjumi</label>
+            <input type="number" id="bedrooms" name="bedrooms" class="form-control" min="0" value="0" />
+        </div>
+        <div class="form-group">
+            <label for="bathrooms">Banjo</label>
+            <input type="number" id="bathrooms" name="bathrooms" class="form-control" min="0" value="0" />
+        </div>
+        <div class="form-group">
+            <label for="area">Sipërfaqja (m&sup2;)</label>
+            <input type="number" id="area" name="area" class="form-control" min="0" value="0" />
+        </div>
+    </div>
+
+    <div class="grid-3">
+        <div class="form-group">
+            <label for="year_built">Viti i ndërtimit</label>
+            <input type="number" id="year_built" name="year_built" class="form-control" min="1900" max="2030" placeholder="2024" />
+        </div>
+        <div class="form-group">
+            <label for="address">Adresa</label>
+            <input type="text" id="address" name="address" class="form-control" required placeholder="Rruga ..." />
+        </div>
+        <div class="form-group">
+            <label for="city">Qyteti</label>
+            <input type="text" id="city" name="city" class="form-control" required placeholder="Tiranë" />
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="form-group">
+            <label for="county">Qarku</label>
+            <input type="text" id="county" name="county" class="form-control" placeholder="Tiranë" />
+        </div>
+        <div class="grid-2" style="gap:8px;">
+            <div class="form-group">
+                <label for="lat">Latitude</label>
+                <input type="text" id="lat" name="lat" class="form-control" placeholder="41.3275" />
+            </div>
+            <div class="form-group">
+                <label for="lng">Longitude</label>
+                <input type="text" id="lng" name="lng" class="form-control" placeholder="19.8187" />
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="description">Përshkrimi</label>
+        <textarea id="description" name="description" class="form-control" rows="5" placeholder="Përshkruani pronën tuaj..."></textarea>
+    </div>
+
+    <div class="form-group">
+        <label for="features">Karakteristikat</label>
+        <select id="features" name="features" class="form-control" multiple style="min-height:100px;">
+            {{range .Features}}
+            <option value="{{.ID}}">{{.Name}}</option>
+            {{end}}
+        </select>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mbani Ctrl për të përzgjedhur më shumë.</div>
+    </div>
+
+    <div class="form-group">
+        <label>Mediat</label>
+        <input type="file" name="media" class="form-control" multiple accept="image/*" />
+    </div>
+
+    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="is_featured" name="is_featured" value="1" style="width:16px;height:16px;accent-color:var(--brand);" />
+        <label for="is_featured" style="margin:0;font-size:14px;">Postim i spikatur (featured)</label>
+    </div>
+
+    <div class="form-group" style="margin-top:20px;">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i data-lucide="send" style="width:16px;height:16px;"></i> Krijo postim
+        </button>
+        <a href="/posts" class="btn btn-secondary btn-lg" style="margin-left:8px;">Anulo</a>
+    </div>
+</form>
+{{end}}

@@ -1,0 +1,75 @@
+{{define "content"}}
+<div class="card">
+    <div class="card-header">
+        <h2>Informacioni i Profilit</h2>
+        <span id="save-status" style="font-size:12px;font-weight:500;color:var(--success);display:none;">I ruajtur</span>
+    </div>
+    <div class="card-body">
+        <form id="profile-form" method="POST" action="/api/profile/update" enctype="multipart/form-data">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+                <div style="position:relative;">
+                    {{if .User.AvatarLink}}
+                    <img src="/{{.User.AvatarLink}}" alt="" style="width:72px;height:72px;border-radius:var(--radius-full);object-fit:cover;background:var(--bg);" />
+                    {{else}}
+                    <div style="width:72px;height:72px;border-radius:var(--radius-full);background:var(--brand-10);display:flex;align-items:center;justify-content:center;">
+                        <svg width="28" height="28" fill="none" stroke="var(--brand)" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </div>
+                    {{end}}
+                    <label for="avatar-upload" style="position:absolute;bottom:-2px;right:-2px;width:28px;height:28px;border-radius:var(--radius-full);background:var(--brand);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--surface);">
+                        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </label>
+                    <input type="file" id="avatar-upload" name="avatar" accept="image/*" style="display:none;" onchange="document.getElementById('profile-form').submit()" />
+                </div>
+                <div>
+                    <div style="font-size:16px;font-weight:700;">{{.User.FirstName}} {{.User.LastName}}</div>
+                    <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">{{.User.Email}}</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="first_name">Emri</label>
+                    <input type="text" id="first_name" name="first_name" class="form-control" value="{{.User.FirstName}}" required />
+                </div>
+                <div class="form-group">
+                    <label for="last_name">Mbiemri</label>
+                    <input type="text" id="last_name" name="last_name" class="form-control" value="{{.User.LastName}}" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="email" id="email" name="email" class="form-control" value="{{.User.Email}}" readonly style="background:var(--bg);color:var(--text-muted);" />
+                    {{if .User.EmailVerified}}
+                    <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
+                    {{else}}
+                    <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
+                    {{end}}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Numri i Telefonit</label>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{.User.MobilePhone}}" placeholder="+355 6X XXX XXXX" />
+                    {{if .User.MobilePhoneVerified}}
+                    <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
+                    {{else}}
+                    <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
+                    {{end}}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="bio">Bio</label>
+                <textarea id="bio" name="bio" class="form-control" rows="3" placeholder="Pak fjalë për veten...">{{if .User.Bio}}{{.User.Bio}}{{end}}</textarea>
+            </div>
+
+            <div style="margin-top:20px;">
+                <button type="submit" class="btn btn-primary btn-lg">Ruaj ndryshimet</button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}

@@ -47,6 +47,13 @@ func main() {
 		TemplateDir:  tmplDir,
 	}
 
+	dashboardHandler := &handlers.DashboardHandler{
+		UserModel:     userModel,
+		ListingModel:  listingModel,
+		CreditService: creditService,
+		TemplateDir:   tmplDir,
+	}
+
 	authHandler := &handlers.AuthHandler{
 		UserModel:          userModel,
 		TemplateDir:        tmplDir,
@@ -125,6 +132,15 @@ func main() {
 
 	// Email verification
 	r.Get("/verify-email", verifyHandler.VerifyEmail)
+
+	// Dashboard routes (authenticated)
+	r.Get("/profile", dashboardHandler.ProfilePage)
+	r.Get("/posts", dashboardHandler.MyPostsPage)
+	r.Get("/new-post", dashboardHandler.NewPostPage)
+	r.Get("/balance", dashboardHandler.BalancePage)
+	r.Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
+	r.Post("/api/posts/delete", dashboardHandler.APIDeletePost)
+	r.Post("/api/balance/transfer", dashboardHandler.APITransferCredits)
 
 	// Agency routes — Public profiles
 	r.Get("/agency/{id}", agencyHandler.AgencyProfile)

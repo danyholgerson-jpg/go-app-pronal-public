@@ -1,0 +1,98 @@
+{{define "content"}}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <h1 style="font-size:20px;font-weight:700;color:var(--text-primary);">Postimet e Mia</h1>
+    <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="location.reload()">
+            <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Rifresko
+        </button>
+        <a href="/new-post" class="btn btn-primary btn-sm">
+            <i data-lucide="plus" style="width:14px;height:14px;"></i> Shto postim të ri
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding:0;">
+        {{if .Listings}}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:40px;">#</th>
+                        <th>Titulli</th>
+                        <th>Lloji i ofertës</th>
+                        <th>Lloji i pronës</th>
+                        <th>Statusi</th>
+                        <th>Krijuar</th>
+                        <th style="width:80px;text-align:center;">Veprim</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $i, $l := .Listings}}
+                    <tr>
+                        <td style="color:var(--text-muted);font-weight:600;">{{add $i 1}}</td>
+                        <td>
+                            <div style="font-weight:600;">{{$l.Title}}</div>
+                            <div style="font-size:12px;color:var(--text-muted);">{{$l.City}}{{if $l.County}}, {{$l.County}}{{end}}</div>
+                        </td>
+                        <td>
+                            {{if eq $l.OfferType "sale"}}
+                            <span class="badge badge-green">Shitje</span>
+                            {{else if eq $l.OfferType "rent"}}
+                            <span class="badge badge-amber">Qera</span>
+                            {{else}}
+                            <span class="badge badge-gray">{{$l.OfferType}}</span>
+                            {{end}}
+                        </td>
+                        <td style="text-transform:capitalize;">{{$l.Type}}</td>
+                        <td>
+                            {{if eq $l.Status "accepted"}}
+                            <span class="badge badge-green">Aktiv</span>
+                            {{else if eq $l.Status "pending"}}
+                            <span class="badge badge-amber">Në pritje</span>
+                            {{else if eq $l.Status "rejected"}}
+                            <span class="badge badge-red">Refuzuar</span>
+                            {{else if eq $l.Status "expired"}}
+                            <span class="badge badge-gray">Skaduar</span>
+                            {{else}}
+                            <span class="badge badge-gray">{{$l.Status}}</span>
+                            {{end}}
+                        </td>
+                        <td style="font-size:13px;color:var(--text-muted);">{{formatDate $l.CreatedAt}}</td>
+                        <td style="text-align:center;">
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete('/api/posts/delete','{{$l.ID}}')">
+                                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 12px;opacity:0.5;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <div style="font-size:15px;font-weight:600;margin-bottom:4px;">Nuk keni postime ende</div>
+            <div style="font-size:13px;">Krijoni postimin tuaj të parë për të filluar.</div>
+            <a href="/new-post" class="btn btn-primary" style="margin-top:16px;">Krijo postim të ri</a>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<script>
+function confirmDelete(url, id) {
+    if (confirm('Jeni të sigurt që doni të fshini këtë postim?')) {
+        var form = new FormData();
+        form.append('id', id);
+        fetch(url, { method: 'POST', body: form })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.success) { location.reload(); }
+                else { alert(d.error || 'Gabim gjatë fshirjes'); }
+            })
+            .catch(function() { alert('Gabim gjatë fshirjes'); });
+    }
+}
+</script>
+{{end}}
