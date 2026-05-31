@@ -1,0 +1,1928 @@
+{
+    "nav": {
+        "home": {
+            "en": "Home",
+            "al": "Kryefaqja",
+            "it": "Casa"
+        },
+        "listings": {
+            "en": "Properties",
+            "al": "Prona",
+            "it": "Immobili"
+        },
+        "about": {
+            "en": "About",
+            "al": "Rreth Nesh",
+            "it": "Chi siamo"
+        },
+        "contact": {
+            "en": "Contact",
+            "al": "Kontakti",
+            "it": "Contatti"
+        },
+        "addPost": {
+            "en": "Add a new post",
+            "al": "Shto një postim të ri",
+            "it": "Aggiungi un annuncio"
+        }
+    },
+    "filter": {
+        "title": {
+            "en": "Filters",
+            "al": "Filtrat",
+            "it": "Filtri"
+        },
+        "search": {
+            "en": "Search location...",
+            "al": "Kërko vendndodhjen...",
+            "it": "Cerca località..."
+        },
+        "propertyType": {
+            "en": "Property Type",
+            "al": "Lloji i Pronës",
+            "it": "Tipo di immobile"
+        },
+        "priceRange": {
+            "en": "Price Range",
+            "al": "Çmimi",
+            "it": "Fascia di prezzo"
+        },
+        "minPrice": {
+            "en": "Min Price",
+            "al": "Çmimi Min",
+            "it": "Prezzo min"
+        },
+        "maxPrice": {
+            "en": "Max Price",
+            "al": "Çmimi Max",
+            "it": "Prezzo max"
+        },
+        "bedrooms": {
+            "en": "Bedrooms",
+            "al": "Dhoma Gjumi",
+            "it": "Camere da letto"
+        },
+        "bathrooms": {
+            "en": "Bathrooms",
+            "al": "Banjo",
+            "it": "Bagni"
+        },
+        "area": {
+            "en": "Area (m²)",
+            "al": "Sipërfaqja (m²)",
+            "it": "Superficie (m²)"
+        },
+        "minArea": {
+            "en": "Min Area",
+            "al": "Sipërfaqja Min",
+            "it": "Superficie min"
+        },
+        "maxArea": {
+            "en": "Max Area",
+            "al": "Sipërfaqja Max",
+            "it": "Superficie max"
+        },
+        "apply": {
+            "en": "Apply Filters",
+            "al": "Apliko Filtrat",
+            "it": "Applica filtri"
+        },
+        "reset": {
+            "en": "Reset",
+            "al": "Rivendos",
+            "it": "Reimposta"
+        },
+        "any": {
+            "en": "Any",
+            "al": "Çdo",
+            "it": "Qualsiasi"
+        },
+        "country": {
+            "en": "Country",
+            "al": "Vendi",
+            "it": "Paese"
+        },
+        "county": {
+            "en": "County \/ Region",
+            "al": "Qarku \/ Rajoni",
+            "it": "Provincia \/ Regione"
+        },
+        "city": {
+            "en": "City",
+            "al": "Qyteti",
+            "it": "Città"
+        },
+        "street": {
+            "en": "Street",
+            "al": "Rruga",
+            "it": "Via"
+        },
+        "clear": {
+            "en": "Clear",
+            "al": "Pastro",
+            "it": "Cancella"
+        }
+    },
+    "type": {
+        "all": {
+            "en": "All Types",
+            "al": "Të Gjitha",
+            "it": "Tutti i tipi"
+        },
+        "apartment": {
+            "en": "Apartment",
+            "al": "Apartament",
+            "it": "Appartamento"
+        },
+        "house": {
+            "en": "Detached House",
+            "al": "Shtëpi private",
+            "it": "Casa indipendente"
+        },
+        "villa": {
+            "en": "Villa",
+            "al": "Vilë",
+            "it": "Villa"
+        },
+        "office": {
+            "en": "Office",
+            "al": "Zyrë",
+            "it": "Ufficio"
+        },
+        "warehouse": {
+            "en": "Warehouse",
+            "al": "Magazinë",
+            "it": "Magazzino"
+        },
+        "land_plot": {
+            "en": "Plot of Land",
+            "al": "Tokë truall",
+            "it": "Terreno edificabile"
+        },
+        "land_agricultural": {
+            "en": "Agricultural Land",
+            "al": "Tokë arë",
+            "it": "Terreno agricolo"
+        },
+        "penthouse": {
+            "en": "Penthouse",
+            "al": "Penthouse",
+            "it": "Attico"
+        },
+        "townhouse": {
+            "en": "Townhouse",
+            "al": "Shtëpi Qyteti",
+            "it": "Casa a schiera"
+        }
+    },
+    "property": {
+        "price": {
+            "en": "Price",
+            "al": "Çmimi",
+            "it": "Prezzo"
+        },
+        "beds": {
+            "en": "Beds",
+            "al": "Dhoma",
+            "it": "Camere"
+        },
+        "baths": {
+            "en": "Baths",
+            "al": "Banjo",
+            "it": "Bagni"
+        },
+        "sqm": {
+            "en": "m²",
+            "al": "m²",
+            "it": "m²"
+        },
+        "description": {
+            "en": "Description",
+            "al": "Përshkrimi",
+            "it": "Descrizione"
+        },
+        "features": {
+            "en": "Features",
+            "al": "Karakteristikat",
+            "it": "Caratteristiche"
+        },
+        "location": {
+            "en": "Location",
+            "al": "Vendndodhja",
+            "it": "Posizione"
+        },
+        "showLocationGoogleMaps": {
+            "en": "Show location in Google Maps",
+            "al": "Shfaq vendndodhjen në Google Maps",
+            "it": "Mostra posizione su Google Maps"
+        },
+        "contactAgent": {
+            "en": "Contact Agent",
+            "al": "Kontakto Agjentin",
+            "it": "Contatta agente"
+        },
+        "scheduleViewing": {
+            "en": "Schedule Viewing",
+            "al": "Cakto Vizitë",
+            "it": "Prenota visita"
+        },
+        "forSale": {
+            "en": "For Sale",
+            "al": "Për Shitje",
+            "it": "In vendita"
+        },
+        "featured": {
+            "en": "Featured",
+            "al": "Premium",
+            "it": "Premium"
+        },
+        "new": {
+            "en": "New",
+            "al": "E Re",
+            "it": "Nuovo"
+        },
+        "gallery": {
+            "en": "Gallery",
+            "al": "Galeria",
+            "it": "Galleria"
+        },
+        "overview": {
+            "en": "Overview",
+            "al": "Pasqyrë",
+            "it": "Panoramica"
+        },
+        "details": {
+            "en": "Details",
+            "al": "Detajet",
+            "it": "Dettagli"
+        },
+        "yearBuilt": {
+            "en": "Year Built",
+            "al": "Viti i Ndërtimit",
+            "it": "Anno di costruzione"
+        },
+        "views": {
+            "en": "Views",
+            "al": "Shikime",
+            "it": "Visualizzazioni"
+        },
+        "parking": {
+            "en": "Parking",
+            "al": "Parking",
+            "it": "Parcheggio"
+        },
+        "floor": {
+            "en": "Floor",
+            "al": "Kati",
+            "it": "Piano"
+        },
+        "heating": {
+            "en": "Heating",
+            "al": "Ngrohja",
+            "it": "Riscaldamento"
+        },
+        "cooling": {
+            "en": "Cooling",
+            "al": "Ftohja",
+            "it": "Raffrescamento"
+        },
+        "publicationDate": {
+            "en": "Publication date",
+            "al": "Data e publikimit",
+            "it": "Data di pubblicazione"
+        },
+        "postNotFound": {
+            "en": "Post not found",
+            "al": "Postimi nuk u gjet",
+            "it": "Annuncio non trovato"
+        }
+    },
+    "map": {
+        "drawZone": {
+            "en": "Draw Search Zone",
+            "al": "Vizato Zonën e Kërkimit",
+            "it": "Disegna zona di ricerca"
+        },
+        "drawPolygon": {
+            "en": "Draw Area",
+            "al": "Vizato Zonën",
+            "it": "Disegna area"
+        },
+        "clearZone": {
+            "en": "Clear Area",
+            "al": "Pastro Zonën",
+            "it": "Cancella area"
+        },
+        "areaDrawn": {
+            "en": "Area drawn on map",
+            "al": "Zona e vizatuar në hartë",
+            "it": "Area disegnata sulla mappa"
+        },
+        "searchArea": {
+            "en": "Search this area",
+            "al": "Kërko në këtë zonë",
+            "it": "Cerca in questa area"
+        }
+    },
+    "listings": {
+        "title": {
+            "en": "Properties",
+            "al": "Prona",
+            "it": "Immobili"
+        },
+        "titleSale": {
+            "en": "Properties for Sale",
+            "al": "Prona për Shitje",
+            "it": "Immobili in vendita"
+        },
+        "titleRent": {
+            "en": "Properties for Rent",
+            "al": "Prona me Qera",
+            "it": "Immobili in affitto"
+        },
+        "titleAll": {
+            "en": "Properties",
+            "al": "Prona",
+            "it": "Immobili"
+        },
+        "results": {
+            "en": "results found",
+            "al": "rezultate u gjetën",
+            "it": "risultati trovati"
+        },
+        "sortBy": {
+            "en": "Sort by",
+            "al": "Rendit sipas",
+            "it": "Ordina per"
+        },
+        "newest": {
+            "en": "Newest",
+            "al": "Më të Rejat",
+            "it": "Più recenti"
+        },
+        "priceAsc": {
+            "en": "Price: Low to High",
+            "al": "Çmimi: Ulët në Lartë",
+            "it": "Prezzo: dal più basso"
+        },
+        "priceDesc": {
+            "en": "Price: High to Low",
+            "al": "Çmimi: Lartë në Ulët",
+            "it": "Prezzo: dal più alto"
+        },
+        "areaAsc": {
+            "en": "Area: Small to Large",
+            "al": "Sipërfaqja: Vogël në Madhe",
+            "it": "Superficie: dalla più piccola"
+        },
+        "viewDetails": {
+            "en": "View Details",
+            "al": "Shiko Detajet",
+            "it": "Vedi dettagli"
+        },
+        "showMap": {
+            "en": "Show Map",
+            "al": "Shfaq Hartën",
+            "it": "Mostra mappa"
+        },
+        "showList": {
+            "en": "Show List",
+            "al": "Shfaq Listën",
+            "it": "Mostra elenco"
+        },
+        "loadMore": {
+            "en": "Load more data",
+            "al": "Ngarko më shumë",
+            "it": "Carica altri"
+        },
+        "noResults": {
+            "en": "No properties found matching your criteria.",
+            "al": "Nuk u gjetën pronë që përputhen me kriteret tuaja.",
+            "it": "Nessun immobile trovato in base ai criteri."
+        }
+    },
+    "listedBy": {
+        "agent": {
+            "en": "Agent",
+            "al": "Agjent",
+            "it": "Agente"
+        },
+        "owner": {
+            "en": "Owner",
+            "al": "Pronar",
+            "it": "Proprietario"
+        }
+    },
+    "agent": {
+        "title": {
+            "en": "Contact Agent",
+            "al": "Kontakto Agjentin",
+            "it": "Contatta agente"
+        },
+        "call": {
+            "en": "Call",
+            "al": "Thirr",
+            "it": "Chiama"
+        },
+        "email": {
+            "en": "Email",
+            "al": "Email",
+            "it": "Email"
+        },
+        "whatsapp": {
+            "en": "WhatsApp",
+            "al": "WhatsApp",
+            "it": "WhatsApp"
+        },
+        "sendMessage": {
+            "en": "Send Message",
+            "al": "Dërgo Mesazh",
+            "it": "Invia messaggio"
+        },
+        "yourName": {
+            "en": "Your Name",
+            "al": "Emri Juaj",
+            "it": "Il tuo nome"
+        },
+        "yourEmail": {
+            "en": "Your Email",
+            "al": "Email-i Juaj",
+            "it": "La tua email"
+        },
+        "yourPhone": {
+            "en": "Your Phone",
+            "al": "Telefoni Juaj",
+            "it": "Il tuo telefono"
+        },
+        "message": {
+            "en": "Message",
+            "al": "Mesazhi",
+            "it": "Messaggio"
+        },
+        "profile": {
+            "en": "Agent Profile",
+            "al": "Profili i agjentit",
+            "it": "Profilo agente"
+        },
+        "listings": {
+            "en": "Agent Listings",
+            "al": "Listimet e agjentit",
+            "it": "Annunci dell'agente"
+        }
+    },
+    "agency": {
+        "profile": {
+            "en": "Agency Profile",
+            "al": "Profili i agjensisë",
+            "it": "Profilo dell'agenzia"
+        },
+        "listings": {
+            "en": "Agency Listings",
+            "al": "Listimet e agjensisë",
+            "it": "Annunci agenzia"
+        },
+        "yearCreated": {
+            "en": "Year created",
+            "al": "Viti i krijimit",
+            "it": "Anno di fondazione"
+        },
+        "noListings": {
+            "en": "No active listings from this agency.",
+            "al": "Nuk ka listime aktive nga kjo agjenci.",
+            "it": "Nessun annuncio attivo da questa agenzia."
+        },
+        "name": {
+            "en": "Name",
+            "al": "Emri",
+            "it": "Nome"
+        },
+        "description": {
+            "en": "Description",
+            "al": "Përshkrimi",
+            "it": "Descrizione"
+        },
+        "address": {
+            "en": "Address",
+            "al": "Adresa",
+            "it": "Indirizzo"
+        },
+        "city": {
+            "en": "City",
+            "al": "Qyteti",
+            "it": "Città"
+        },
+        "county": {
+            "en": "County",
+            "al": "Qarku",
+            "it": "Provincia"
+        },
+        "fullAddress": {
+            "en": "Full address",
+            "al": "Adresa e plotë",
+            "it": "Indirizzo completo"
+        },
+        "email": {
+            "en": "Email",
+            "al": "Email",
+            "it": "Email"
+        },
+        "phone": {
+            "en": "Phone number",
+            "al": "Numri i telefonit",
+            "it": "Numero di telefono"
+        },
+        "socialMedia": {
+            "en": "Social media",
+            "al": "Rrjetet sociale",
+            "it": "Social media"
+        }
+    },
+    "general": {
+        "back": {
+            "en": "Back",
+            "al": "Kthehu",
+            "it": "Indietro"
+        },
+        "share": {
+            "en": "Share",
+            "al": "Ndaj",
+            "it": "Condividi"
+        },
+        "save": {
+            "en": "Save",
+            "al": "Ruaj",
+            "it": "Salva"
+        },
+        "saved": {
+            "en": "Saved",
+            "al": "E Ruajtur",
+            "it": "Salvato"
+        },
+        "loading": {
+            "en": "Loading...",
+            "al": "Duke ngarkuar...",
+            "it": "Caricamento..."
+        },
+        "error": {
+            "en": "Could not load listings.",
+            "al": "Nuk u ngarkuan listimet.",
+            "it": "Impossibile caricare gli annunci."
+        }
+    },
+    "filter3": {
+        "pageTitle": {
+            "en": "Filters",
+            "al": "Filtra",
+            "it": "Filtri"
+        },
+        "searchType": {
+            "en": "Offer type",
+            "al": "Lloji i ofertës",
+            "it": "Tipo di offerta"
+        },
+        "all": {
+            "en": "All",
+            "al": "Të gjitha",
+            "it": "Tutti"
+        },
+        "rent": {
+            "en": "For Rent",
+            "al": "Me qera",
+            "it": "In affitto"
+        },
+        "sale": {
+            "en": "For Sale",
+            "al": "Në Shitje",
+            "it": "In vendita"
+        },
+        "zone": {
+            "en": "Area",
+            "al": "Zona",
+            "it": "Zona"
+        },
+        "zonePlaceholder": {
+            "en": "City \/ Region...",
+            "al": "Qyteti \/ Qarku...",
+            "it": "Città \/ Regione..."
+        },
+        "ambiente": {
+            "en": "Property type",
+            "al": "Ambiente",
+            "it": "Tipo di immobile"
+        },
+        "choose": {
+            "en": "Choose",
+            "al": "Zgjidh",
+            "it": "Scegli"
+        },
+        "multiChoice": {
+            "en": "(multi choice)",
+            "al": "(zgjidhje të shumfishta)",
+            "it": "(scelta multipla)"
+        },
+        "moreFilters": {
+            "en": "More filters",
+            "al": "Më shumë filtra",
+            "it": "Altri filtri"
+        },
+        "applyFilters": {
+            "en": "Apply Filters",
+            "al": "Apliko Filtra",
+            "it": "Applica filtri"
+        },
+        "price": {
+            "en": "Price",
+            "al": "Çmimi",
+            "it": "Prezzo"
+        },
+        "area": {
+            "en": "Area",
+            "al": "Sipërfaqja",
+            "it": "Superficie"
+        },
+        "from": {
+            "en": "From",
+            "al": "nga",
+            "it": "Da"
+        },
+        "to": {
+            "en": "To",
+            "al": "deri",
+            "it": "A"
+        },
+        "min": {
+            "en": "Min",
+            "al": "Min",
+            "it": "Min"
+        },
+        "max": {
+            "en": "Max",
+            "al": "Maks",
+            "it": "Max"
+        },
+        "bedrooms": {
+            "en": "Bedrooms",
+            "al": "Dhoma",
+            "it": "Camere"
+        },
+        "bathrooms": {
+            "en": "Bathrooms",
+            "al": "Bagno",
+            "it": "Bagni"
+        },
+        "rooms": {
+            "en": "Rooms",
+            "al": "Dhoma",
+            "it": "Camere"
+        },
+        "listedBy": {
+            "en": "Listed by",
+            "al": "Publikuar nga",
+            "it": "Pubblicato da"
+        },
+        "agency": {
+            "en": "Agency",
+            "al": "Agjensi",
+            "it": "Agenzia"
+        },
+        "owner": {
+            "en": "Owner",
+            "al": "Pronar",
+            "it": "Proprietario"
+        },
+        "tipoApartment": {
+            "en": "Apartment",
+            "al": "Apartament",
+            "it": "Appartamento"
+        },
+        "tipoHouse": {
+            "en": "Detached House",
+            "al": "Shtëpi private",
+            "it": "Casa indipendente"
+        },
+        "tipoVilla": {
+            "en": "Villa",
+            "al": "Vilë",
+            "it": "Villa"
+        },
+        "tipoOffice": {
+            "en": "Office",
+            "al": "Zyrë",
+            "it": "Ufficio"
+        },
+        "tipoWarehouse": {
+            "en": "Warehouse",
+            "al": "Magazinë",
+            "it": "Magazzino"
+        },
+        "tipoLandPlot": {
+            "en": "Plot of Land",
+            "al": "Tokë truall",
+            "it": "Terreno edificabile"
+        },
+        "tipoLandAgricultural": {
+            "en": "Agricultural Land",
+            "al": "Tokë arë",
+            "it": "Terreno agricolo"
+        },
+        "offers": {
+            "en": "Offers",
+            "al": "Resultate",
+            "it": "Offerte"
+        },
+        "isNew": {
+            "en": "New listing",
+            "al": "Njoftime të reja",
+            "it": "Nuovo annuncio"
+        },
+        "onlyNew": {
+            "en": "Show only new listings",
+            "al": "Shfaq vetëm listimet e reja",
+            "it": "Mostra solo annunci nuovi"
+        },
+        "publicationDate": {
+            "en": "Publication date",
+            "al": "Data e publikimit",
+            "it": "Data di pubblicazione"
+        },
+        "drawSearchArea": {
+            "en": "Draw search area",
+            "al": "Vizato zonën e kërkimit",
+            "it": "Disegna zona di ricerca"
+        },
+        "drawAreaHint": {
+            "en": "Click on the map to add points. Draw at least 3 points, then click Done.",
+            "al": "Klikoni në hartë për të shtuar pika. Vizatoni të paktën 3 pika, pastaj klikoni Përfundo.",
+            "it": "Clicca sulla mappa per aggiungere punti. Disegna almeno 3 punti, poi clicca Fine."
+        },
+        "done": {
+            "en": "Done",
+            "al": "Përfundo",
+            "it": "Fine"
+        }
+    },
+    "dashboard": {
+        "title": {
+            "en": "Dashboard",
+            "al": "Paneli",
+            "it": "Pannello"
+        },
+        "openMenu": {
+            "en": "Open menu",
+            "al": "Hap menunë",
+            "it": "Apri menu"
+        },
+        "logout": {
+            "en": "Logout",
+            "al": "Dil",
+            "it": "Esci"
+        },
+        "navUserProfile": {
+            "en": "User profile",
+            "al": "Profili i përdoruesit",
+            "it": "Profilo utente"
+        },
+        "navMyAgencyProfile": {
+            "en": "My agency profile",
+            "al": "Profili i agjensisë",
+            "it": "Profilo della mia agenzia"
+        },
+        "navMyTeamMembers": {
+            "en": "My Team members",
+            "al": "Anëtarët e ekipit",
+            "it": "Membri del team"
+        },
+        "navNewMembershipRequests": {
+            "en": "New membership requests",
+            "al": "Kërkesa të reja për anëtarësim",
+            "it": "Richieste di adesione"
+        },
+        "navMyPosts": {
+            "en": "My posts",
+            "al": "Postimet e mia",
+            "it": "I miei annunci"
+        },
+        "navCreateNewPost": {
+            "en": "Create new post",
+            "al": "Krijo postim të ri",
+            "it": "Crea nuovo annuncio"
+        },
+        "navMyDirectPosts": {
+            "en": "My direct posts",
+            "al": "Postimet e mia direkte",
+            "it": "I miei annunci diretti"
+        },
+        "navMyAgencyPosts": {
+            "en": "My Agency posts",
+            "al": "Postimet e agjensisë",
+            "it": "Annunci dell'agenzia"
+        },
+        "navCreateNewAgencyData": {
+            "en": "Create New Agency Data",
+            "al": "Krijo të dhëna agjensie",
+            "it": "Crea dati agenzia"
+        },
+        "navRequestAgencyMembership": {
+            "en": "Request Agency membership",
+            "al": "Kërko anëtarësim në agjensi",
+            "it": "Richiedi adesione agenzia"
+        },
+        "navAgentsManual": {
+            "en": "Agent's Manual",
+            "al": "Manuali i agjentit",
+            "it": "Manuale agente"
+        },
+        "navMyAgencyBalance": {
+            "en": "My agency balance",
+            "al": "Bilanci i agjensisë",
+            "it": "Saldo agenzia"
+        },
+        "navMyBalance": {
+            "en": "My balance",
+            "al": "Bilanci im",
+            "it": "Il mio saldo"
+        },
+        "profileTitle": {
+            "en": "User profile",
+            "al": "Profili i përdoruesit",
+            "it": "Profilo utente"
+        },
+        "changeAvatar": {
+            "en": "Change avatar",
+            "al": "Ndrysho avatarin",
+            "it": "Cambia avatar"
+        },
+        "firstName": {
+            "en": "First name",
+            "al": "Emri",
+            "it": "Nome"
+        },
+        "lastName": {
+            "en": "Last name",
+            "al": "Mbiemri",
+            "it": "Cognome"
+        },
+        "username": {
+            "en": "Username",
+            "al": "Emri i përdoruesit",
+            "it": "Nome utente"
+        },
+        "email": {
+            "en": "Email",
+            "al": "Email",
+            "it": "Email"
+        },
+        "mobile": {
+            "en": "Mobile",
+            "al": "Celular",
+            "it": "Cellulare"
+        },
+        "type": {
+            "en": "Type",
+            "al": "Lloji",
+            "it": "Tipo"
+        },
+        "verified": {
+            "en": "verified",
+            "al": "i verifikuar",
+            "it": "verificato"
+        },
+        "notYetVerified": {
+            "en": "not yet verified",
+            "al": "ende i paverifikuar",
+            "it": "non ancora verificato"
+        },
+        "sendVerificationEmail": {
+            "en": "Send verification email",
+            "al": "Dërgo email verifikimi",
+            "it": "Invia email di verifica"
+        },
+        "sendVerificationSms": {
+            "en": "Send verification SMS",
+            "al": "Dërgo SMS verifikimi",
+            "it": "Invia SMS di verifica"
+        },
+        "sending": {
+            "en": "Sending...",
+            "al": "Duke dërguar...",
+            "it": "Invio..."
+        },
+        "sendAgainIn": {
+            "en": "Send again in %s sec",
+            "al": "Dërgo përsëri në %s sek",
+            "it": "Reinvia tra %s sec"
+        },
+        "sendEmailSuccess": {
+            "en": "Verification code sent. Check your email and enter the code below.",
+            "al": "Kodi i verifikimit u dërgua. Kontrolloni emailin dhe vendosni kodin më poshtë.",
+            "it": "Codice inviato. Controlla l'email e inserisci il codice."
+        },
+        "sendEmailSuccessCode": {
+            "en": " Your code: %s",
+            "al": " Kodi juaj: %s",
+            "it": " Il tuo codice: %s"
+        },
+        "sendEmailError": {
+            "en": "Failed to send verification email.",
+            "al": "Dërgimi i emailit të verifikimit dështoi.",
+            "it": "Invio email fallito."
+        },
+        "emailVerifySuccess": {
+            "en": "Email verified.",
+            "al": "Emaili u verifikua.",
+            "it": "Email verificata."
+        },
+        "emailVerifyError": {
+            "en": "Invalid code.",
+            "al": "Kod i pavlefshëm.",
+            "it": "Codice non valido."
+        },
+        "enterCodeEmailError": {
+            "en": "Please enter the 6-digit code from your email.",
+            "al": "Vendosni kodin 6-shifror nga emaili.",
+            "it": "Inserisci il codice a 6 cifre dall'email."
+        },
+        "sendSmsSuccess": {
+            "en": "Verification code sent. Check your SMS.",
+            "al": "Kodi i verifikimit u dërgua. Kontrolloni SMS-in.",
+            "it": "Codice inviato. Controlla l'SMS."
+        },
+        "sendSmsError": {
+            "en": "Failed to send SMS.",
+            "al": "Dërgimi i SMS dështoi.",
+            "it": "Invio SMS fallito."
+        },
+        "mobileVerifySuccess": {
+            "en": "Mobile verified.",
+            "al": "Celulari u verifikua.",
+            "it": "Cellulare verificato."
+        },
+        "mobileVerifyError": {
+            "en": "Invalid code.",
+            "al": "Kod i pavlefshëm.",
+            "it": "Codice non valido."
+        },
+        "enterCodeSmsError": {
+            "en": "Please enter the code from your SMS.",
+            "al": "Vendosni kodin nga SMS-i.",
+            "it": "Inserisci il codice dall'SMS."
+        },
+        "requestFailed": {
+            "en": "Request failed.",
+            "al": "Kërkesa dështoi.",
+            "it": "Richiesta fallita."
+        },
+        "enterCodeEmail": {
+            "en": "Enter the 6-digit code from your email:",
+            "al": "Vendos kodin 6-shifror nga emaili:",
+            "it": "Inserisci il codice a 6 cifre dall'email:"
+        },
+        "enterCodeEmailShort": {
+            "en": "Enter the 6-digit code:",
+            "al": "Vendos kodin 6-shifror:",
+            "it": "Inserisci il codice a 6 cifre:"
+        },
+        "enterCodeSms": {
+            "en": "Enter the code from SMS:",
+            "al": "Vendos kodin nga SMS:",
+            "it": "Inserisci il codice dall'SMS:"
+        },
+        "verify": {
+            "en": "Verify",
+            "al": "Verifiko",
+            "it": "Verifica"
+        },
+        "bioExperience": {
+            "en": "Bio \/ Experience",
+            "al": "Bio \/ Përvoja",
+            "it": "Bio \/ Esperienza"
+        },
+        "editProfile": {
+            "en": "Edit profile",
+            "al": "Ndrysho profilin",
+            "it": "Modifica profilo"
+        },
+        "mobileUsePrefix": {
+            "en": "Mobile (use + prefix and number)",
+            "al": "Celular (përdor + dhe numrin)",
+            "it": "Cellulare (usa prefisso + e numero)"
+        },
+        "numberMinDigits": {
+            "en": "Number (min 10 digits)",
+            "al": "Numri (min 10 shifra)",
+            "it": "Numero (min 10 cifre)"
+        },
+        "optional": {
+            "en": "Optional",
+            "al": "Opsional",
+            "it": "Opzionale"
+        },
+        "saveChanges": {
+            "en": "Save changes",
+            "al": "Ruaj ndryshimet",
+            "it": "Salva modifiche"
+        },
+        "cancel": {
+            "en": "Cancel",
+            "al": "Anullo",
+            "it": "Annulla"
+        },
+        "profileUpdateSuccess": {
+            "en": "Profile updated.",
+            "al": "Profili u përditësua.",
+            "it": "Profilo aggiornato."
+        },
+        "profileUpdateError": {
+            "en": "Failed to update profile.",
+            "al": "Përditësimi i profilit dështoi.",
+            "it": "Aggiornamento profilo fallito."
+        },
+        "mobileFormatError": {
+            "en": "Mobile must use format: + prefix and then number (at least 10 digits).",
+            "al": "Celulari duhet të përdorë format: + dhe pastaj numri (të paktën 10 shifra).",
+            "it": "Il cellulare deve usare il formato: + prefisso e numero (almeno 10 cifre)."
+        },
+        "success": {
+            "en": "Success",
+            "al": "Sukses",
+            "it": "Successo"
+        },
+        "error": {
+            "en": "Error",
+            "al": "Gabim",
+            "it": "Errore"
+        },
+        "ok": {
+            "en": "OK",
+            "al": "OK",
+            "it": "OK"
+        },
+        "confirmPopupTitle": {
+            "en": "Confirm",
+            "al": "Konfirmo",
+            "it": "Conferma"
+        },
+        "confirmPopupCancel": {
+            "en": "Cancel",
+            "al": "Anullo",
+            "it": "Annulla"
+        },
+        "confirmPopupDelete": {
+            "en": "Delete",
+            "al": "Fshi",
+            "it": "Elimina"
+        },
+        "deletePostConfirmMessage": {
+            "en": "Delete this post?<br>It will be marked for deletion and removed by the cleanup job.",
+            "al": "Fshini këtë postim?<br>Do të shënohet për fshirje dhe do të hiqet nga detyra e pastrimit.",
+            "it": "Eliminare questo annuncio?<br>Sarà contrassegnato per la rimozione."
+        },
+        "revivePostConfirmMessage": {
+            "en": "Revive this post?<br>1 credit will be used. The post will be active again with valid_until = today + 30 days.",
+            "al": "Ringjallni këtë postim?<br>Do të përdoret 1 kredit. Postimi do të jetë përsëri aktiv me valid_until = sot + 30 ditë.",
+            "it": "Riattivare questo annuncio?<br>Verrà usato 1 credito. L'annuncio sarà di nuovo attivo."
+        },
+        "postCreated": {
+            "en": "Post created.",
+            "al": "Postimi u krijua.",
+            "it": "Annuncio creato."
+        },
+        "postUpdatedCredit": {
+            "en": "Post updated. 1 credit used.",
+            "al": "Postimi u përditësua. U përdor 1 kredit.",
+            "it": "Annuncio aggiornato. 1 credito usato."
+        },
+        "failedToUpdatePost": {
+            "en": "Failed to update post.",
+            "al": "Përditësimi i postimit dështoi.",
+            "it": "Aggiornamento annuncio fallito."
+        },
+        "failedToDeleteAccount": {
+            "en": "Failed to delete account.",
+            "al": "Fshirja e llogarisë dështoi.",
+            "it": "Eliminazione account fallita."
+        },
+        "errorCreatingPost": {
+            "en": "Error creating post.",
+            "al": "Gabim gjatë krijimit të postimit.",
+            "it": "Errore nella creazione dell'annuncio."
+        },
+        "postRevived": {
+            "en": "Post revived.",
+            "al": "Postimi u ringjall.",
+            "it": "Annuncio riattivato."
+        },
+        "failedToRevivePost": {
+            "en": "Failed to revive post.",
+            "al": "Ringjallja e postimit dështoi.",
+            "it": "Riattivazione annuncio fallita."
+        },
+        "myAgencyProfile": {
+            "en": "My agency profile",
+            "al": "Profili i agjensisë",
+            "it": "Profilo della mia agenzia"
+        },
+        "name": {
+            "en": "Name",
+            "al": "Emri",
+            "it": "Nome"
+        },
+        "manager": {
+            "en": "Manager",
+            "al": "Menaxheri",
+            "it": "Responsabile"
+        },
+        "yearCreated": {
+            "en": "Year created",
+            "al": "Viti i krijimit",
+            "it": "Anno di fondazione"
+        },
+        "active": {
+            "en": "Active",
+            "al": "Aktiv",
+            "it": "Attivo"
+        },
+        "subscriptionUntil": {
+            "en": "Subscription until",
+            "al": "Abonimi deri më",
+            "it": "Abbonamento fino al"
+        },
+        "county": {
+            "en": "County",
+            "al": "Qarku",
+            "it": "Provincia"
+        },
+        "city": {
+            "en": "City",
+            "al": "Qyteti",
+            "it": "Città"
+        },
+        "address": {
+            "en": "Address",
+            "al": "Adresa",
+            "it": "Indirizzo"
+        },
+        "phone": {
+            "en": "Phone number",
+            "al": "Numri i telefonit",
+            "it": "Numero di telefono"
+        },
+        "description": {
+            "en": "Description",
+            "al": "Përshkrimi",
+            "it": "Descrizione"
+        },
+        "descriptionEnglish": {
+            "en": "Description (English)",
+            "al": "Përshkrimi (Anglisht)",
+            "it": "Descrizione (inglese)"
+        },
+        "location": {
+            "en": "Location",
+            "al": "Vendndodhja",
+            "it": "Posizione"
+        },
+        "showLocationGoogleMaps": {
+            "en": "Show location in Google Maps",
+            "al": "Shfaq vendndodhjen në Google Maps",
+            "it": "Mostra su Google Maps"
+        },
+        "editAgencyProfile": {
+            "en": "Edit agency profile",
+            "al": "Ndrysho profilin e agjensisë",
+            "it": "Modifica profilo dell'agenzia"
+        },
+        "aboutYourAgency": {
+            "en": "About your agency",
+            "al": "Rreth agjensisë tuaj",
+            "it": "Riguardo alla tua agenzia"
+        },
+        "aboutYourAgencyEnglish": {
+            "en": "About your agency (English)",
+            "al": "Rreth agjensisë (anglisht)",
+            "it": "Riguardo alla tua agenzia (inglese)"
+        },
+        "streetAndNumber": {
+            "en": "Street and number",
+            "al": "Rruga dhe numri",
+            "it": "Via e numero"
+        },
+        "egTirana": {
+            "en": "e.g. Tirana",
+            "al": "p.sh. Tirana",
+            "it": "es. Tirana"
+        },
+        "eg2020": {
+            "en": "e.g. 2020",
+            "al": "p.sh. 2020",
+            "it": "es. 2020"
+        },
+        "egPrimeRealEstate": {
+            "en": "e.g. Prime Real Estate",
+            "al": "p.sh. Prime Real Estate",
+            "it": "es. Prime Real Estate"
+        },
+        "newManagerSelected": {
+            "en": "New manager selected (will be saved on Save changes)",
+            "al": "Menaxher i ri i zgjedhur (ruhet me Ruaj ndryshimet)",
+            "it": "Nuovo responsabile selezionato (salvato con Salva modifiche)"
+        },
+        "changeManager": {
+            "en": "Change manager",
+            "al": "Ndrysho menaxherin",
+            "it": "Cambia responsabile"
+        },
+        "mapClickHint": {
+            "en": "Click on the map to place the pin. You can drag the pin to adjust.",
+            "al": "Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin.",
+            "it": "Clicca sulla mappa per posizionare il pin. Puoi trascinarlo."
+        },
+        "mapLocationRequired": {
+            "en": "Location is required.",
+            "al": "Vendndodhja është e detyrueshme.",
+            "it": "La posizione è obbligatoria."
+        },
+        "mapSetLocationRequired": {
+            "en": "Please set the location on the map.",
+            "al": "Ju lutemi vendosni vendndodhjen në hartë.",
+            "it": "Imposta la posizione sulla mappa."
+        },
+        "socialMedia": {
+            "en": "Social media URLs",
+            "al": "Linket e rrjetave sociale",
+            "it": "URL social media"
+        },
+        "colNumber": {
+            "en": "#",
+            "al": "#",
+            "it": "#"
+        },
+        "action": {
+            "en": "Action",
+            "al": "Veprim",
+            "it": "Azione"
+        },
+        "loadMoreData": {
+            "en": "Load more data",
+            "al": "Ngarko më shumë",
+            "it": "Carica altri"
+        },
+        "refreshList": {
+            "en": "Refresh list",
+            "al": "Rifresko listën",
+            "it": "Aggiorna elenco"
+        },
+        "noTeamMembers": {
+            "en": "No team members in your agency.",
+            "al": "Nuk ka anëtarë në agjensinë tuaj.",
+            "it": "Nessun membro nella tua agenzia."
+        },
+        "noDirectPosts": {
+            "en": "No direct posts yet.",
+            "al": "Nuk ka ende postime direkte.",
+            "it": "Nessun annuncio diretto."
+        },
+        "noAgencyPosts": {
+            "en": "No agency posts yet.",
+            "al": "Nuk ka ende postime të agjensisë.",
+            "it": "Nessun annuncio dell'agenzia."
+        },
+        "noPosts": {
+            "en": "No posts yet.",
+            "al": "Nuk ka ende postime.",
+            "it": "Nessun annuncio."
+        },
+        "noMembershipRequests": {
+            "en": "No new membership requests.",
+            "al": "Nuk ka kërkesa të reja për anëtarësim.",
+            "it": "Nessuna richiesta di adesione."
+        },
+        "loadingDot": {
+            "en": "Loading…",
+            "al": "Duke ngarkuar…",
+            "it": "Caricamento…"
+        },
+        "loadingAgencies": {
+            "en": "Loading agencies…",
+            "al": "Duke ngarkuar agjensitë…",
+            "it": "Caricamento agenzie…"
+        },
+        "noAgenciesAvailable": {
+            "en": "No agencies available.",
+            "al": "Nuk ka agjensi të disponueshme.",
+            "it": "Nessuna agenzia disponibile."
+        },
+        "deactivate": {
+            "en": "Deactivate",
+            "al": "Çaktivizo",
+            "it": "Disattiva"
+        },
+        "activate": {
+            "en": "Activate",
+            "al": "Aktivizo",
+            "it": "Attiva"
+        },
+        "delete": {
+            "en": "Delete",
+            "al": "Fshi",
+            "it": "Elimina"
+        },
+        "deletePost": {
+            "en": "Delete post",
+            "al": "Fshi postimin",
+            "it": "Elimina annuncio"
+        },
+        "deleteMyAccount": {
+            "en": "Delete my account",
+            "al": "Fshi llogarinë time",
+            "it": "Elimina il mio account"
+        },
+        "deleteAccountConfirm": {
+            "en": "Are you sure you want to delete your account? All your data will be lost and this cannot be undone.",
+            "al": "Jeni të sigurt që dëshironi të fshini llogarinë tuaj? Të gjitha të dhënat tuaja do të humben dhe ky veprim nuk mund të anulohet.",
+            "it": "Sei sicuro di voler eliminare il tuo account? Tutti i dati andranno persi."
+        },
+        "accountDeleted": {
+            "en": "Your account is deleted.",
+            "al": "Llogaria juaj është fshirë.",
+            "it": "Il tuo account è stato eliminato."
+        },
+        "upgradeUser": {
+            "en": "Upgrade user",
+            "al": "Bëhu agjent",
+            "it": "Passa a agente"
+        },
+        "upgradeUserConfirm": {
+            "en": "Upgrade your account to agent? You will be able to create an agency and list properties as an agent. Your credits will not change.",
+            "al": "Ndrysho llogarinë nga përdorues i thjeshtë në agjent? Do të mund të krijoni një agjenci dhe të listoni pronat si agjent. Kreditet tuaja nuk do të ndryshojnë.",
+            "it": "Passare il tuo account ad agente? Potrai creare un'agenzia e inserire annunci come agente. I tuoi crediti non cambieranno."
+        },
+        "upgradeUserSuccess": {
+            "en": "Account upgraded to agent.",
+            "al": "Llogaria u kthye në agjent.",
+            "it": "Account passato ad agente."
+        },
+        "revivePost": {
+            "en": "Revive post",
+            "al": "Ringjall postimin",
+            "it": "Riattiva annuncio"
+        },
+        "askReview": {
+            "en": "Ask for fast review",
+            "al": "Kërko postim të shpejtë",
+            "it": "Richiedi revisione rapida"
+        },
+        "askReviewSending": {
+            "en": "Sending…",
+            "al": "Duke dërguar…",
+            "it": "Invio…"
+        },
+        "askReviewSuccess": {
+            "en": "Verification completed. Your post has been accepted. 1 credit was deducted from your balance.",
+            "al": "Verifikimi përfundoi. Postimi juaj është pranuar. U zbrit 1 kredit nga bilanci juaj.",
+            "it": "Verifica completata. Il tuo annuncio è stato accettato. 1 credito dedotto."
+        },
+        "askReviewError": {
+            "en": "Review request failed.",
+            "al": "Kërkesa për rishikim dështoi.",
+            "it": "Richiesta di revisione fallita."
+        },
+        "askReviewNoCredit": {
+            "en": "Not enough credits. Ask Review uses 1 credit.",
+            "al": "Nuk keni kredite të mjaftueshme. Kërko rishikim përdor 1 kredit.",
+            "it": "Crediti insufficienti. Richiedi revisione usa 1 credito."
+        },
+        "askReviewNotAccepted": {
+            "en": "Listing was reviewed and could not be accepted. 1 credit was deducted. Credits for the listing were refunded.",
+            "al": "Listimi u rishikua dhe nuk u pranua. U zbrit 1 kredit. Kreditet e listimit u kthyen.",
+            "it": "L'annuncio è stato revisionato e non accettato. 1 credito dedotto. Crediti rimborsati."
+        },
+        "changeResp": {
+            "en": "Change Resp",
+            "al": "Ndrysho përgjegjësin",
+            "it": "Cambia resp."
+        },
+        "backToTeamMembers": {
+            "en": "Back to team members",
+            "al": "Kthehu te anëtarët",
+            "it": "Torna ai membri"
+        },
+        "agentDetails": {
+            "en": "Agent details",
+            "al": "Detajet e agjentit",
+            "it": "Dettagli agente"
+        },
+        "backToList": {
+            "en": "Back to list",
+            "al": "Kthehu te lista",
+            "it": "Torna all'elenco"
+        },
+        "agencyBalance": {
+            "en": "Agency balance",
+            "al": "Bilanci i agjensisë",
+            "it": "Saldo agenzia"
+        },
+        "yourBalance": {
+            "en": "Your balance",
+            "al": "Bilanci juaj",
+            "it": "Il tuo saldo"
+        },
+        "buyCredits": {
+            "en": "Buy credits",
+            "al": "Bli kredite",
+            "it": "Acquista crediti"
+        },
+        "transferCredits": {
+            "en": "Transfer credits",
+            "al": "Transfero kredite",
+            "it": "Trasferisci crediti"
+        },
+        "transferAmount": {
+            "en": "Transfer amount",
+            "al": "Shuma e transferimit",
+            "it": "Importo trasferimento"
+        },
+        "transferTo": {
+            "en": "Transfer to",
+            "al": "Transfero për",
+            "it": "Trasferisci a"
+        },
+        "searchByIdUsername": {
+            "en": "Search by ID, username, first or last name",
+            "al": "Kërko sipas ID, emrit, mbiemrit",
+            "it": "Cerca per ID, nome utente, nome o cognome"
+        },
+        "transfer": {
+            "en": "Transfer",
+            "al": "Transfero",
+            "it": "Trasferisci"
+        },
+        "createNewAgencyData": {
+            "en": "Create New Agency Data",
+            "al": "Krijo të dhëna agjensie",
+            "it": "Crea dati agenzia"
+        },
+        "agencyName": {
+            "en": "Agency name",
+            "al": "Emri i agjensisë",
+            "it": "Nome agenzia"
+        },
+        "createAgency": {
+            "en": "Create agency",
+            "al": "Krijo agjensi",
+            "it": "Crea agenzia"
+        },
+        "requestAgencyMembership": {
+            "en": "Request Agency membership",
+            "al": "Kërko anëtarësim në agjensi",
+            "it": "Richiedi adesione agenzia"
+        },
+        "chooseOneAgency": {
+            "en": "Choose one agency and click Request. You can have only one pending request at a time. To cancel a request, click Cancel request.",
+            "al": "Zgjidh një agjensi dhe kliko Kërko. Mund të keni vetëm një kërkesë në pritje. Për ta anuluar, kliko Anullo kërkesën.",
+            "it": "Scegli un'agenzia e clicca Richiedi. Una sola richiesta in sospeso. Per annullare, clicca Annulla."
+        },
+        "agency": {
+            "en": "Agency",
+            "al": "Agjensi",
+            "it": "Agenzia"
+        },
+        "createNewPost": {
+            "en": "Create new post",
+            "al": "Krijo postim të ri",
+            "it": "Crea nuovo annuncio"
+        },
+        "verifyContactFirst": {
+            "en": "You need to verify your contact details before creating a post.",
+            "al": "Duhet të verifikoni të dhënat e kontaktit para se të krijoni një postim.",
+            "it": "Devi verificare i tuoi contatti prima di creare un annuncio."
+        },
+        "verifyEmailOrPhone": {
+            "en": "Please verify at least your email address or your mobile phone number in the Profile view, then return here to create a new post.",
+            "al": "Ju lutemi verifikoni të paktën emailin ose numrin e celularit në Profil, pastaj kthehuni këtu për të krijuar një postim.",
+            "it": "Verifica almeno email o cellulare nel Profilo, poi torna qui per creare un annuncio."
+        },
+        "agencyManagerVerifyFirst": {
+            "en": "The agency manager must verify their email before posts can be created.",
+            "al": "Menaxheri i agjensisë duhet të verifikojë emailin e tij para se të krijohen postime.",
+            "it": "Il responsabile dell'agenzia deve verificare la sua email prima di poter creare annunci."
+        },
+        "agencyManagerVerifyEmail": {
+            "en": "Please ask the agency manager to verify their email address in the Profile view. Until then, creating a new post is not allowed.",
+            "al": "Ju lutemi kërkojini menaxherit të agjensisë të verifikojë emailin në Profil. Derisa të verifikohet, nuk lejohet krijimi i postimeve.",
+            "it": "Chiedi al responsabile dell'agenzia di verificare la sua email nel Profilo. Fino ad allora non è possibile creare annunci."
+        },
+        "selectOfferType": {
+            "en": "Select offer type",
+            "al": "Zgjidh llojin e ofertës",
+            "it": "Seleziona tipo di offerta"
+        },
+        "forSale": {
+            "en": "For sale",
+            "al": "Për shitje",
+            "it": "In vendita"
+        },
+        "forRent": {
+            "en": "For rent",
+            "al": "Me qira",
+            "it": "In affitto"
+        },
+        "propertyDescription": {
+            "en": "Property description",
+            "al": "Përshkrimi i pronës",
+            "it": "Descrizione immobile"
+        },
+        "suggestBetter": {
+            "en": "Suggest a better version",
+            "al": "Sugjero një version më të mirë",
+            "it": "Suggerisci una versione migliore"
+        },
+        "applyNewSuggestions": {
+            "en": "Apply new suggestions",
+            "al": "Apliko sugjerimet e reja",
+            "it": "Applica nuovi suggerimenti"
+        },
+        "leaveEmptyAutoTranslate": {
+            "en": "Leave empty to be automatically translated",
+            "al": "Lëre bosh për përkthim automatik",
+            "it": "Lascia vuoto per traduzione automatica"
+        },
+        "translateToEnglish": {
+            "en": "Translate",
+            "al": "Përkthe",
+            "it": "Traduci"
+        },
+        "applyNewTranslation": {
+            "en": "Apply new translation",
+            "al": "Apliko përkthimin e ri",
+            "it": "Applica nuova traduzione"
+        },
+        "price": {
+            "en": "Price",
+            "al": "Çmimi",
+            "it": "Prezzo"
+        },
+        "currency": {
+            "en": "Currency",
+            "al": "Valuta",
+            "it": "Valuta"
+        },
+        "rooms": {
+            "en": "Rooms",
+            "al": "Dhoma",
+            "it": "Camere"
+        },
+        "bathrooms": {
+            "en": "Bathrooms",
+            "al": "Banjo",
+            "it": "Bagni"
+        },
+        "areaSqm": {
+            "en": "Area (m²)",
+            "al": "Sipërfaqja (m²)",
+            "it": "Superficie (m²)"
+        },
+        "yearBuilt": {
+            "en": "Year built",
+            "al": "Viti i ndërtimit",
+            "it": "Anno di costruzione"
+        },
+        "floor": {
+            "en": "Floor (kati)",
+            "al": "Kati",
+            "it": "Piano"
+        },
+        "egFloor": {
+            "en": "e.g. 2",
+            "al": "p.sh. 2",
+            "it": "es. 2"
+        },
+        "floorRequiredForApartment": {
+            "en": "Required only for apartments.",
+            "al": "E detyrueshme vetëm për apartamente.",
+            "it": "Obbligatorio solo per appartamenti."
+        },
+        "pricePlaceholder": {
+            "en": "0",
+            "al": "0",
+            "it": "0"
+        },
+        "roomsPlaceholder": {
+            "en": "0",
+            "al": "0",
+            "it": "0"
+        },
+        "bathroomsPlaceholder": {
+            "en": "0",
+            "al": "0",
+            "it": "0"
+        },
+        "areaPlaceholder": {
+            "en": "0",
+            "al": "0",
+            "it": "0"
+        },
+        "locationRequired": {
+            "en": "Location",
+            "al": "Vendndodhja",
+            "it": "Posizione"
+        },
+        "features": {
+            "en": "Features",
+            "al": "Karakteristikat",
+            "it": "Caratteristiche"
+        },
+        "noFeaturesDefined": {
+            "en": "No features defined.",
+            "al": "Nuk ka karakteristika të përcaktuara.",
+            "it": "Nessuna caratteristica definita."
+        },
+        "creditPerPost": {
+            "en": "Each post uses 1 credit from your balance.",
+            "al": "Çdo postim përdor 1 kredit nga bilanci juaj.",
+            "it": "Ogni annuncio usa 1 credito dal tuo saldo."
+        },
+        "creditPerPostAgency": {
+            "en": "Each post uses 1 credit from the agency balance.",
+            "al": "Çdo postim përdor 1 kredit nga bilanci i agjensisë.",
+            "it": "Ogni annuncio usa 1 credito dal saldo agenzia."
+        },
+        "featureListingExtra": {
+            "en": "Feature this listing (5 extra credits, 6 total)",
+            "al": "Thekso këtë listim (5 kredite shtesë, 6 gjithsej)",
+            "it": "Metti in evidenza (5 crediti extra, 6 totali)"
+        },
+        "featureListingHint": {
+            "en": "You need 6 credits to use this option. Your balance:",
+            "al": "Duhen 6 kredite për këtë opsion. Bilanci juaj:",
+            "it": "Servono 6 crediti per questa opzione. Il tuo saldo:"
+        },
+        "showMobileInPost": {
+            "en": "Show mobile number on listing",
+            "al": "Shfaq numrin e telefonit në listim",
+            "it": "Mostra numero di telefono nell'annuncio"
+        },
+        "featureListingAvailable": {
+            "en": "Feature listing (6 credits) is available when you have at least 6 credits.",
+            "al": "Listimi i theksuar (6 kredite) është i disponueshëm kur keni të paktën 6 kredite.",
+            "it": "Annuncio in evidenza (6 crediti) disponibile con almeno 6 crediti."
+        },
+        "imagesUpTo10": {
+            "en": "Images (up to 10)",
+            "al": "Imazhe (deri në 10)",
+            "it": "Immagini (fino a 10)"
+        },
+        "imagesUpToN": {
+            "en": "Images (up to {n})",
+            "al": "Imazhe (deri në {n})",
+            "it": "Immagini (fino a {n})"
+        },
+        "selectMultipleImages": {
+            "en": "You can select multiple image files at once. Maximum 10 images.",
+            "al": "Mund të zgjidhni disa skedarë njëherësh. Maksimumi 10 imazhe.",
+            "it": "Puoi selezionare più file. Massimo 10 immagini."
+        },
+        "selectMultipleImagesN": {
+            "en": "You can select multiple image files at once. Maximum {n} images.",
+            "al": "Mund të zgjidhni disa skedarë njëherësh. Maksimumi {n} imazhe.",
+            "it": "Puoi selezionare più file. Massimo {n} immagini."
+        },
+        "clearImages": {
+            "en": "Clear images",
+            "al": "Pastro imazhet",
+            "it": "Cancella immagini"
+        },
+        "maxImagesErrorLong": {
+            "en": "Maximum {max} images allowed. You selected {selected}. Please select no more than {max} images (you have {already} already).",
+            "al": "Maksimumi {max} imazhe të lejuara. Zgjidhët {selected}. Ju lutemi zgjidhni jo më shumë se {max} imazhe (keni {already} tashmë).",
+            "it": "Massimo {max} immagini. Ne hai selezionate {selected}. Seleziona al massimo {max} (già {already})."
+        },
+        "maxImagesErrorShort": {
+            "en": "Maximum {max} images allowed.",
+            "al": "Maksimumi {max} imazhe të lejuara.",
+            "it": "Massimo {max} immagini consentite."
+        },
+        "createPost": {
+            "en": "Create post",
+            "al": "Krijo postim",
+            "it": "Crea annuncio"
+        },
+        "yourContact": {
+            "en": "Your contact",
+            "al": "Kontakti juaj",
+            "it": "Il tuo contatto"
+        },
+        "owner": {
+            "en": "Owner",
+            "al": "Pronari",
+            "it": "Proprietario"
+        },
+        "creditPerEdit": {
+            "en": "1 credit is consumed for each edit.",
+            "al": "1 kredit konsumohet për çdo ndryshim.",
+            "it": "1 credito per ogni modifica."
+        },
+        "editPost": {
+            "en": "Edit post",
+            "al": "Ndrysho postimin",
+            "it": "Modifica annuncio"
+        },
+        "addMoreImages": {
+            "en": "Add more images",
+            "al": "Shto më shumë imazhe",
+            "it": "Aggiungi altre immagini"
+        },
+        "optionalMax10": {
+            "en": "Optional. Max 10 images per post in total. Existing images are kept. Same formats as create (JPG, PNG, GIF).",
+            "al": "Opsional. Maks 10 imazhe për postim. Formatet: JPG, PNG, GIF.",
+            "it": "Opzionale. Max 10 immagini per annuncio. Formati: JPG, PNG, GIF."
+        },
+        "optionalMaxN": {
+            "en": "Optional. Max {n} images per post in total. Existing images are kept. Same formats as create (JPG, PNG, GIF).",
+            "al": "Opsional. Maks {n} imazhe për postim në total. Imazhet ekzistuese mbahen. Të njëjtat formate si në krijim (JPG, PNG, GIF).",
+            "it": "Opzionale. Max {n} immagini. Formati: JPG, PNG, GIF."
+        },
+        "rent": {
+            "en": "Rent",
+            "al": "Qira",
+            "it": "Affitto"
+        },
+        "sale": {
+            "en": "Sale",
+            "al": "Shitje",
+            "it": "Vendita"
+        },
+        "yes": {
+            "en": "Yes",
+            "al": "Po",
+            "it": "Sì"
+        },
+        "no": {
+            "en": "No",
+            "al": "Jo",
+            "it": "No"
+        },
+        "propertyType": {
+            "en": "Property Type",
+            "al": "Lloji i pronës",
+            "it": "Tipo di immobile"
+        },
+        "responsableAgent": {
+            "en": "Responsable (agent)",
+            "al": "Përgjegjës (agjenti)",
+            "it": "Responsabile (agente)"
+        },
+        "defaultCurrencyEuro": {
+            "en": "Default currency is Euro",
+            "al": "Valuta e parazgjedhur është Euro",
+            "it": "Valuta predefinita: Euro"
+        },
+        "titleLabel": {
+            "en": "Title",
+            "al": "Titulli",
+            "it": "Titolo"
+        },
+        "colOfferType": {
+            "en": "Offer type",
+            "al": "Lloji i ofertës",
+            "it": "Tipo di offerta"
+        },
+        "created": {
+            "en": "Created",
+            "al": "Krijuar",
+            "it": "Creato"
+        },
+        "status": {
+            "en": "Status",
+            "al": "Statusi",
+            "it": "Stato"
+        },
+        "newManagerHint": {
+            "en": "New manager selected (will be saved on Save changes)",
+            "al": "Menaxher i ri i zgjedhur (ruhet me Ruaj ndryshimet)",
+            "it": "Nuovo responsabile (salvato con Salva modifiche)"
+        },
+        "minMaxBalance": {
+            "en": "Min: 1, max:",
+            "al": "Min: 1, max:",
+            "it": "Min: 1, max:"
+        },
+        "yourCurrentBalance": {
+            "en": "(your current balance).",
+            "al": "(bilanci juaj aktual).",
+            "it": "(il tuo saldo attuale)."
+        },
+        "applicationsNavigator": {
+            "en": "Applications navigator",
+            "al": "Navigatori i aplikacioneve",
+            "it": "Navigatore applicazioni"
+        },
+        "realEstateAgentFor": {
+            "en": "Real Estate Agent for ",
+            "al": "Agjent i pasurive të paluajtshme për ",
+            "it": "Agente immobiliare per "
+        },
+        "responsibleAgentUpdated": {
+            "en": "Responsible agent updated.",
+            "al": "Përgjegjësi (agjenti) u përditësua.",
+            "it": "Agente responsabile aggiornato."
+        },
+        "couldNotUpdateResponsibleAgent": {
+            "en": "Could not update responsible agent.",
+            "al": "Përditësimi i përgjegjësit dështoi.",
+            "it": "Aggiornamento responsabile fallito."
+        },
+        "transferAmountMin": {
+            "en": "Transfer amount must be at least 1.",
+            "al": "Shuma e transferimit duhet të jetë të paktën 1.",
+            "it": "L'importo deve essere almeno 1."
+        },
+        "notEnoughCreditsTransfer": {
+            "en": "Not enough credits. Each transfer costs at least 1 credit. Your balance: ",
+            "al": "Nuk keni kredite të mjaftueshme. Çdo transferim kushton të paktën 1 kredit. Bilanci juaj: ",
+            "it": "Crediti insufficienti. Ogni trasferimento costa almeno 1 credito. Il tuo saldo: "
+        },
+        "selectUserToTransferTo": {
+            "en": "Please select a user to transfer to.",
+            "al": "Ju lutemi zgjidhni një përdorues për të transferuar.",
+            "it": "Seleziona un utente a cui trasferire."
+        },
+        "invalidResponseServer": {
+            "en": "Invalid response from server. Please try again.",
+            "al": "Përgjigje e pavlefshme nga serveri. Ju lutemi provoni përsëri.",
+            "it": "Risposta non valida dal server. Riprova."
+        },
+        "transferFailed": {
+            "en": "Transfer failed.",
+            "al": "Transferimi dështoi.",
+            "it": "Trasferimento fallito."
+        },
+        "postMarkedForDeletion": {
+            "en": "Post marked for deletion.",
+            "al": "Postimi u shënua për fshirje.",
+            "it": "Annuncio contrassegnato per eliminazione."
+        },
+        "failedToMarkPostForDeletion": {
+            "en": "Failed to mark post for deletion.",
+            "al": "Shënimi i postimit për fshirje dështoi.",
+            "it": "Impossibile contrassegnare per eliminazione."
+        },
+        "reviewRequestedStatusUpdated": {
+            "en": "Review requested. Status updated.",
+            "al": "Kërkesa për rishikim u dërgua. Statusi u përditësua.",
+            "it": "Revisione richiesta. Stato aggiornato."
+        },
+        "reviewRequestFailed": {
+            "en": "Review request failed.",
+            "al": "Kërkesa për rishikim dështoi.",
+            "it": "Richiesta di revisione fallita."
+        },
+        "activated": {
+            "en": "Activated.",
+            "al": "U aktivizua.",
+            "it": "Attivato."
+        },
+        "deactivated": {
+            "en": "Deactivated.",
+            "al": "U çaktivizua.",
+            "it": "Disattivato."
+        },
+        "failedToAccept": {
+            "en": "Failed to accept.",
+            "al": "Pranimi dështoi.",
+            "it": "Accettazione fallita."
+        },
+        "failedToReject": {
+            "en": "Failed to reject.",
+            "al": "Refuzimi dështoi.",
+            "it": "Rifiuto fallito."
+        },
+        "notEnoughCreditsCreate": {
+            "en": "Not enough credits. Each post costs 1 credit. ",
+            "al": "Nuk keni kredite të mjaftueshme. Çdo postim kushton 1 kredit. ",
+            "it": "Crediti insufficienti. Ogni annuncio costa 1 credito. "
+        }
+    },
+    "buyCredits": {
+        "purchaseSuccess": {
+            "en": "Purchase successful",
+            "al": "Blerja u krye me sukses",
+            "it": "Acquisto completato"
+        },
+        "creditsAdded": {
+            "en": "%d credits have been added to your balance.",
+            "al": "%d kredite u shtuan në balancën tuaj.",
+            "it": "%d crediti sono stati aggiunti al tuo saldo."
+        },
+        "redirectingToBalance": {
+            "en": "Redirecting to My balance in %d seconds...",
+            "al": "Ridrejtimi te Bilanci im në %d sekonda...",
+            "it": "Reindirizzamento al Mio saldo tra %d secondi..."
+        },
+        "goToBalance": {
+            "en": "Go to My balance now",
+            "al": "Shko te Bilanci im tani",
+            "it": "Vai al Mio saldo ora"
+        }
+    }
+}

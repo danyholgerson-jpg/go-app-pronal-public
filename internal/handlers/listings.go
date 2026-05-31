@@ -1,0 +1,220 @@
+package handlers
+
+import (
+	"encoding/json"
+	"html/template"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
+	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+)
+
+// ListingsHandler holds dependencies for listing-related handlers.
+type ListingsHandler struct {
+	ListingModel *models.ListingModel
+	TemplateDir  string
+	I18n         *I18nHelper
+}
+
+// I18nHelper provides access to the i18n translations.
+type I18nHelper struct {
+	TranslationsPath string
+}
+
+// HomePage renders the homepage with the new split-panel design.
+func (h *ListingsHandler) HomePage(w http.ResponseWriter, r *http.Request) {
+	lang := middleware.GetLang(r)
+	data := map[string]interface{}{
+		"Lang":             lang,
+		"IsAuthenticated":  middleware.IsAuthenticated(r),
+		"UserID":           middleware.GetUserIDStr(r),
+	}
+
+	h.renderTemplate(w, r, "home.html", data)
+}
+
+// PropertyDetail renders the property detail page.
+func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Invalid property ID", http.StatusBadRequest)
+		return
+	}
+
+	listing, err := h.ListingModel.GetByID(id)
+	if err != nil {
+		if err == models.ErrNotFound {
+			lang := middleware.GetLang(r)
+			data := map[string]interface{}{
+				"Lang":            lang,
+				"IsAuthenticated": middleware.IsAuthenticated(r),
+				"UserID":          middleware.GetUserIDStr(r),
+				"Error":           "Post not found",
+			}
+			h.renderTemplate(w, r, "property_detail.html", data)
+			return
+		}
+		log.Printf("get listing error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	lang := middleware.GetLang(r)
+	data := map[string]interface{}{
+		"Lang":             lang,
+		"IsAuthenticated":  middleware.IsAuthenticated(r),
+		"UserID":           middleware.GetUserIDStr(r),
+		"Listing":          listing,
+	}
+
+	h.renderTemplate(w, r, "property_detail.html", data)
+}
+
+// APIListings handles the API endpoint for listing data.
+// Query parameters:
+//   - All filter keys (search_type, offer_type, min_price, max_price, etc.)
+//   - for_map=1 — returns JSON array of map pins
+//   - count_only=1 — returns JSON object with count
+//   - id=N — returns JSON object of a single listing
+//   - offset=N, limit=N — pagination
+func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	query := r.URL.Query()
+
+	// Build filters map from query parameters (all keys)
+	filters := make(map[string][]string)
+	for key, vals := range query {
+		// Skip pagination and special keys
+		if key == "offset" || key == "limit" || key == "for_map" || key == "count_only" || key == "id" {
+			continue
+		}
+		filters[key] = vals
+	}
+
+	// Handle the "propertyType" special case: PHP's getQueryValues collects
+	// ALL values for the same key. Our map already handles multiple values.
+
+	// Check for single listing by ID
+	if idStr := query.Get("id"); idStr != "" {
+		id, err := strconv.Atoi(idStr)
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid ID"})
+			return
+		}
+		listing, err := h.ListingModel.GetByID(id)
+		if err != nil {
+			if err == models.ErrNotFound {
+				w.WriteHeader(http.StatusNotFound)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Not found"})
+				return
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			return
+		}
+		json.NewEncoder(w).Encode(listing)
+		return
+	}
+
+	// Handle map pins request
+	if query.Get("for_map") == "1" {
+		pins, err := h.ListingModel.GetMapPins(filters)
+		if err != nil {
+			log.Printf("get map pins error: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			return
+		}
+		json.NewEncoder(w).Encode(pins)
+		return
+	}
+
+	// Handle count-only request
+	if query.Get("count_only") == "1" {
+		_, total, err := h.ListingModel.Search(filters, 0, 0)
+		if err != nil {
+			log.Printf("count listings error: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]int{"count": total})
+		return
+	}
+
+	// Standard search with pagination
+	offset := 0
+	limit := 12
+	if o, err := strconv.Atoi(query.Get("offset")); err == nil && o >= 0 {
+		offset = o
+	}
+	if l, err := strconv.Atoi(query.Get("limit")); err == nil && l > 0 && l <= 100 {
+		limit = l
+	}
+
+	listings, total, err := h.ListingModel.Search(filters, offset, limit)
+	if err != nil {
+		log.Printf("search listings error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+		return
+	}
+
+	response := map[string]interface{}{
+		"listings": listings,
+		"total":    total,
+		"limit":    limit,
+		"offset":   offset,
+	}
+	json.NewEncoder(w).Encode(response)
+}
+
+// renderTemplate is a helper to render an HTML template.
+func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, data map[string]interface{}) {
+	if data == nil {
+		data = make(map[string]interface{})
+	}
+	if _, ok := data["Lang"]; !ok {
+		data["Lang"] = middleware.GetLang(r)
+	}
+	if _, ok := data["IsAuthenticated"]; !ok {
+		data["IsAuthenticated"] = middleware.IsAuthenticated(r)
+	}
+	if _, ok := data["UserID"]; !ok {
+		data["UserID"] = middleware.GetUserIDStr(r)
+	}
+
+	tmplPath := h.TemplateDir + "/" + tmpl
+	t, err := template.ParseFiles(tmplPath)
+	if err != nil {
+		log.Printf("template parse error (%s): %v", tmpl, err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := t.Execute(w, data); err != nil {
+		log.Printf("template execute error (%s): %v", tmpl, err)
+	}
+}
+
+// getQueryValues is a helper that returns all values for a given key from a
+// query parameter map, matching PHP's getQueryValues behaviour — it collects
+// ALL values for the specified key, not just the first one.
+func getQueryValues(query map[string][]string, key string) []string {
+	if vals, ok := query[key]; ok {
+		var result []string
+		for _, v := range vals {
+			if v != "" {
+				result = append(result, strings.TrimSpace(v))
+			}
+		}
+		return result
+	}
+	return nil
+}

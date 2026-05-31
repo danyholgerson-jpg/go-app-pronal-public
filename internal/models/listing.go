@@ -1,0 +1,648 @@
+package models
+
+import (
+	"database/sql"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Listing represents a property listing from the listings table.
+type Listing struct {
+	ID                    int        `json:"id"`
+	SysID                 string     `json:"sys_id"`
+	Title                 string     `json:"title"`
+	TitleEnglish          *string    `json:"title_english,omitempty"`
+	TitleItalian          *string    `json:"title_italian,omitempty"`
+	Type                  string     `json:"type"`
+	OfferType             string     `json:"offer_type"`
+	Price                 float64    `json:"price"`
+	Currency              string     `json:"currency"`
+	Rooms                 int        `json:"rooms"`
+	Bathrooms             int        `json:"bathrooms"`
+	Area                  int        `json:"area"`
+	YearBuilt             *int       `json:"year_built,omitempty"`
+	Kati                  *int       `json:"kati,omitempty"`
+	Address               string     `json:"address"`
+	City                  string     `json:"city"`
+	County                string     `json:"county"`
+	Lat                   *float64   `json:"lat,omitempty"`
+	Lng                   *float64   `json:"lng,omitempty"`
+	Image                 *string    `json:"image,omitempty"`
+	Images                *string    `json:"images,omitempty"`
+	Description           *string    `json:"description,omitempty"`
+	DescriptionEnglish    *string    `json:"description_english,omitempty"`
+	DescriptionItalian    *string    `json:"description_italian,omitempty"`
+	FeatureIDs            *string    `json:"feature_ids,omitempty"`
+	IsFeatured            bool       `json:"is_featured"`
+	IsNew                 bool       `json:"is_new"`
+	PendingCredits        int        `json:"pending_credits"`
+	ListedBy              *string    `json:"listed_by,omitempty"`
+	Agent                 *string    `json:"agent,omitempty"`
+	Responsable           *string    `json:"responsable,omitempty"`
+	ResponsableID         *int       `json:"responsable_id,omitempty"`
+	Status                string     `json:"status"`
+	Active                bool       `json:"active"`
+	ValidFrom             *string    `json:"valid_from,omitempty"`
+	ValidUntil            *string    `json:"valid_until,omitempty"`
+	SubscriptionValidUntil *string   `json:"subscription_valid_until,omitempty"`
+	ReasonNotAccepted     *string    `json:"reason_not_accepted,omitempty"`
+	AuditImages           bool       `json:"audit_images"`
+	ShowMobile            bool       `json:"show_mobile"`
+	PostViews             int        `json:"post_views"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
+}
+
+// MapPin holds the minimal fields needed for map markers.
+type MapPin struct {
+	ID    int     `json:"id"`
+	Price float64 `json:"price"`
+	Lat   float64 `json:"lat"`
+	Lng   float64 `json:"lng"`
+}
+
+// ListingModel wraps a *sql.DB for listing database operations.
+type ListingModel struct {
+	DB *sql.DB
+}
+
+// NewListingModel creates a new ListingModel with the given database connection.
+func NewListingModel(db *sql.DB) *ListingModel {
+	return &ListingModel{DB: db}
+}
+
+// BuildListingsQuery builds a parameterised SQL query with all filters,
+// matching the PHP api_listings.php buildListingsWhere logic exactly.
+// It returns the complete query string and the slice of query arguments.
+func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, limit int, forMap bool, countOnly bool) (string, []interface{}) {
+	var wheres []string
+	var args []interface{}
+	argIdx := 1
+
+	// ---- Base conditions (always applied) ----
+	wheres = append(wheres, "l.status = 'accepted'")
+	wheres = append(wheres, "l.active = true")
+	wheres = append(wheres, "(l.subscription_valid_until IS NULL OR l.subscription_valid_until >= CURRENT_DATE)")
+
+	// ---- Search type / Offer type ----
+	if vals, ok := filters["search_type"]; ok && len(vals) > 0 && vals[0] != "" {
+		// Also check offer_type key
+		offerVals := vals
+		if ov, ok2 := filters["offer_type"]; ok2 && len(ov) > 0 && ov[0] != "" {
+			// Prefer search_type, but also accept offer_type — use the non-empty one
+			offerVals = ov
+		}
+		wheres = append(wheres, fmt.Sprintf("l.offer_type = $%d", argIdx))
+		args = append(args, offerVals[0])
+		argIdx++
+	} else if vals, ok := filters["offer_type"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.offer_type = $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Latitude / Longitude bounds ----
+	if minLat, ok := filters["minLat"]; ok && len(minLat) > 0 && minLat[0] != "" {
+		if maxLat, ok2 := filters["maxLat"]; ok2 && len(maxLat) > 0 && maxLat[0] != "" {
+			if minLng, ok3 := filters["minLng"]; ok3 && len(minLng) > 0 && minLng[0] != "" {
+				if maxLng, ok4 := filters["maxLng"]; ok4 && len(maxLng) > 0 && maxLng[0] != "" {
+					wheres = append(wheres, fmt.Sprintf("l.lat BETWEEN $%d AND $%d", argIdx, argIdx+1))
+					args = append(args, minLat[0], maxLat[0])
+					argIdx += 2
+					wheres = append(wheres, fmt.Sprintf("l.lng BETWEEN $%d AND $%d", argIdx, argIdx+1))
+					args = append(args, minLng[0], maxLng[0])
+					argIdx += 2
+				}
+			}
+		}
+	}
+
+	// ---- Area (text fallback: city, county, address) ----
+	if vals, ok := filters["area"]; ok && len(vals) > 0 && vals[0] != "" {
+		areaVal := "%" + vals[0] + "%"
+		wheres = append(wheres, fmt.Sprintf("(l.city ILIKE $%d OR l.county ILIKE $%d OR l.address ILIKE $%d)", argIdx, argIdx+1, argIdx+2))
+		args = append(args, areaVal, areaVal, areaVal)
+		argIdx += 3
+	}
+
+	// ---- Property Type (collect from both "propertyType" and "type" keys, like PHP getQueryValues) ----
+	var typeVals []string
+	typeVals = append(typeVals, filters["propertyType"]...)
+	typeVals = append(typeVals, filters["type"]...)
+	// Also check singular "propertyType" value
+	if v, ok := filters["propertyType"]; !ok || len(v) == 0 {
+		if vt, ok2 := filters["type"]; !ok2 || len(vt) == 0 {
+			// Check if there's a single type param
+		}
+	}
+	// Filter out empty strings
+	var cleanTypes []string
+	for _, t := range typeVals {
+		if t != "" {
+			cleanTypes = append(cleanTypes, t)
+		}
+	}
+	if len(cleanTypes) > 0 {
+		placeholders := make([]string, len(cleanTypes))
+		for i, t := range cleanTypes {
+			placeholders[i] = fmt.Sprintf("$%d", argIdx)
+			args = append(args, t)
+			argIdx++
+		}
+		wheres = append(wheres, fmt.Sprintf("l.type IN (%s)", strings.Join(placeholders, ",")))
+	}
+
+	// ---- Min Price ----
+	if vals, ok := filters["min_price"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.price >= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Max Price ----
+	if vals, ok := filters["max_price"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.price <= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Bedrooms ----
+	if vals, ok := filters["bedrooms"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.rooms >= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Bathrooms ----
+	if vals, ok := filters["bathrooms"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.bathrooms >= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Min Area ----
+	if vals, ok := filters["min_area"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.area >= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Max Area ----
+	if vals, ok := filters["max_area"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.area <= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Listed By (owner/agent) ----
+	if vals, ok := filters["listed_by"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.listed_by = $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Is New ----
+	if vals, ok := filters["is_new"]; ok && len(vals) > 0 && vals[0] != "" {
+		// PHP: is_new = true
+		wheres = append(wheres, "l.is_new = true")
+	}
+
+	// ---- Date From ----
+	if vals, ok := filters["date_from"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("DATE(l.created_at) >= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Date Until ----
+	if vals, ok := filters["date_until"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("DATE(l.created_at) <= $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Agency ID (subquery via group_members) ----
+	if vals, ok := filters["agency_id"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf(`l.responsable_id IN (
+			SELECT gm.user_id FROM group_members gm
+			JOIN "groups" g ON g.id = gm.group_id
+			WHERE g.agency_id = $%d AND gm.status = 'active'
+		)`, argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- Responsable ID / User ID ----
+	if vals, ok := filters["responsable_id"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.responsable_id = $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	} else if vals, ok := filters["user_id"]; ok && len(vals) > 0 && vals[0] != "" {
+		wheres = append(wheres, fmt.Sprintf("l.responsable_id = $%d", argIdx))
+		args = append(args, vals[0])
+		argIdx++
+	}
+
+	// ---- For map pins: require lat/lng ----
+	if forMap {
+		wheres = append(wheres, "l.lat IS NOT NULL AND l.lng IS NOT NULL")
+	}
+
+	// ---- Build ORDER BY ----
+	orderBy := "l.id DESC" // default: newest
+	if vals, ok := filters["sort"]; ok && len(vals) > 0 && vals[0] != "" {
+		switch vals[0] {
+		case "newest":
+			orderBy = "l.id DESC"
+		case "priceAsc":
+			orderBy = "l.price ASC"
+		case "priceDesc":
+			orderBy = "l.price DESC"
+		}
+	}
+
+	// ---- Build column selection ----
+	var columns string
+	if countOnly {
+		columns = "COUNT(*) AS total"
+	} else if forMap {
+		columns = "l.id, l.price, l.lat, l.lng"
+	} else {
+		columns = `l.id, l.sys_id, l.title, l.title_english, l.title_italian,
+			l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
+			l.area, l.year_built, l.kati, l.address, l.city, l.county,
+			l.lat, l.lng, l.image, l.images, l.description,
+			l.description_english, l.description_italian, l.feature_ids,
+			l.is_featured, l.is_new, l.pending_credits, l.listed_by, l.agent,
+			l.responsable, l.responsable_id, l.status, l.active,
+			l.valid_from, l.valid_until, l.subscription_valid_until,
+			l.reason_not_accepted, l.audit_images, l.show_mobile, l.post_views,
+			l.created_at, l.updated_at`
+	}
+
+	// ---- Assemble final query ----
+	whereClause := strings.Join(wheres, " AND ")
+
+	var query string
+	if countOnly {
+		query = fmt.Sprintf("SELECT COUNT(*) AS total FROM listings l WHERE %s", whereClause)
+	} else {
+		query = fmt.Sprintf("SELECT %s FROM listings l WHERE %s ORDER BY %s", columns, whereClause, orderBy)
+		if !forMap {
+			query += fmt.Sprintf(" OFFSET $%d LIMIT $%d", argIdx, argIdx+1)
+			args = append(args, offset, limit)
+		}
+	}
+
+	return query, args
+}
+
+// Search returns a filtered list of listings and the total count.
+func (m *ListingModel) Search(filters map[string][]string, offset, limit int) ([]Listing, int, error) {
+	// Count query
+	countQuery, countArgs := m.BuildListingsQuery(filters, 0, 0, false, true)
+	var total int
+	err := m.DB.QueryRow(countQuery, countArgs...).Scan(&total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("listing count: %w", err)
+	}
+
+	if total == 0 {
+		return []Listing{}, 0, nil
+	}
+
+	// Data query
+	dataQuery, dataArgs := m.BuildListingsQuery(filters, offset, limit, false, false)
+	rows, err := m.DB.Query(dataQuery, dataArgs...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("listing search: %w", err)
+	}
+	defer rows.Close()
+
+	var listings []Listing
+	for rows.Next() {
+		var l Listing
+		var titleEnglish, titleItalian, yearBuilt, kati, lat, lng, image, images sql.NullString
+		var description, descriptionEnglish, descriptionItalian, featureIDs sql.NullString
+		var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
+		var responsableID sql.NullInt64
+
+		err := rows.Scan(
+			&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian,
+			&l.Type, &l.OfferType, &l.Price, &l.Currency, &l.Rooms, &l.Bathrooms,
+			&l.Area, &yearBuilt, &kati, &l.Address, &l.City, &l.County,
+			&lat, &lng, &image, &images, &description,
+			&descriptionEnglish, &descriptionItalian, &featureIDs,
+			&l.IsFeatured, &l.IsNew, &l.PendingCredits, &listedBy, &agent,
+			&responsable, &responsableID, &l.Status, &l.Active,
+			&validFrom, &validUntil, &subValidUntil,
+			&reasonNotAccepted, &l.AuditImages, &l.ShowMobile, &l.PostViews,
+			&l.CreatedAt, &l.UpdatedAt,
+		)
+		if err != nil {
+			return nil, 0, fmt.Errorf("scan listing: %w", err)
+		}
+
+		if titleEnglish.Valid {
+			l.TitleEnglish = &titleEnglish.String
+		}
+		if titleItalian.Valid {
+			l.TitleItalian = &titleItalian.String
+		}
+		if yearBuilt.Valid {
+			v, _ := strconv.Atoi(yearBuilt.String)
+			l.YearBuilt = &v
+		}
+		if kati.Valid {
+			v, _ := strconv.Atoi(kati.String)
+			l.Kati = &v
+		}
+		if lat.Valid {
+			f, _ := strconv.ParseFloat(lat.String, 64)
+			l.Lat = &f
+		}
+		if lng.Valid {
+			f, _ := strconv.ParseFloat(lng.String, 64)
+			l.Lng = &f
+		}
+		if image.Valid {
+			l.Image = &image.String
+		}
+		if images.Valid {
+			l.Images = &images.String
+		}
+		if description.Valid {
+			l.Description = &description.String
+		}
+		if descriptionEnglish.Valid {
+			l.DescriptionEnglish = &descriptionEnglish.String
+		}
+		if descriptionItalian.Valid {
+			l.DescriptionItalian = &descriptionItalian.String
+		}
+		if featureIDs.Valid {
+			l.FeatureIDs = &featureIDs.String
+		}
+		if listedBy.Valid {
+			l.ListedBy = &listedBy.String
+		}
+		if agent.Valid {
+			l.Agent = &agent.String
+		}
+		if responsable.Valid {
+			l.Responsable = &responsable.String
+		}
+		if responsableID.Valid {
+			v := int(responsableID.Int64)
+			l.ResponsableID = &v
+		}
+		if validFrom.Valid {
+			l.ValidFrom = &validFrom.String
+		}
+		if validUntil.Valid {
+			l.ValidUntil = &validUntil.String
+		}
+		if subValidUntil.Valid {
+			l.SubscriptionValidUntil = &subValidUntil.String
+		}
+		if reasonNotAccepted.Valid {
+			l.ReasonNotAccepted = &reasonNotAccepted.String
+		}
+
+		listings = append(listings, l)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("listing rows iteration: %w", err)
+	}
+
+	if listings == nil {
+		listings = []Listing{}
+	}
+
+	return listings, total, nil
+}
+
+// GetMapPins returns map pin data for listings matching the given filters.
+func (m *ListingModel) GetMapPins(filters map[string][]string) ([]MapPin, error) {
+	query, args := m.BuildListingsQuery(filters, 0, 0, true, false)
+	rows, err := m.DB.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("map pins query: %w", err)
+	}
+	defer rows.Close()
+
+	var pins []MapPin
+	for rows.Next() {
+		var p MapPin
+		if err := rows.Scan(&p.ID, &p.Price, &p.Lat, &p.Lng); err != nil {
+			return nil, fmt.Errorf("scan map pin: %w", err)
+		}
+		pins = append(pins, p)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("map pins rows: %w", err)
+	}
+	if pins == nil {
+		pins = []MapPin{}
+	}
+	return pins, nil
+}
+
+// GetByID retrieves a single listing by its primary key.
+func (m *ListingModel) GetByID(id int) (*Listing, error) {
+	query := `SELECT l.id, l.sys_id, l.title, l.title_english, l.title_italian,
+		l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
+		l.area, l.year_built, l.kati, l.address, l.city, l.county,
+		l.lat, l.lng, l.image, l.images, l.description,
+		l.description_english, l.description_italian, l.feature_ids,
+		l.is_featured, l.is_new, l.pending_credits, l.listed_by, l.agent,
+		l.responsable, l.responsable_id, l.status, l.active,
+		l.valid_from, l.valid_until, l.subscription_valid_until,
+		l.reason_not_accepted, l.audit_images, l.show_mobile, l.post_views,
+		l.created_at, l.updated_at
+		FROM listings l WHERE l.id = $1`
+
+	var l Listing
+	var titleEnglish, titleItalian, yearBuilt, kati, lat, lng, image, images sql.NullString
+	var description, descriptionEnglish, descriptionItalian, featureIDs sql.NullString
+	var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
+	var responsableID sql.NullInt64
+
+	err := m.DB.QueryRow(query, id).Scan(
+		&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian,
+		&l.Type, &l.OfferType, &l.Price, &l.Currency, &l.Rooms, &l.Bathrooms,
+		&l.Area, &yearBuilt, &kati, &l.Address, &l.City, &l.County,
+		&lat, &lng, &image, &images, &description,
+		&descriptionEnglish, &descriptionItalian, &featureIDs,
+		&l.IsFeatured, &l.IsNew, &l.PendingCredits, &listedBy, &agent,
+		&responsable, &responsableID, &l.Status, &l.Active,
+		&validFrom, &validUntil, &subValidUntil,
+		&reasonNotAccepted, &l.AuditImages, &l.ShowMobile, &l.PostViews,
+		&l.CreatedAt, &l.UpdatedAt,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("get listing by id: %w", err)
+	}
+
+	// Nullable fields
+	if titleEnglish.Valid {
+		l.TitleEnglish = &titleEnglish.String
+	}
+	if titleItalian.Valid {
+		l.TitleItalian = &titleItalian.String
+	}
+	if yearBuilt.Valid {
+		v, _ := strconv.Atoi(yearBuilt.String)
+		l.YearBuilt = &v
+	}
+	if kati.Valid {
+		v, _ := strconv.Atoi(kati.String)
+		l.Kati = &v
+	}
+	if lat.Valid {
+		f, _ := strconv.ParseFloat(lat.String, 64)
+		l.Lat = &f
+	}
+	if lng.Valid {
+		f, _ := strconv.ParseFloat(lng.String, 64)
+		l.Lng = &f
+	}
+	if image.Valid {
+		l.Image = &image.String
+	}
+	if images.Valid {
+		l.Images = &images.String
+	}
+	if description.Valid {
+		l.Description = &description.String
+	}
+	if descriptionEnglish.Valid {
+		l.DescriptionEnglish = &descriptionEnglish.String
+	}
+	if descriptionItalian.Valid {
+		l.DescriptionItalian = &descriptionItalian.String
+	}
+	if featureIDs.Valid {
+		l.FeatureIDs = &featureIDs.String
+	}
+	if listedBy.Valid {
+		l.ListedBy = &listedBy.String
+	}
+	if agent.Valid {
+		l.Agent = &agent.String
+	}
+	if responsable.Valid {
+		l.Responsable = &responsable.String
+	}
+	if responsableID.Valid {
+		v := int(responsableID.Int64)
+		l.ResponsableID = &v
+	}
+	if validFrom.Valid {
+		l.ValidFrom = &validFrom.String
+	}
+	if validUntil.Valid {
+		l.ValidUntil = &validUntil.String
+	}
+	if subValidUntil.Valid {
+		l.SubscriptionValidUntil = &subValidUntil.String
+	}
+	if reasonNotAccepted.Valid {
+		l.ReasonNotAccepted = &reasonNotAccepted.String
+	}
+
+	return &l, nil
+}
+
+// Create inserts a new listing and returns its ID.
+func (m *ListingModel) Create(l *Listing) (int, error) {
+	var id int
+	err := m.DB.QueryRow(
+		`INSERT INTO listings (
+			title, type, offer_type, price, currency, rooms, bathrooms, area,
+			address, city, county, lat, lng, image, images, description,
+			is_featured, is_new, listed_by, responsable, responsable_id,
+			status, active, created_at, updated_at
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7, $8,
+			$9, $10, $11, $12, $13, $14, $15, $16,
+			$17, $18, $19, $20, $21,
+			$22, $23, NOW(), NOW()
+		) RETURNING id`,
+		l.Title, l.Type, l.OfferType, l.Price, l.Currency, l.Rooms, l.Bathrooms, l.Area,
+		l.Address, l.City, l.County, l.Lat, l.Lng, l.Image, l.Images, l.Description,
+		l.IsFeatured, l.IsNew, l.ListedBy, l.Responsable, l.ResponsableID,
+		l.Status, l.Active,
+	).Scan(&id)
+	if err != nil {
+		return 0, fmt.Errorf("create listing: %w", err)
+	}
+	return id, nil
+}
+
+// Update modifies an existing listing.
+func (m *ListingModel) Update(l *Listing) error {
+	_, err := m.DB.Exec(
+		`UPDATE listings SET
+			title = $1, type = $2, offer_type = $3, price = $4, currency = $5,
+			rooms = $6, bathrooms = $7, area = $8, address = $9,
+			city = $10, county = $11, lat = $12, lng = $13,
+			image = $14, images = $15, description = $16,
+			is_featured = $17, is_new = $18, listed_by = $19,
+			responsable = $20, responsable_id = $21, status = $22,
+			active = $23, updated_at = NOW()
+		WHERE id = $24`,
+		l.Title, l.Type, l.OfferType, l.Price, l.Currency,
+		l.Rooms, l.Bathrooms, l.Area, l.Address,
+		l.City, l.County, l.Lat, l.Lng,
+		l.Image, l.Images, l.Description,
+		l.IsFeatured, l.IsNew, l.ListedBy,
+		l.Responsable, l.ResponsableID, l.Status,
+		l.Active, l.ID,
+	)
+	if err != nil {
+		return fmt.Errorf("update listing: %w", err)
+	}
+	return nil
+}
+
+// Delete removes a listing by ID.
+func (m *ListingModel) Delete(id int) error {
+	_, err := m.DB.Exec(`DELETE FROM listings WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("delete listing: %w", err)
+	}
+	return nil
+}
+
+// formatFloat is a helper to safely convert a nullable decimal string from the
+// database (pq returns DECIMAL as string) to a float64.
+func formatFloat(s string) (float64, error) {
+	if s == "" {
+		return 0, nil
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+// ParseFloat safely parses a string to float64.
+func ParseFloat(s string) float64 {
+	if s == "" {
+		return 0
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return 0
+	}
+	// Handle NaN and Inf
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
+	return f
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Verification - PronaAL</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #f5f7fa; }
+        .verify-card { background: white; border-radius: 16px; padding: 40px; max-width: 480px; width: 90%; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .verify-icon { font-size: 4rem; margin-bottom: 20px; }
+        .verify-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 10px; }
+        .verify-message { font-size: 1rem; line-height: 1.6; color: #666; }
+        .success .verify-icon { color: #43e97b; }
+        .success .verify-title { color: #2d8a4e; }
+        .error .verify-icon { color: #e74c3c; }
+        .error .verify-title { color: #c0392b; }
+        .verify-btn { display: inline-block; margin-top: 20px; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 8px; font-weight: 500; transition: background 0.2s; }
+        .verify-btn:hover { background: #5a6fd6; }
+    </style>
+</head>
+<body>
+    {{if .Success}}
+    <div class="verify-card success">
+        <div class="verify-icon">✅</div>
+        <h1 class="verify-title">Email Verified!</h1>
+        <p class="verify-message">{{.Success}}</p>
+        <a href="/" class="verify-btn">Go to Homepage</a>
+    </div>
+    {{else}}
+    <div class="verify-card error">
+        <div class="verify-icon">❌</div>
+        <h1 class="verify-title">Verification Failed</h1>
+        <p class="verify-message">{{.Error}}</p>
+        <a href="/" class="verify-btn">Go to Homepage</a>
+    </div>
+    {{end}}
+</body>
+</html>

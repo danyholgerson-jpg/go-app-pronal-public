@@ -1,0 +1,184 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/danyholgerson-jpg/pronal-go/internal/config"
+	"github.com/danyholgerson-jpg/pronal-go/internal/handlers"
+	"github.com/danyholgerson-jpg/pronal-go/internal/jobs"
+	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
+	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/services"
+	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
+)
+
+func main() {
+	cfg := config.Load()
+
+	// Initialise session middleware
+	middleware.InitSession(cfg.SessionSecret)
+
+	// Initialise database
+	if err := models.InitDB(cfg.DatabaseURL); err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer models.CloseDB()
+
+	db := models.GetDB()
+
+	// Create models
+	listingModel := models.NewListingModel(db)
+	userModel := models.NewUserModel(db)
+	agencyModel := models.NewAgencyModel(db)
+
+	// Create services
+	deepSeekService := services.NewDeepSeekService(cfg)
+	emailService := services.NewEmailService(userModel, cfg)
+	creditService := services.NewCreditService(db)
+
+	// Template directory
+	tmplDir := "internal/templates/pages"
+
+	// Create handlers
+	listingsHandler := &handlers.ListingsHandler{
+		ListingModel: listingModel,
+		TemplateDir:  tmplDir,
+	}
+
+	authHandler := &handlers.AuthHandler{
+		UserModel:          userModel,
+		TemplateDir:        tmplDir,
+		GoogleClientID:     cfg.GoogleClientID,
+		GoogleClientSecret: cfg.GoogleClientSecret,
+		AppURL:             cfg.AppURL,
+	}
+
+	agencyHandler := &handlers.AgencyHandler{
+		AgencyModel:  agencyModel,
+		UserModel:    userModel,
+		ListingModel: listingModel,
+		TemplateDir:  tmplDir,
+	}
+
+	stripeHandler := &handlers.StripeHandler{
+		UserModel:     userModel,
+		CreditService: creditService,
+	}
+	stripeHandler.Config.StripeKey = cfg.StripeKey
+	stripeHandler.Config.StripePublishable = cfg.StripePublishable
+	stripeHandler.Config.AppURL = cfg.AppURL
+
+	contactHandler := &handlers.ContactHandler{
+		ListingModel: listingModel,
+		UserModel:    userModel,
+		EmailService: emailService,
+	}
+
+	verifyHandler := &handlers.VerifyHandler{
+		UserModel:   userModel,
+		TemplateDir: tmplDir,
+		AppURL:      cfg.AppURL,
+	}
+
+	// Create job runner
+	jobRunner := jobs.NewRunner(db, cfg, deepSeekService, emailService, creditService)
+
+	// Create router
+	geocodeHandler := &handlers.GeocodeHandler{}
+
+	r := chi.NewRouter()
+
+	// Middleware
+	r.Use(chimw.Logger)
+	r.Use(chimw.Recoverer)
+	r.Use(chimw.RealIP)
+	r.Use(middleware.SessionMiddleware)
+	r.Use(middleware.CSRFMiddlewareWithCookie)
+
+	// Static files
+	fileServer := http.FileServer(http.Dir("static"))
+	r.Handle("/static/*", http.StripPrefix("/static/", fileServer))
+
+	// Health check
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":"ok"}`))
+	})
+
+	// Public routes — Listings
+	r.Get("/", listingsHandler.HomePage)
+	r.Get("/property/{id}", listingsHandler.PropertyDetail)
+	r.Get("/api/listings", listingsHandler.APIListings)
+
+	// Geocoding (Nominatim proxy matching PHP location_search.php)
+	r.Get("/api/geocode", geocodeHandler.Geocode)
+
+	// Auth routes
+	r.Get("/auth/login", authHandler.LoginPage)
+	r.Post("/auth/login", authHandler.LoginSubmit)
+	r.Get("/auth/register", authHandler.RegisterPage)
+	r.Post("/auth/register", authHandler.RegisterSubmit)
+	r.Get("/auth/logout", authHandler.Logout)
+	r.Get("/auth/google/login", authHandler.GoogleLogin)
+	r.Get("/auth/google/callback", authHandler.GoogleCallback)
+
+	// Email verification
+	r.Get("/verify-email", verifyHandler.VerifyEmail)
+
+	// Agency routes — Public profiles
+	r.Get("/agency/{id}", agencyHandler.AgencyProfile)
+	r.Get("/agent/{id}", agencyHandler.AgentProfile)
+
+	// Agency routes — API
+	r.Get("/api/agencies", agencyHandler.APIListAgencies)
+	r.Post("/api/agency/create", agencyHandler.APICreateAgency)
+	r.Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
+
+	// Stripe checkout routes
+	r.Get("/stripe/checkout", stripeHandler.StripeCheckout)
+	r.Get("/stripe/success", stripeHandler.StripeSuccess)
+	r.Get("/api/credit-packs", stripeHandler.GetCreditPacks)
+
+	// Contact form
+	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)
+
+	// Cron job routes (protected — triggered via HTTP or internal)
+	r.Get("/cron/run-all", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunAll()
+		w.Write([]byte(`{"status":"ok","message":"All cron jobs completed"}`))
+	})
+	r.Get("/cron/properties-sync", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunPropertiesSync()
+		w.Write([]byte(`{"status":"ok","message":"Properties sync completed"}`))
+	})
+	r.Get("/cron/pending-review", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunPendingReview()
+		w.Write([]byte(`{"status":"ok","message":"Pending review completed"}`))
+	})
+	r.Get("/cron/expire-listings", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunExpireListings()
+		w.Write([]byte(`{"status":"ok","message":"Expire listings completed"}`))
+	})
+	r.Get("/cron/to-be-deleted", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunToBeDeleted()
+		w.Write([]byte(`{"status":"ok","message":"To be deleted completed"}`))
+	})
+	r.Get("/cron/update-is-new", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunUpdateIsNew()
+		w.Write([]byte(`{"status":"ok","message":"Update is new completed"}`))
+	})
+	r.Get("/cron/media-cleaner", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunMediaCleaner()
+		w.Write([]byte(`{"status":"ok","message":"Media cleaner completed"}`))
+	})
+	r.Get("/cron/audit-images", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunAuditImages()
+		w.Write([]byte(`{"status":"ok","message":"Audit images completed"}`))
+	})
+
+	// Start server
+	addr := cfg.Port
+	log.Printf("PronaAL server starting on :%s", addr)
+	log.Fatal(http.ListenAndServe(":"+addr, r))
+}
