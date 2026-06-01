@@ -876,6 +876,10 @@
       .cards-grid.grid-2 { grid-template-columns: 1fr; }
       .cards-grid.grid-1 { grid-template-columns: 1fr; }
       .view-toggle { display: none; }
+      .filter-btn { display: none; }
+      .filter-drawer { height: 100dvh; }
+      .drawer-body { gap: 16px; padding: 16px 16px 100px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .drawer-footer { padding: 12px 16px; }
     }
   </style>
 </head>
@@ -1589,6 +1593,14 @@ function setView(view){
         if(!document.querySelector('#panelMap .leaflet-control-zoom')){
           L.control.zoom({position: 'topright'}).addTo(map);
         }
+        // Fit to all pins
+        if(allListings && allListings.length){
+          var b = [];
+          for(var i=0;i<allListings.length;i++){
+            if(allListings[i].lat && allListings[i].lng) b.push([allListings[i].lat, allListings[i].lng]);
+          }
+          if(b.length) map.fitBounds(b, {padding: [40,40], maxZoom: 15});
+        }
       }
     }, 100);
   }
@@ -1987,6 +1999,7 @@ function DrawMapClear(){
 
 // ─── MOBILE ───
 function showMobilePanel(panel){
+  currentView = panel;
   document.querySelectorAll('.mobile-tab').forEach(function(el){
     el.classList.remove('active');
     if(el.getAttribute('onclick') && el.getAttribute('onclick').indexOf("'"+panel+"'") > -1){
@@ -1999,19 +2012,28 @@ function showMobilePanel(panel){
 
   if(panel === 'list'){
     panelList.style.display = '';
+    panelList.style.width = '100%';
+    panelMap.style.display = 'none';
     panelMap.classList.remove('mobile-visible');
   } else {
     panelList.style.display = 'none';
+    panelMap.style.display = '';
+    panelMap.style.width = '100%';
     panelMap.classList.add('mobile-visible');
     setTimeout(function(){
       if(map){
-        // Force map container to have proper height
         var mapEl = document.getElementById('map');
         if(mapEl) mapEl.style.height = '100%';
         panelMap.style.height = window.innerHeight + 'px';
         map.invalidateSize({animate: false});
-        // Re-center and re-load tiles
-        map.setView(map.getCenter(), map.getZoom(), {animate: false});
+        // Fit to all pins (container was hidden when fitBounds ran before)
+        if(allListings && allListings.length){
+          var b = [];
+          for(var i=0;i<allListings.length;i++){
+            if(allListings[i].lat && allListings[i].lng) b.push([allListings[i].lat, allListings[i].lng]);
+          }
+          if(b.length) map.fitBounds(b, {padding: [40,40], maxZoom: 15});
+        }
         map.invalidateSize({animate: false});
       }
     }, 350);
