@@ -157,8 +157,8 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	log.Printf("CreatePost: files received: %d, MultipartForm nil: %v", len(files), r.MultipartForm == nil)
 	var paths []string
 	if len(files) > 0 {
-		uploadDir := "/var/www/html/pronal/media/img/medium_img/"
-		os.MkdirAll(uploadDir, 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -169,25 +169,30 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 				ext = ".jpg"
 			}
 			filename := fmt.Sprintf("listing_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
-			dstPath := uploadDir + filename
-			dst, err := os.Create(dstPath)
-			if err != nil {
+			// Save to temp file first
+			tmpPath := "/tmp/" + filename
+			tmpDst, _ := os.Create(tmpPath)
+			if tmpDst == nil {
 				src.Close()
 				continue
 			}
-			io.Copy(dst, src)
-			dst.Close()
+			io.Copy(tmpDst, src)
+			tmpDst.Close()
 			src.Close()
-			// Copy to thumb directory for listing cards
-			os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
-			if srcFile, _ := os.Open(dstPath); srcFile != nil {
-				if tf, err := os.Create("/var/www/html/pronal/media/img/thumb/" + filename); err == nil {
-					io.Copy(tf, srcFile)
-					tf.Close()
-				}
-				srcFile.Close()
+			// Resize to medium (1000px) for detail page
+			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
+				log.Printf("medium resize error: %v, using original", err)
+				copyFile(tmpPath, medPath)
 			}
-			// Store just the filename (template prepends /media/img/medium_img/)
+			// Resize to thumb (500px) for listing cards
+			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
+				log.Printf("thumb resize error: %v, using original", err)
+				copyFile(tmpPath, thumbPath)
+			}
+			os.Remove(tmpPath)
+			// Store just the filename (template prepends /media/img/{size}/)
 			paths = append(paths, filename)
 		}
 		if len(paths) > 0 {
@@ -424,8 +429,8 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		files = r.MultipartForm.File["media[]"]
 	}
 	if len(files) > 0 {
-		uploadDir := "/var/www/html/pronal/media/img/medium_img/"
-		os.MkdirAll(uploadDir, 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -436,24 +441,29 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 				ext = ".jpg"
 			}
 			filename := fmt.Sprintf("listing_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
-			dstPath := uploadDir + filename
-			dst, err := os.Create(dstPath)
-			if err != nil {
+			// Save to temp file first
+			tmpPath := "/tmp/" + filename
+			tmpDst, _ := os.Create(tmpPath)
+			if tmpDst == nil {
 				src.Close()
 				continue
 			}
-			io.Copy(dst, src)
-			dst.Close()
+			io.Copy(tmpDst, src)
+			tmpDst.Close()
 			src.Close()
-			// Copy to thumb directory for listing cards
-			os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
-			if srcFile, _ := os.Open(dstPath); srcFile != nil {
-				if tf, err := os.Create("/var/www/html/pronal/media/img/thumb/" + filename); err == nil {
-					io.Copy(tf, srcFile)
-					tf.Close()
-				}
-				srcFile.Close()
+			// Resize to medium (1000px) for detail page
+			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
+				log.Printf("medium resize error: %v, using original", err)
+				copyFile(tmpPath, medPath)
 			}
+			// Resize to thumb (500px) for listing cards
+			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
+				log.Printf("thumb resize error: %v, using original", err)
+				copyFile(tmpPath, thumbPath)
+			}
+			os.Remove(tmpPath)
 			keptImages = append(keptImages, filename)
 		}
 	}
