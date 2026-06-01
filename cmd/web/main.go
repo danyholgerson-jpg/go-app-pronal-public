@@ -112,7 +112,7 @@ func main() {
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer)
 	r.Use(chimw.RealIP)
-	// r.Use(middleware.GzipMiddleware)
+	r.Use(middleware.GzipMiddleware)
 	r.Use(middleware.SessionMiddleware)
 	r.Use(middleware.CSRFMiddlewareWithCookie)
 

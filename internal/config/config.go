@@ -37,7 +37,7 @@ func Load() *Config {
 	loadDotEnv()
 
 	return &Config{
-		Port:               getEnv("PORT", "5050"),
+		Port: getEnv("PORT", "5051"),
 		DatabaseURL:        getEnv("DATABASE_URL", ""),
 		SessionSecret:      getEnv("SESSION_SECRET", "change-me-in-production"),
 		GoogleClientID:     getEnv("GOOGLE_CLIENT_ID", ""),
