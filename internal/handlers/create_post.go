@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -141,12 +142,23 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	// Handle media upload
 	var imagesJSON *string
-	files := r.MultipartForm.File["media[]"]
-	log.Printf("CreatePost: files received: %d", len(files))
+	
+	// Ensure multipart form is parsed
+	if r.MultipartForm == nil {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			log.Printf("CreatePost: ParseMultipartForm error: %v", err)
+		}
+	}
+	
+	var files []*multipart.FileHeader
+	if r.MultipartForm != nil {
+		files = r.MultipartForm.File["media[]"]
+	}
+	log.Printf("CreatePost: files received: %d, MultipartForm nil: %v", len(files), r.MultipartForm == nil)
+	var paths []string
 	if len(files) > 0 {
-		uploadDir := "static/uploads/listings/"
+		uploadDir := "/var/www/html/pronal/media/img/medium_img/"
 		os.MkdirAll(uploadDir, 0755)
-		var paths []string
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -166,13 +178,20 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			io.Copy(dst, src)
 			dst.Close()
 			src.Close()
-			paths = append(paths, dstPath)
+			// Store just the filename (template prepends /media/img/medium_img/)
+			paths = append(paths, filename)
 		}
 		if len(paths) > 0 {
 			b, _ := json.Marshal(paths)
 			s := string(b)
 			imagesJSON = &s
 		}
+	}
+
+	var primaryImage *string
+	if len(paths) > 0 {
+		p := paths[0]
+		primaryImage = &p
 	}
 
 	listedBy := "owner"
@@ -196,6 +215,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		County:             county,
 		Lat:                lat,
 		Lng:                lng,
+		Image:              primaryImage,
 		Images:             imagesJSON,
 		Description:        &content,
 		DescriptionEnglish: descEng,

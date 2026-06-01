@@ -1221,7 +1221,12 @@ function renderListings(){
   var html = '';
   for(var i=0;i<allListings.length;i++){
     var l = allListings[i];
-    var imgSrc = l.image ? '/static/images/medium/'+l.image : '';
+    var imgSrc = '';
+    if(l.image){
+      imgSrc = '/media/img/medium_img/'+l.image;
+    } else if(l.images){
+      try{ var imgs = JSON.parse(l.images); if(imgs && imgs.length) imgSrc = '/media/img/medium_img/'+imgs[0]; }catch(e){}
+    }
     var offerLabel = l.offer_type === 'sale' ? 'For Sale' : 'For Rent';
     var offerClass = l.offer_type === 'sale' ? 'offer-sale' : 'offer-rent';
     var priceStr = '€'+Number(l.price).toLocaleString();

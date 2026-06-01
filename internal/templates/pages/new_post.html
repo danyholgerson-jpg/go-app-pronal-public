@@ -369,8 +369,33 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         mapContainer.style.borderColor = '';
         mapContainer.style.boxShadow = '';
+
+        // AJAX submit with files from preview
+        e.preventDefault();
+        var form = this;
+        var fd = new FormData(form);
+        fd.delete('media[]');
+        mediaFiles.forEach(function(item) {
+            fd.append('media[]', item.file);
+        });
+        if (typeof getCSRFToken === 'function') {
+            fd.set('_csrf', getCSRFToken());
+        }
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Duke krijuar...'; }
+        fetch(form.action, { method: 'POST', body: fd, redirect: 'follow' })
+            .then(function(res) {
+                if (res.redirected) { window.location.href = res.url; }
+                else if (res.ok) { window.location.href = '/posts?created=1'; }
+                else { return res.text().then(function(t){ throw new Error(t); }); }
+            })
+            .catch(function(err) {
+                alert('Gabim gjatë dërgimit: ' + err.message);
+                if (btn) { btn.disabled = false; btn.textContent = 'Krijo postim'; }
+            });
     });
 
+    var mediaFiles = [];
     // ─── Media preview with thumbnails ────────────────
     (function() {
         var MAX_IMAGES = 10;
@@ -378,7 +403,6 @@ document.addEventListener('DOMContentLoaded', function() {
         var mediaPreviews = document.getElementById('create-media-previews');
         var mediaClearBtn = document.getElementById('create-media-clear');
         if (!mediaInput || !mediaPreviews) return;
-        var mediaFiles = [];
 
         function revokeAll() {
             mediaFiles.forEach(function(item) { if (item.dataUrl) URL.revokeObjectURL(item.dataUrl); });

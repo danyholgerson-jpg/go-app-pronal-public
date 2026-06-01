@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 
@@ -172,6 +173,31 @@ func main() {
 
 	// Contact form
 	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)
+
+	// Debug: test post creation with file upload (TEMP - REMOVE LATER)
+	r.Post("/api/debug/test-upload", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			fmt.Fprintf(w, "ParseMultipartForm error: %v\n", err)
+			return
+		}
+		multipartNil := "false"
+		if r.MultipartForm == nil {
+			multipartNil = "true"
+		}
+		fmt.Fprintf(w, "MultipartForm nil: %s\n", multipartNil)
+		files := r.MultipartForm.File["media[]"]
+		fmt.Fprintf(w, "Files count: %d\n", len(files))
+		for i, fh := range files {
+			fmt.Fprintf(w, "File %d: %s (%d bytes)\n", i+1, fh.Filename, fh.Size)
+		}
+		fmt.Fprintf(w, "Form fields:\n")
+		for k, vs := range r.Form {
+			for _, v := range vs {
+				fmt.Fprintf(w, "  %s = %s\n", k, v)
+			}
+		}
+	})
 
 	// AI suggestion/translation proxy
 	r.Post("/api/ai/suggest", aiHandler.Suggest)
