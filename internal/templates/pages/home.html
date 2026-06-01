@@ -1989,8 +1989,10 @@ function DrawMapClear(){
 function showMobilePanel(panel){
   document.querySelectorAll('.mobile-tab').forEach(function(el){
     el.classList.remove('active');
+    if(el.getAttribute('onclick') && el.getAttribute('onclick').indexOf("'"+panel+"'") > -1){
+      el.classList.add('active');
+    }
   });
-  event.target.classList.add('active');
 
   var panelList = document.getElementById('panelList');
   var panelMap = document.getElementById('panelMap');
