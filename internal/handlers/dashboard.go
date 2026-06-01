@@ -19,7 +19,89 @@ import (
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
-// DashboardHandler holds dependencies for the dashboard pages.
+// getDashboardFlags returns agency-related template flags for a user.
+func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]interface{} {
+	flags := map[string]interface{}{
+		"UserType":            user.UserType,
+		"ShowCreateAgency":    false,
+		"ShowMyAgencyProfile": false,
+		"IsManager":           false,
+		"ShowRequestAgency":   false,
+		"AgencyName":          "",
+		"AgencyID":            0,
+	}
+
+	if user.UserType != "agent" {
+		return flags
+	}
+
+	showCreateAgency := true
+	showMyAgencyProfile := false
+	isManager := false
+	agencyName := ""
+	agencyID := 0
+
+	var foundAgencyID sql.NullInt64
+	err := h.UserModel.DB.QueryRow(
+		`SELECT g.agency_id
+		 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1
+		   AND g.is_agency = true
+		   AND g.agency_id IS NOT NULL
+		   AND gm.status = 'active'
+		 LIMIT 1`,
+		user.ID,
+	).Scan(&foundAgencyID)
+	if err != nil && err != sql.ErrNoRows {
+		log.Printf("dashboard: check agency membership: %v", err)
+	}
+
+	if foundAgencyID.Valid {
+		aid := int(foundAgencyID.Int64)
+		showMyAgencyProfile = true
+		showCreateAgency = false
+		agencyID = aid
+
+		var name string
+		var mgrID sql.NullInt64
+		err := h.UserModel.DB.QueryRow(
+			`SELECT name, agency_manager_id FROM agencies WHERE id = $1`, aid,
+		).Scan(&name, &mgrID)
+		if err != nil {
+			log.Printf("dashboard: fetch agency %d: %v", aid, err)
+		} else {
+			agencyName = name
+			if mgrID.Valid && int(mgrID.Int64) == user.ID {
+				isManager = true
+			}
+		}
+	}
+
+	showRequestAgency := false
+	if !showMyAgencyProfile {
+		var pendingCount int
+		err := h.UserModel.DB.QueryRow(
+			`SELECT COUNT(*) FROM group_members gm
+			 JOIN "groups" g ON g.id = gm.group_id
+			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'`,
+			user.ID,
+		).Scan(&pendingCount)
+		if err == nil && pendingCount == 0 {
+			showRequestAgency = true
+		}
+	}
+
+	flags["ShowCreateAgency"] = showCreateAgency
+	flags["ShowMyAgencyProfile"] = showMyAgencyProfile
+	flags["IsManager"] = isManager
+	flags["ShowRequestAgency"] = showRequestAgency
+	flags["AgencyName"] = agencyName
+	flags["AgencyID"] = agencyID
+	return flags
+}
+
+// ProfilePage handles GET /profile
 type DashboardHandler struct {
 	UserModel     *models.UserModel
 	ListingModel  *models.ListingModel
@@ -124,78 +206,19 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// ── Agency membership detection ──────────────────────
-	showCreateAgency := user.UserType == "agent"
-	showMyAgencyProfile := false
-	isManager := false
-	agencyName := ""
-	agencyID := 0
-	userType := user.UserType
-
-	// Find agency the user belongs to via group_members -> groups -> agencies
-	var foundAgencyID sql.NullInt64
-	err := h.UserModel.DB.QueryRow(
-		`SELECT g.agency_id
-		 FROM group_members gm
-		 JOIN "groups" g ON g.id = gm.group_id
-		 WHERE gm.user_id = $1
-		   AND g.is_agency = true
-		   AND g.agency_id IS NOT NULL
-		   AND gm.status = 'active'
-		 LIMIT 1`,
-		user.ID,
-	).Scan(&foundAgencyID)
-	if err != nil && err != sql.ErrNoRows {
-		log.Printf("dashboard: check agency membership: %v", err)
-	}
-
-	if foundAgencyID.Valid {
-		aid := int(foundAgencyID.Int64)
-		showMyAgencyProfile = true
-		showCreateAgency = false // already in an agency
-		agencyID = aid
-
-		// Fetch agency name and manager ID
-		var name string
-		var mgrID sql.NullInt64
-		err := h.UserModel.DB.QueryRow(
-			`SELECT name, agency_manager_id FROM agencies WHERE id = $1`, aid,
-		).Scan(&name, &mgrID)
-		if err != nil {
-			log.Printf("dashboard: fetch agency %d: %v", aid, err)
-		} else {
-			agencyName = name
-			if mgrID.Valid && int(mgrID.Int64) == user.ID {
-				isManager = true
-			}
-		}
-	}
-
-	// Check if agent has pending agency request
-	showRequestAgency := false
-	if user.UserType == "agent" && !showMyAgencyProfile {
-		var pendingCount int
-		err := h.UserModel.DB.QueryRow(
-			`SELECT COUNT(*) FROM group_members gm
-			 JOIN "groups" g ON g.id = gm.group_id
-			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'`,
-			user.ID,
-		).Scan(&pendingCount)
-		if err == nil && pendingCount == 0 {
-			showRequestAgency = true
-		}
-	}
+	flags := h.getDashboardFlags(user)
 
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 		"User":                user,
 		"PageTitle":           "Profili",
 		"Success":             success,
-		"ShowCreateAgency":    showCreateAgency,
-		"ShowMyAgencyProfile": showMyAgencyProfile,
-		"IsManager":           isManager,
-		"AgencyName":          agencyName,
-		"AgencyID":            agencyID,
-		"UserType":            userType,
-		"ShowRequestAgency":   showRequestAgency,
+		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager":           flags["IsManager"],
+		"AgencyName":          flags["AgencyName"],
+		"AgencyID":            flags["AgencyID"],
+		"UserType":            flags["UserType"],
+		"ShowRequestAgency":   flags["ShowRequestAgency"],
 	})
 }
 
@@ -232,6 +255,7 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		"Total":     total,
 		"PageTitle": "Postimet",
 		"Success":   success,
+		"UserType":  user.UserType,
 	})
 }
 
@@ -256,6 +280,7 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 		"User":      user,
 		"Features":  features,
 		"PageTitle": "Krijo postim",
+		"UserType":  user.UserType,
 	})
 }
 
@@ -276,10 +301,19 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 		balance = 0
 	}
 
+	flags := h.getDashboardFlags(user)
+
 	h.renderTemplate(w, r, "balance.html", map[string]interface{}{
-		"User":      user,
-		"Balance":   balance,
-		"PageTitle": "Bilanci",
+		"User":                user,
+		"Balance":             balance,
+		"PageTitle":           "Bilanci",
+		"UserType":            flags["UserType"],
+		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager":           flags["IsManager"],
+		"ShowRequestAgency":   flags["ShowRequestAgency"],
+		"AgencyName":          flags["AgencyName"],
+		"AgencyID":            flags["AgencyID"],
 	})
 }
 
@@ -307,10 +341,18 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	bio := strings.TrimSpace(r.FormValue("bio"))
 
 	if firstName == "" || lastName == "" {
+		flags := h.getDashboardFlags(user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
-			"User":      user,
-			"PageTitle": "Profili",
-			"Error":     "Emri dhe mbiemri janë të detyrueshëm.",
+			"User":                user,
+			"PageTitle":           "Profili",
+			"Error":               "Emri dhe mbiemri janë të detyrueshëm.",
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
 		})
 		return
 	}
@@ -336,10 +378,18 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 
 	if err := h.UserModel.UpdateProfile(user, oldEmail); err != nil {
 		log.Printf("dashboard: update profile error: %v", err)
+		flags := h.getDashboardFlags(user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
-			"User":      user,
-			"PageTitle": "Profili",
-			"Error":     "Gabim gjatë ruajtjes së profilit.",
+			"User":                user,
+			"PageTitle":           "Profili",
+			"Error":               "Gabim gjatë ruajtjes së profilit.",
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
 		})
 		return
 	}
