@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -176,15 +178,20 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var input struct {
-		Name        string  `json:"name"`
-		Slug        string  `json:"slug"`
-		Email       string  `json:"email"`
-		Phone       string  `json:"phone"`
-		Description *string `json:"description,omitempty"`
-		Website     *string `json:"website,omitempty"`
-		Address     *string `json:"address,omitempty"`
-		City        *string `json:"city,omitempty"`
-		County      *string `json:"county,omitempty"`
+		Name        string   `json:"name"`
+		Email       string   `json:"email"`
+		Phone       *string  `json:"phone,omitempty"`
+		Description *string  `json:"description,omitempty"`
+		Website     *string  `json:"website,omitempty"`
+		Address     *string  `json:"address,omitempty"`
+		City        *string  `json:"city,omitempty"`
+		County      *string  `json:"county,omitempty"`
+		Lat         *float64 `json:"lat,omitempty"`
+		Lng         *float64 `json:"lng,omitempty"`
+		Facebook    *string  `json:"facebook,omitempty"`
+		Instagram   *string  `json:"instagram,omitempty"`
+		Twitter     *string  `json:"twitter,omitempty"`
+		Linkedin    *string  `json:"linkedin,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -192,27 +199,36 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if input.Name == "" || input.Slug == "" || input.Email == "" {
-		http.Error(w, "name, slug, and email are required", http.StatusBadRequest)
+	if input.Name == "" || input.Email == "" {
+		http.Error(w, "name and email are required", http.StatusBadRequest)
 		return
 	}
 
+	// Get current user ID
+	uid := middleware.GetUserID(r)
+
 	agency := &models.Agency{
 		Name:        input.Name,
-		Slug:        input.Slug,
 		Email:       input.Email,
 		Phone:       input.Phone,
-		Description: input.Description,
-		Website:     input.Website,
-		Address:     input.Address,
-		City:        input.City,
-		County:      input.County,
-		IsVerified:  false,
-		Active:      true,
-		Subscription: "free",
-		Credits:     0,
-		DefaultLang: "sq",
+		Address:     "",
+		City:        "",
+		County:      "",
+		IsActive:    true,
+		AgencyManagerID: &uid,
 	}
+
+	if input.Description != nil { agency.DescriptionEn = input.Description }
+	if input.Website != nil { agency.Website = input.Website }
+	if input.Address != nil { agency.Address = *input.Address }
+	if input.City != nil { agency.City = *input.City }
+	if input.County != nil { agency.County = *input.County }
+	if input.Lat != nil { agency.Lat = input.Lat }
+	if input.Lng != nil { agency.Lng = input.Lng }
+	if input.Facebook != nil { agency.Facebook = input.Facebook }
+	if input.Instagram != nil { agency.Instagram = input.Instagram }
+	if input.Twitter != nil { agency.Twitter = input.Twitter }
+	if input.Linkedin != nil { agency.Linkedin = input.Linkedin }
 
 	id, err := h.AgencyModel.Create(agency)
 	if err != nil {
@@ -221,10 +237,31 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Create the agency's main group
+	var groupID int
+	err = h.UserModel.DB.QueryRow(
+		`INSERT INTO "groups" (name, is_agency, agency_id, group_manager_id, status, active)
+		 VALUES ($1, true, $2, $3, 'active', true)
+		 RETURNING id`,
+		input.Name+" Group", id, uid,
+	).Scan(&groupID)
+	if err != nil {
+		log.Printf("create agency group error: %v", err)
+		// agency was created, but group failed — still return success
+	} else {
+		// Add creator as active member
+		_, _ = h.UserModel.DB.Exec(
+			`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
+			 VALUES ($1, $2, $3, $4, 'active')`,
+			groupID, uid, input.Name+" Group", input.Name, // user_name = agency name as default
+		)
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"id":      id,
-		"message": "Agency created successfully",
+		"id":       id,
+		"group_id": groupID,
+		"message":  "Agency created successfully",
 	})
 }
 
@@ -242,7 +279,8 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	agency, err := h.AgencyModel.GetByID(id)
+	// Verify agency exists
+	_, err = h.AgencyModel.GetByID(id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			http.Error(w, "Agency not found", http.StatusNotFound)
@@ -254,16 +292,23 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var input struct {
-		Name        *string `json:"name,omitempty"`
-		Slug        *string `json:"slug,omitempty"`
-		Email       *string `json:"email,omitempty"`
-		Phone       *string `json:"phone,omitempty"`
-		Description *string `json:"description,omitempty"`
-		Website     *string `json:"website,omitempty"`
-		Address     *string `json:"address,omitempty"`
-		City        *string `json:"city,omitempty"`
-		County      *string `json:"county,omitempty"`
-		Active      *bool   `json:"active,omitempty"`
+		Name        *string  `json:"name,omitempty"`
+		Slug        *string  `json:"slug,omitempty"`
+		Email       *string  `json:"email,omitempty"`
+		Phone       *string  `json:"phone,omitempty"`
+		Description *string  `json:"description,omitempty"`
+		Website     *string  `json:"website,omitempty"`
+		Address     *string  `json:"address,omitempty"`
+		City        *string  `json:"city,omitempty"`
+		County      *string  `json:"county,omitempty"`
+		Lat         *float64 `json:"lat,omitempty"`
+		Lng         *float64 `json:"lng,omitempty"`
+		Facebook    *string  `json:"facebook,omitempty"`
+		Instagram   *string  `json:"instagram,omitempty"`
+		Twitter     *string  `json:"twitter,omitempty"`
+		Linkedin    *string  `json:"linkedin,omitempty"`
+		Active      *bool    `json:"active,omitempty"`
+		Logo        *string  `json:"logo,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -271,38 +316,80 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if input.Name != nil {
-		agency.Name = *input.Name
-	}
-	if input.Slug != nil {
-		agency.Slug = *input.Slug
-	}
-	if input.Email != nil {
-		agency.Email = *input.Email
-	}
-	if input.Phone != nil {
-		agency.Phone = *input.Phone
-	}
-	if input.Description != nil {
-		agency.Description = input.Description
-	}
-	if input.Website != nil {
-		agency.Website = input.Website
-	}
-	if input.Address != nil {
-		agency.Address = input.Address
-	}
-	if input.City != nil {
-		agency.City = input.City
-	}
-	if input.County != nil {
-		agency.County = input.County
-	}
-	if input.Active != nil {
-		agency.Active = *input.Active
+	// Build dynamic UPDATE
+	setClauses := []string{}
+	args := []interface{}{}
+	argIdx := 1
+
+	addField := func(col string, val interface{}) {
+		setClauses = append(setClauses, fmt.Sprintf("%s = $%d", col, argIdx))
+		args = append(args, val)
+		argIdx++
 	}
 
-	if err := h.AgencyModel.Update(agency); err != nil {
+	if input.Name != nil {
+		addField("name", *input.Name)
+	}
+	if input.Email != nil {
+		addField("email", *input.Email)
+	}
+	if input.Phone != nil {
+		addField("phone", *input.Phone)
+	}
+	if input.Website != nil {
+		addField("website", *input.Website)
+	}
+	if input.Address != nil {
+		addField("address", *input.Address)
+	}
+	if input.City != nil {
+		addField("city", *input.City)
+	}
+	if input.County != nil {
+		addField("county", *input.County)
+	}
+	if input.Lat != nil {
+		addField("lat", *input.Lat)
+	}
+	if input.Lng != nil {
+		addField("lng", *input.Lng)
+	}
+	if input.Facebook != nil {
+		addField("facebook", *input.Facebook)
+	}
+	if input.Instagram != nil {
+		addField("instagram", *input.Instagram)
+	}
+	if input.Twitter != nil {
+		addField("twitter", *input.Twitter)
+	}
+	if input.Linkedin != nil {
+		addField("linkedin", *input.Linkedin)
+	}
+	if input.Active != nil {
+		addField("is_active", *input.Active)
+	}
+	if input.Logo != nil {
+		addField("agency_profile_image_id", *input.Logo)
+	}
+	// Description maps to description_en
+	if input.Description != nil {
+		addField("description_en", *input.Description)
+	}
+
+	if len(setClauses) == 0 {
+		http.Error(w, "No fields to update", http.StatusBadRequest)
+		return
+	}
+
+	setClauses = append(setClauses, "updated_at = NOW()")
+	args = append(args, id)
+
+	query := fmt.Sprintf("UPDATE agencies SET %s WHERE id = $%d",
+		strings.Join(setClauses, ", "), argIdx)
+
+	_, err = h.UserModel.DB.Exec(query, args...)
+	if err != nil {
 		log.Printf("update agency error: %v", err)
 		http.Error(w, "Failed to update agency", http.StatusInternalServerError)
 		return
@@ -325,6 +412,455 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(agencies)
+}
+
+// APIAgencyMembers returns all members of an agency with their status.
+// GET /api/agency/{id}/members
+func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	rows, err := h.UserModel.DB.Query(
+		`SELECT u.id, u.first_name, u.last_name, u.email, COALESCE(u.avatar_link, '') as avatar,
+		        gm.status
+		 FROM users u
+		 JOIN group_members gm ON gm.user_id = u.id
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE g.agency_id = $1
+		 ORDER BY gm.status ASC, u.first_name ASC`,
+		id,
+	)
+	if err != nil {
+		log.Printf("get agency members error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type member struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+		Email     string `json:"email"`
+		Avatar    string `json:"avatar"`
+		Status    string `json:"status"`
+	}
+	var members []member
+	for rows.Next() {
+		var m member
+		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status); err != nil {
+			log.Printf("scan member error: %v", err)
+			continue
+		}
+		members = append(members, m)
+	}
+	if members == nil {
+		members = []member{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(members)
+}
+
+// APIInviteMember invites a user to join an agency by email.
+// POST /api/agency/{id}/invite
+func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	agencyIDStr := r.PathValue("id")
+	agencyID, err := strconv.Atoi(agencyIDStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	var input struct {
+		Email string `json:"email"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.Email == "" {
+		http.Error(w, "Email is required", http.StatusBadRequest)
+		return
+	}
+
+	// Find user by email
+	user, err := h.UserModel.FindByEmail(input.Email)
+	if err != nil {
+		http.Error(w, "User not found with this email", http.StatusNotFound)
+		return
+	}
+
+	// Find the agency's main group
+	var groupID int
+	var groupName string
+	err = h.UserModel.DB.QueryRow(
+		`SELECT id, name FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`,
+		agencyID,
+	).Scan(&groupID, &groupName)
+	if err != nil {
+		http.Error(w, "Agency group not found", http.StatusNotFound)
+		return
+	}
+
+	// Check if already a member
+	var exists int
+	err = h.UserModel.DB.QueryRow(
+		`SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 LIMIT 1`,
+		groupID, user.ID,
+	).Scan(&exists)
+	if err == nil {
+		http.Error(w, "User is already a member of this agency", http.StatusConflict)
+		return
+	}
+
+	// Insert as pending member
+	_, err = h.UserModel.DB.Exec(
+		`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
+		 VALUES ($1, $2, $3, $4, 'pending')`,
+		groupID, user.ID, groupName, user.FirstName+" "+user.LastName,
+	)
+	if err != nil {
+		log.Printf("invite member error: %v", err)
+		http.Error(w, "Failed to invite member", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Invitation sent successfully",
+	})
+}
+
+// APIRemoveMember removes a member from an agency.
+// DELETE /api/agency/{id}/members/{userId}
+func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	agencyIDStr := r.PathValue("id")
+	agencyID, err := strconv.Atoi(agencyIDStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	userIDStr := r.PathValue("userId")
+	userID, err := strconv.Atoi(userIDStr)
+	if err != nil {
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	result, err := h.UserModel.DB.Exec(
+		`DELETE FROM group_members
+		 WHERE group_id = (SELECT id FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1)
+		 AND user_id = $2`,
+		agencyID, userID,
+	)
+	if err != nil {
+		log.Printf("remove member error: %v", err)
+		http.Error(w, "Failed to remove member", http.StatusInternalServerError)
+		return
+	}
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		http.Error(w, "Member not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Member removed successfully",
+	})
+}
+
+// APIApproveMember approves or rejects a membership request.
+// POST /api/agency/approve-member
+func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var input struct {
+		Action  string `json:"action"` // "approve" or "reject"
+		GroupID int    `json:"group_id"`
+		UserID  int    `json:"user_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.Action != "approve" && input.Action != "reject" {
+		http.Error(w, "action must be 'approve' or 'reject'", http.StatusBadRequest)
+		return
+	}
+	if input.GroupID < 1 || input.UserID < 1 {
+		http.Error(w, "group_id and user_id are required", http.StatusBadRequest)
+		return
+	}
+
+	var status string
+	if input.Action == "approve" {
+		status = "active"
+	} else {
+		status = "removed"
+	}
+
+	result, err := h.UserModel.DB.Exec(
+		`UPDATE group_members SET status = $1
+		 WHERE group_id = $2 AND user_id = $3 AND status = 'pending'`,
+		status, input.GroupID, input.UserID,
+	)
+	if err != nil {
+		log.Printf("approve member error: %v", err)
+		http.Error(w, "Failed to update member status", http.StatusInternalServerError)
+		return
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		http.Error(w, "No pending request found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Member " + input.Action + "d successfully",
+	})
+}
+
+// APIAgencyListPosts returns paginated agency posts with responsable agent info.
+// GET /api/agency/{id}/posts?offset=0&limit=50
+func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	agencyIDStr := r.PathValue("id")
+	agencyID, err := strconv.Atoi(agencyIDStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	offset := 0
+	limit := 50
+	if o := r.URL.Query().Get("offset"); o != "" {
+		offset, _ = strconv.Atoi(o)
+	}
+	if l := r.URL.Query().Get("limit"); l != "" {
+		limit, _ = strconv.Atoi(l)
+		if limit > 100 {
+			limit = 100
+		}
+	}
+
+	// Get agency group ID
+	var groupID int
+	err = h.UserModel.DB.QueryRow(
+		`SELECT id FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`, agencyID,
+	).Scan(&groupID)
+	if err != nil {
+		http.Error(w, "Agency group not found", http.StatusNotFound)
+		return
+	}
+
+	// Count total
+	var total int
+	err = h.UserModel.DB.QueryRow(
+		`SELECT COUNT(*) FROM listings l
+		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
+		 WHERE (gm.status = 'active' OR gm.status IS NULL)`, groupID,
+	).Scan(&total)
+	if err != nil {
+		total = 0
+	}
+
+	// Fetch posts
+	rows, err := h.UserModel.DB.Query(
+		`SELECT l.id, l.title, COALESCE(l.title_english, ''), COALESCE(l.title_italian, ''),
+		        COALESCE(l.description, ''), l.offer_type, l.type, l.status, l.created_at, l.active,
+		        COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.username, '')
+		 FROM listings l
+		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
+		 LEFT JOIN users u ON u.id = l.responsable_id
+		 WHERE (gm.status = 'active' OR gm.status IS NULL)
+		 ORDER BY l.created_at DESC
+		 LIMIT $2 OFFSET $3`, groupID, limit, offset,
+	)
+	if err != nil {
+		log.Printf("list agency posts error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	type agencyPost struct {
+		ID              int    `json:"id"`
+		Title           string `json:"title"`
+		TitleEnglish    string `json:"title_english"`
+		TitleItalian    string `json:"title_italian"`
+		Description     string `json:"description"`
+		OfferType       string `json:"offer_type"`
+		Type            string `json:"type"`
+		Status          string `json:"status"`
+		CreatedAt       string `json:"created_at"`
+		Active          bool   `json:"active"`
+		RespFirstName   string `json:"resp_first_name"`
+		RespLastName    string `json:"resp_last_name"`
+		RespUsername    string `json:"resp_username"`
+	}
+	var posts []agencyPost
+	for rows.Next() {
+		var p agencyPost
+		var createdAt sql.NullString
+		if err := rows.Scan(&p.ID, &p.Title, &p.TitleEnglish, &p.TitleItalian,
+			&p.Description, &p.OfferType, &p.Type, &p.Status, &createdAt, &p.Active,
+			&p.RespFirstName, &p.RespLastName, &p.RespUsername); err != nil {
+			log.Printf("scan agency post error: %v", err)
+			continue
+		}
+		if createdAt.Valid {
+			p.CreatedAt = createdAt.String[:10]
+		}
+		posts = append(posts, p)
+	}
+	if posts == nil {
+		posts = []agencyPost{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"items": posts,
+		"total": total,
+	})
+}
+
+// APIChangeResponsable changes the responsable agent for a listing.
+// POST /api/posts/change-responsable
+func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var input struct {
+		ListingID int `json:"listing_id"`
+		NewUserID int `json:"new_user_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.ListingID < 1 || input.NewUserID < 1 {
+		http.Error(w, "listing_id and new_user_id are required", http.StatusBadRequest)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	// Verify user is agency manager for the listing's agency
+	var agencyID int
+	err := h.UserModel.DB.QueryRow(
+		`SELECT a.id FROM agencies a
+		 JOIN "groups" g ON g.agency_id = a.id
+		 JOIN group_members gm ON gm.group_id = g.id
+		 JOIN listings l ON l.responsable_id = gm.user_id
+		 WHERE a.agency_manager_id = $1 AND l.id = $2
+		 AND g.is_agency = true
+		 LIMIT 1`, uid, input.ListingID,
+	).Scan(&agencyID)
+	if err != nil {
+		http.Error(w, "Only the agency manager can change the responsible agent", http.StatusForbidden)
+		return
+	}
+
+	// Verify new user is a member of same agency
+	var memberExists int
+	err = h.UserModel.DB.QueryRow(
+		`SELECT 1 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE g.agency_id = $1 AND gm.user_id = $2
+		 AND (gm.status = 'active' OR gm.status IS NULL)
+		 LIMIT 1`, agencyID, input.NewUserID,
+	).Scan(&memberExists)
+	if err != nil {
+		http.Error(w, "New responsable is not a member of this agency", http.StatusBadRequest)
+		return
+	}
+
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE listings SET responsable_id = $1 WHERE id = $2`,
+		input.NewUserID, input.ListingID,
+	)
+	if err != nil {
+		log.Printf("change responsable error: %v", err)
+		http.Error(w, "Failed to change responsable", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Responsable changed successfully",
+	})
+}
+
+// APIUpgradeUser upgrades a user to agent type.
+// POST /api/user/upgrade
+func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	// Check current user type
+	var userType string
+	err := h.UserModel.DB.QueryRow(
+		`SELECT type FROM users WHERE id = $1`, uid,
+	).Scan(&userType)
+	if err != nil {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+
+	if userType == "agent" {
+		http.Error(w, "User is already an agent", http.StatusConflict)
+		return
+	}
+
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE users SET type = 'agent' WHERE id = $1`, uid,
+	)
+	if err != nil {
+		log.Printf("upgrade user error: %v", err)
+		http.Error(w, "Failed to upgrade user", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Account upgraded to agent successfully",
+	})
 }
 
 // renderTemplate is a helper to render an HTML template.

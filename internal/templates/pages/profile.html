@@ -86,6 +86,281 @@
         </form>
     </div>
 </div>
+
+<!-- ============ CREATE AGENCY ============ -->
+<section class="dashboard-view" data-view="create-agency"{{if not .ShowCreateAgency}} style="display:none"{{end}}>
+    <div class="card">
+        <div class="card-header">
+            <h2>Krijo Agjenci</h2>
+        </div>
+        <div class="card-body">
+            <form id="create-agency-form">
+                <div class="form-group">
+                    <label for="agency-name">Emri i Agjencisë <span style="color:var(--danger);">*</span></label>
+                    <input type="text" id="agency-name" name="name" class="form-control" required />
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="agency-email">Email</label>
+                        <input type="email" id="agency-email" name="email" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-phone">Telefon</label>
+                        <input type="tel" id="agency-phone" name="phone" class="form-control" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="agency-description">Përshkrimi</label>
+                    <textarea id="agency-description" name="description" class="form-control" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="agency-website">Faqja e Internetit</label>
+                    <input type="url" id="agency-website" name="website" class="form-control" placeholder="https://" />
+                </div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label for="agency-address">Adresa</label>
+                        <input type="text" id="agency-address" name="address" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-city">Qyteti</label>
+                        <input type="text" id="agency-city" name="city" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-county">Qarku</label>
+                        <input type="text" id="agency-county" name="county" class="form-control" />
+                    </div>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja në Hartë</label>
+                    <div id="create-agency-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">
+                        Harta do të shfaqet këtu
+                    </div>
+                    <input type="hidden" id="agency-lat" name="lat" value="41.3275" />
+                    <input type="hidden" id="agency-lng" name="lng" value="19.8187" />
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Rrjetet Sociale</label>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-facebook">Facebook</label>
+                            <input type="url" id="agency-facebook" name="facebook" class="form-control" placeholder="https://facebook.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-instagram">Instagram</label>
+                            <input type="url" id="agency-instagram" name="instagram" class="form-control" placeholder="https://instagram.com/..." />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-twitter">Twitter / X</label>
+                            <input type="url" id="agency-twitter" name="twitter" class="form-control" placeholder="https://twitter.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-linkedin">LinkedIn</label>
+                            <input type="url" id="agency-linkedin" name="linkedin" class="form-control" placeholder="https://linkedin.com/..." />
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:20px;">
+                    <button type="submit" class="btn btn-primary btn-lg">Krijo Agjenci</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- ============ MY AGENCY PROFILE ============ -->
+<section class="dashboard-view" data-view="my-agency-profile"{{if not .ShowMyAgencyProfile}} style="display:none"{{end}}>
+    <div class="card">
+        <div class="card-header">
+            <h2>Profili i Agjencisë</h2>
+            {{if .IsManager}}<button id="btn-toggle-agency-edit" class="btn btn-sm" style="background:var(--brand);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;">Ndrysho</button>{{end}}
+        </div>
+        <div class="card-body">
+            <!-- View Mode -->
+            <div id="agency-profile-view">
+                <dl class="profile-dl">
+                    <dt>Emri</dt>
+                    <dd id="agency-view-name">{{.AgencyName}}</dd>
+                    <dt>Email</dt>
+                    <dd id="agency-view-email"></dd>
+                    <dt>Telefon</dt>
+                    <dd id="agency-view-phone"></dd>
+                    <dt>Adresa</dt>
+                    <dd id="agency-view-address"></dd>
+                    <dt>Qyteti</dt>
+                    <dd id="agency-view-city"></dd>
+                    <dt>Qarku</dt>
+                    <dd id="agency-view-county"></dd>
+                    <dt>Faqja e Internetit</dt>
+                    <dd id="agency-view-website"></dd>
+                    <dt>Përshkrimi</dt>
+                    <dd id="agency-view-description"></dd>
+                </dl>
+                <div id="agency-view-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);margin-top:12px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">
+                    Harta do të shfaqet këtu
+                </div>
+            </div>
+
+            <!-- Edit Mode (hidden by default) -->
+            <div id="agency-profile-edit" style="display:none;">
+                <form id="edit-agency-form">
+                    <div class="form-group">
+                        <label for="edit-agency-name">Emri i Agjencisë <span style="color:var(--danger);">*</span></label>
+                        <input type="text" id="edit-agency-name" name="name" class="form-control" required />
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="edit-agency-email">Email</label>
+                            <input type="email" id="edit-agency-email" name="email" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-agency-phone">Telefon</label>
+                            <input type="tel" id="edit-agency-phone" name="phone" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-agency-description">Përshkrimi</label>
+                        <textarea id="edit-agency-description" name="description" class="form-control" rows="4"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-agency-website">Faqja e Internetit</label>
+                        <input type="url" id="edit-agency-website" name="website" class="form-control" placeholder="https://" />
+                    </div>
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label for="edit-agency-address">Adresa</label>
+                            <input type="text" id="edit-agency-address" name="address" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-agency-city">Qyteti</label>
+                            <input type="text" id="edit-agency-city" name="city" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-agency-county">Qarku</label>
+                            <input type="text" id="edit-agency-county" name="county" class="form-control" />
+                        </div>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Rrjetet Sociale</label>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="edit-agency-facebook">Facebook</label>
+                                <input type="url" id="edit-agency-facebook" name="facebook" class="form-control" />
+                            </div>
+                            <div class="form-group">
+                                <label for="edit-agency-instagram">Instagram</label>
+                                <input type="url" id="edit-agency-instagram" name="instagram" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="edit-agency-twitter">Twitter / X</label>
+                                <input type="url" id="edit-agency-twitter" name="twitter" class="form-control" />
+                            </div>
+                            <div class="form-group">
+                                <label for="edit-agency-linkedin">LinkedIn</label>
+                                <input type="url" id="edit-agency-linkedin" name="linkedin" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:20px;display:flex;gap:8px;">
+                        <button type="submit" class="btn btn-primary">Ruaj Ndryshimet</button>
+                        <button type="button" id="btn-cancel-agency-edit" class="btn" style="background:var(--bg);border:1px solid var(--border);">Anulo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ TEAM MEMBERS ============ -->
+<section class="dashboard-view" data-view="colleagues"{{if not .ShowMyAgencyProfile}} style="display:none"{{end}}>
+    <div class="card">
+        <div class="card-header">
+            <h2>Anëtarët e Ekipit</h2>
+            {{if .IsManager}}<button id="btn-show-invite" class="btn btn-sm" style="background:var(--brand);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;">+ Fto</button>{{end}}
+        </div>
+        <div class="card-body">
+            {{if .IsManager}}
+            <div id="invite-member-wrap" style="display:none;margin-bottom:16px;padding:12px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);">
+                <form id="invite-member-form" style="display:flex;gap:8px;align-items:flex-end;">
+                    <div class="form-group" style="flex:1;margin-bottom:0;">
+                        <label for="invite-email" style="font-size:12px;">Email i anëtarit</label>
+                        <input type="email" id="invite-email" class="form-control" placeholder="email@shembull.com" required />
+                    </div>
+                    <button type="submit" class="btn btn-sm" style="background:var(--success);color:white;border:none;border-radius:var(--radius);padding:8px 16px;cursor:pointer;height:38px;">Dërgo Ftesë</button>
+                </form>
+                <div id="invite-msg" style="margin-top:6px;font-size:12px;display:none;"></div>
+            </div>
+            {{end}}
+            <table class="data-table" id="members-table">
+                <thead>
+                    <tr>
+                        <th>Emri</th>
+                        <th>Email</th>
+                        <th>Statusi</th>
+                        {{if .IsManager}}<th>Veprime</th>{{end}}
+                    </tr>
+                </thead>
+                <tbody id="members-tbody">
+                    <tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ============ MEMBERSHIP REQUESTS ============ -->
+<section class="dashboard-view" data-view="membership-requests"{{if not .IsManager}} style="display:none"{{end}}>
+    <div class="card">
+        <div class="card-header">
+            <h2>Kërkesa Anëtarësimi</h2>
+        </div>
+        <div class="card-body">
+            <table class="data-table" id="requests-table">
+                <thead>
+                    <tr>
+                        <th>Emri</th>
+                        <th>Email</th>
+                        <th>Data</th>
+                        <th>Veprime</th>
+                    </tr>
+                </thead>
+                <tbody id="requests-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ============ AGENCY POSTS ============ -->
+<section class="dashboard-view" data-view="agency-posts"{{if not .ShowMyAgencyProfile}} style="display:none"{{end}}>
+    <div class="card">
+        <div class="card-header">
+            <h2>Postimet e Agjencisë</h2>
+        </div>
+        <div class="card-body">
+            <table class="data-table" id="agency-posts-table">
+                <thead>
+                    <tr>
+                        <th>Titulli</th>
+                        <th>Lloji i Ofertës</th>
+                        <th>Statusi</th>
+                        <th>Përgjegjës</th>
+                        <th>Krijuar</th>
+                    </tr>
+                </thead>
+                <tbody id="agency-posts-tbody">
+                    <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
 <script>
 (function() {
     var btnSend = document.getElementById('btn-send-email-verification');
@@ -190,6 +465,423 @@
             this.value = this.value.replace(/\D/g, '');
         });
         otpInput.addEventListener('focus', hideOtpError);
+    }
+
+    /* ===== NAV SECTION SWITCHING ===== */
+    var views = document.querySelectorAll('.dashboard-view');
+    var navLinks = document.querySelectorAll('.sidebar-nav-link[data-view]');
+    var currentPath = window.location.pathname;
+
+    function activateView(viewName) {
+        views.forEach(function(s) {
+            s.style.display = s.getAttribute('data-view') === viewName ? '' : 'none';
+        });
+        navLinks.forEach(function(a) {
+            a.classList.toggle('active', a.getAttribute('data-view') === viewName);
+        });
+    }
+
+    // On load: show section matching current path
+    var viewMap = {
+        '/create-agency': 'create-agency',
+        '/my-agency-profile': 'my-agency-profile',
+        '/colleagues': 'colleagues',
+        '/membership-requests': 'membership-requests',
+        '/agency-posts': 'agency-posts'
+    };
+    var matchedView = viewMap[currentPath];
+    if (matchedView) {
+        activateView(matchedView);
+    } else {
+        // Default: show the profile view (already visible)
+        views.forEach(function(s) { s.style.display = 'none'; });
+        var profileCard = document.querySelector('.card');
+        if (profileCard) profileCard.closest('.dashboard-view') || (profileCard.style.display = '');
+    }
+
+    // Intercept sidebar link clicks for SPA-style view switching
+    navLinks.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            var view = this.getAttribute('data-view');
+            if (view && viewMap[this.getAttribute('href')]) {
+                e.preventDefault();
+                activateView(view);
+                window.history.replaceState(null, '', this.getAttribute('href'));
+            }
+        });
+    });
+
+    /* ===== AGENCY ID ===== */
+    var agencyID = {{.AgencyID}};
+    function getAgencyID() { return agencyID; }
+
+    /* ===== CREATE AGENCY ===== */
+    var createForm = document.getElementById('create-agency-form');
+    if (createForm) {
+        createForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = 'Duke krijuar...';
+            var data = {
+                name: document.getElementById('agency-name').value,
+                email: document.getElementById('agency-email').value,
+                phone: document.getElementById('agency-phone').value,
+                description: document.getElementById('agency-description').value,
+                website: document.getElementById('agency-website').value,
+                address: document.getElementById('agency-address').value,
+                city: document.getElementById('agency-city').value,
+                county: document.getElementById('agency-county').value,
+                lat: parseFloat(document.getElementById('agency-lat').value) || 0,
+                lng: parseFloat(document.getElementById('agency-lng').value) || 0,
+                facebook: document.getElementById('agency-facebook').value,
+                instagram: document.getElementById('agency-instagram').value,
+                twitter: document.getElementById('agency-twitter').value,
+                linkedin: document.getElementById('agency-linkedin').value
+            };
+            fetch('/api/agency/create', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(resp) {
+                if (resp.success || resp.id) {
+                    window.location.reload();
+                } else {
+                    alert(resp.error || 'Gabim gjatë krijimit të agjencisë.');
+                    btn.disabled = false;
+                    btn.textContent = 'Krijo Agjenci';
+                }
+            })
+            .catch(function() {
+                alert('Gabim rrjeti.');
+                btn.disabled = false;
+                btn.textContent = 'Krijo Agjenci';
+            });
+        });
+    }
+
+    /* ===== MY AGENCY PROFILE ===== */
+    // Load agency profile data
+    function loadAgencyProfile() {
+        var id = getAgencyID();
+        if (!id) return;
+        fetch('/api/agency/' + id)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var a = data.agency || data;
+            setText('agency-view-name', a.name || a.Name || '');
+            setText('agency-view-email', a.email || a.Email || '');
+            setText('agency-view-phone', a.phone || a.Phone || '');
+            setText('agency-view-address', a.address || a.Address || '');
+            setText('agency-view-city', a.city || a.City || '');
+            setText('agency-view-county', a.county || a.County || '');
+            setText('agency-view-website', a.website || a.Website || '');
+            setText('agency-view-description', a.description || a.Description || '');
+
+            // Fill edit form
+            var ed = function(id) { return document.getElementById(id); };
+            if (ed('edit-agency-name')) ed('edit-agency-name').value = a.name || a.Name || '';
+            if (ed('edit-agency-email')) ed('edit-agency-email').value = a.email || a.Email || '';
+            if (ed('edit-agency-phone')) ed('edit-agency-phone').value = a.phone || a.Phone || '';
+            if (ed('edit-agency-description')) ed('edit-agency-description').value = a.description || a.Description || '';
+            if (ed('edit-agency-website')) ed('edit-agency-website').value = a.website || a.Website || '';
+            if (ed('edit-agency-address')) ed('edit-agency-address').value = a.address || a.Address || '';
+            if (ed('edit-agency-city')) ed('edit-agency-city').value = a.city || a.City || '';
+            if (ed('edit-agency-county')) ed('edit-agency-county').value = a.county || a.County || '';
+            if (ed('edit-agency-facebook')) ed('edit-agency-facebook').value = a.facebook || a.Facebook || '';
+            if (ed('edit-agency-instagram')) ed('edit-agency-instagram').value = a.instagram || a.Instagram || '';
+            if (ed('edit-agency-twitter')) ed('edit-agency-twitter').value = a.twitter || a.Twitter || '';
+            if (ed('edit-agency-linkedin')) ed('edit-agency-linkedin').value = a.linkedin || a.Linkedin || '';
+        })
+        .catch(function() {});
+    }
+
+    function setText(id, val) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = val || '-';
+    }
+
+    var toggleBtn = document.getElementById('btn-toggle-agency-edit');
+    var viewDiv = document.getElementById('agency-profile-view');
+    var editDiv = document.getElementById('agency-profile-edit');
+    var cancelBtn = document.getElementById('btn-cancel-agency-edit');
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            viewDiv.style.display = 'none';
+            editDiv.style.display = 'block';
+            toggleBtn.textContent = 'Duke ndryshuar...';
+            toggleBtn.disabled = true;
+        });
+    }
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function() {
+            viewDiv.style.display = '';
+            editDiv.style.display = 'none';
+            if (toggleBtn) { toggleBtn.textContent = 'Ndrysho'; toggleBtn.disabled = false; }
+        });
+    }
+
+    var editForm = document.getElementById('edit-agency-form');
+    if (editForm) {
+        editForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var id = getAgencyID();
+            if (!id) { alert('Nuk ka ID agjencie.'); return; }
+            var btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = 'Duke ruajtur...';
+            var data = {
+                name: document.getElementById('edit-agency-name').value,
+                email: document.getElementById('edit-agency-email').value,
+                phone: document.getElementById('edit-agency-phone').value,
+                description: document.getElementById('edit-agency-description').value,
+                website: document.getElementById('edit-agency-website').value,
+                address: document.getElementById('edit-agency-address').value,
+                city: document.getElementById('edit-agency-city').value,
+                county: document.getElementById('edit-agency-county').value,
+                facebook: document.getElementById('edit-agency-facebook').value,
+                instagram: document.getElementById('edit-agency-instagram').value,
+                twitter: document.getElementById('edit-agency-twitter').value,
+                linkedin: document.getElementById('edit-agency-linkedin').value
+            };
+            fetch('/api/agency/' + id, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(resp) {
+                if (resp.success || resp.id) {
+                    viewDiv.style.display = '';
+                    editDiv.style.display = 'none';
+                    if (toggleBtn) { toggleBtn.textContent = 'Ndrysho'; toggleBtn.disabled = false; }
+                    loadAgencyProfile();
+                } else {
+                    alert(resp.error || 'Gabim gjatë përditësimit.');
+                    btn.disabled = false;
+                    btn.textContent = 'Ruaj Ndryshimet';
+                }
+            })
+            .catch(function() {
+                alert('Gabim rrjeti.');
+                btn.disabled = false;
+                btn.textContent = 'Ruaj Ndryshimet';
+            });
+        });
+    }
+
+    /* ===== TEAM MEMBERS ===== */
+    var showInviteBtn = document.getElementById('btn-show-invite');
+    var inviteWrap = document.getElementById('invite-member-wrap');
+    if (showInviteBtn) {
+        showInviteBtn.addEventListener('click', function() {
+            var shown = inviteWrap.style.display !== 'none';
+            inviteWrap.style.display = shown ? 'none' : 'block';
+        });
+    }
+
+    var inviteForm = document.getElementById('invite-member-form');
+    if (inviteForm) {
+        inviteForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var id = getAgencyID();
+            if (!id) { alert('Nuk ka ID agjencie.'); return; }
+            var email = document.getElementById('invite-email').value.trim();
+            if (!email) return;
+            var btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = 'Duke dërguar...';
+            var msgDiv = document.getElementById('invite-msg');
+            fetch('/api/agency/' + id + '/invite', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({email: email})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(resp) {
+                if (resp.success || resp.id) {
+                    if (msgDiv) { msgDiv.textContent = 'Ftesa u dërgua!'; msgDiv.style.display = 'block'; msgDiv.style.color = 'var(--success)'; }
+                    document.getElementById('invite-email').value = '';
+                    loadTeamMembers();
+                } else {
+                    if (msgDiv) { msgDiv.textContent = resp.error || 'Gabim.'; msgDiv.style.display = 'block'; msgDiv.style.color = 'var(--danger)'; }
+                }
+                btn.disabled = false;
+                btn.textContent = 'Dërgo Ftesë';
+            })
+            .catch(function() {
+                btn.disabled = false;
+                btn.textContent = 'Dërgo Ftesë';
+                if (msgDiv) { msgDiv.textContent = 'Gabim rrjeti.'; msgDiv.style.display = 'block'; msgDiv.style.color = 'var(--danger)'; }
+            });
+        });
+    }
+
+    function loadTeamMembers() {
+        var id = getAgencyID();
+        if (!id) return;
+        var tbody = document.getElementById('members-tbody');
+        if (!tbody) return;
+        fetch('/api/agency/' + id + '/members')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var members = data.members || data || [];
+            if (!Array.isArray(members)) members = [];
+            if (members.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--text-muted);">Nuk ka anëtarë.</td></tr>';
+                return;
+            }
+            var html = '';
+            var isMgr = {{.IsManager}};
+            members.forEach(function(m) {
+                var name = m.first_name || m.FirstName || m.name || m.Name || '';
+                var email = m.email || m.Email || '';
+                var status = m.status || m.Status || 'active';
+                var userId = m.id || m.ID || m.user_id || m.UserID || 0;
+                var statusLabel = status;
+                if (status === 'active') statusLabel = '<span class="badge badge-green">Aktiv</span>';
+                else if (status === 'pending') statusLabel = '<span class="badge badge-amber">Në pritje</span>';
+                else statusLabel = '<span class="badge badge-gray">' + status + '</span>';
+                html += '<tr><td>' + escapeHtml(name) + '</td><td>' + escapeHtml(email) + '</td><td>' + statusLabel + '</td>';
+                if (isMgr) {
+                    html += '<td><button class="btn btn-sm" style="background:var(--danger);color:white;border:none;border-radius:var(--radius);padding:2px 10px;cursor:pointer;" onclick="removeMember(' + userId + ')">Hiq</button></td>';
+                }
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
+        })
+        .catch(function() {
+            tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--danger);">Gabim gjatë ngarkimit.</td></tr>';
+        });
+    }
+
+    window.removeMember = function(userId) {
+        if (!confirm('Jeni i sigurt që dëshironi ta hiqni këtë anëtar?')) return;
+        var id = getAgencyID();
+        fetch('/api/agency/' + id + '/members/' + userId, {method: 'DELETE'})
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+            if (resp.success) { loadTeamMembers(); }
+            else { alert(resp.error || 'Gabim.'); }
+        })
+        .catch(function() { alert('Gabim rrjeti.'); });
+    };
+
+    /* ===== MEMBERSHIP REQUESTS ===== */
+    function loadMembershipRequests() {
+        var id = getAgencyID();
+        if (!id) return;
+        var tbody = document.getElementById('requests-tbody');
+        if (!tbody) return;
+        fetch('/api/agency/' + id + '/members')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var members = data.members || data || [];
+            if (!Array.isArray(members)) members = [];
+            var pending = members.filter(function(m) {
+                var s = m.status || m.Status || '';
+                return s === 'pending';
+            });
+            if (pending.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Nuk ka kërkesa në pritje.</td></tr>';
+                return;
+            }
+            var html = '';
+            pending.forEach(function(m) {
+                var name = m.first_name || m.FirstName || m.name || m.Name || '';
+                var email = m.email || m.Email || '';
+                var created = m.created_at || m.CreatedAt || m.created || m.Created || '';
+                var userId = m.id || m.ID || m.user_id || m.UserID || 0;
+                if (created && created.indexOf('T') > 0) created = created.split('T')[0];
+                html += '<tr><td>' + escapeHtml(name) + '</td><td>' + escapeHtml(email) + '</td><td>' + escapeHtml(created) + '</td>';
+                html += '<td style="display:flex;gap:6px;">';
+                html += '<button class="btn btn-sm" style="background:var(--success);color:white;border:none;border-radius:var(--radius);padding:2px 10px;cursor:pointer;" onclick="approveMember(' + userId + ')">Prano</button>';
+                html += '<button class="btn btn-sm" style="background:var(--danger);color:white;border:none;border-radius:var(--radius);padding:2px 10px;cursor:pointer;" onclick="rejectMember(' + userId + ')">Refuzo</button>';
+                html += '</td></tr>';
+            });
+            tbody.innerHTML = html;
+        })
+        .catch(function() {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);">Gabim gjatë ngarkimit.</td></tr>';
+        });
+    }
+
+    window.approveMember = function(userId) {
+        fetch('/api/agency/approve-member', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: userId, action: 'approve'})
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+            if (resp.success) { loadMembershipRequests(); loadTeamMembers(); }
+            else { alert(resp.error || 'Gabim.'); }
+        })
+        .catch(function() { alert('Gabim rrjeti.'); });
+    };
+
+    window.rejectMember = function(userId) {
+        if (!confirm('Refuzo këtë kërkesë?')) return;
+        fetch('/api/agency/approve-member', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: userId, action: 'reject'})
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+            if (resp.success) { loadMembershipRequests(); }
+            else { alert(resp.error || 'Gabim.'); }
+        })
+        .catch(function() { alert('Gabim rrjeti.'); });
+    };
+
+    /* ===== AGENCY POSTS ===== */
+    function loadAgencyPosts() {
+        var id = getAgencyID();
+        if (!id) return;
+        var tbody = document.getElementById('agency-posts-tbody');
+        if (!tbody) return;
+        fetch('/api/agency/' + id + '/posts?offset=0&limit=50')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var posts = data.posts || data || [];
+            if (!Array.isArray(posts)) posts = [];
+            if (posts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Nuk ka postime.</td></tr>';
+                return;
+            }
+            var html = '';
+            posts.forEach(function(p) {
+                var title = p.title || p.Title || '';
+                var offerType = p.offer_type || p.OfferType || p.type || p.Type || '';
+                var status = p.status || p.Status || '';
+                var responsable = p.responsable || p.Responsable || p.responsible || p.Responsible || '-';
+                var created = p.created_at || p.CreatedAt || p.created || p.Created || '';
+                if (created && created.indexOf('T') > 0) created = created.split('T')[0];
+                html += '<tr><td>' + escapeHtml(title) + '</td><td>' + escapeHtml(offerType) + '</td><td>' + escapeHtml(status) + '</td><td>' + escapeHtml(responsable) + '</td><td>' + escapeHtml(created) + '</td></tr>';
+            });
+            tbody.innerHTML = html;
+        })
+        .catch(function() {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);">Gabim gjatë ngarkimit.</td></tr>';
+        });
+    }
+
+    /* ===== HELPERS ===== */
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    /* ===== LOAD ALL SECTIONS ===== */
+    if (agencyID) {
+        loadAgencyProfile();
+        loadTeamMembers();
+        loadMembershipRequests();
+        loadAgencyPosts();
     }
 })();
 </script>

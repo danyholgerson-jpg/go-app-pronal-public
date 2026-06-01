@@ -171,6 +171,19 @@ func main() {
 	r.Post("/api/agency/create", agencyHandler.APICreateAgency)
 	r.Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
 
+	// Agency routes — Member management
+	r.Get("/api/agency/{id}/members", agencyHandler.APIAgencyMembers)
+	r.Post("/api/agency/{id}/invite", agencyHandler.APIInviteMember)
+	r.Delete("/api/agency/{id}/members/{userId}", agencyHandler.APIRemoveMember)
+
+	// Agency routes — Management
+	r.Post("/api/agency/approve-member", agencyHandler.APIApproveMember)
+	r.Get("/api/agency/{id}/posts", agencyHandler.APIAgencyListPosts)
+
+	// Agency routes — Listing & user management
+	r.Post("/api/posts/change-responsable", agencyHandler.APIChangeResponsable)
+	r.Post("/api/user/upgrade", agencyHandler.APIUpgradeUser)
+
 	// Stripe checkout routes
 	r.Get("/stripe/checkout", stripeHandler.StripeCheckout)
 	r.Get("/stripe/success", stripeHandler.StripeSuccess)

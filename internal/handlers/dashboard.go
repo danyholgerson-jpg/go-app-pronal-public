@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -102,10 +103,63 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		success = "Profili u përditësua me sukses."
 	}
 
+	// ── Agency membership detection ──────────────────────
+	showCreateAgency := user.UserType == "agent"
+	showMyAgencyProfile := false
+	isManager := false
+	agencyName := ""
+	agencyID := 0
+	userType := user.UserType
+
+	// Find agency the user belongs to via group_members -> groups -> agencies
+	var foundAgencyID sql.NullInt64
+	err := h.UserModel.DB.QueryRow(
+		`SELECT g.agency_id
+		 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1
+		   AND g.is_agency = true
+		   AND g.agency_id IS NOT NULL
+		   AND gm.status = 'active'
+		 LIMIT 1`,
+		user.ID,
+	).Scan(&foundAgencyID)
+	if err != nil && err != sql.ErrNoRows {
+		log.Printf("dashboard: check agency membership: %v", err)
+	}
+
+	if foundAgencyID.Valid {
+		aid := int(foundAgencyID.Int64)
+		showMyAgencyProfile = true
+		showCreateAgency = false // already in an agency
+		agencyID = aid
+
+		// Fetch agency name and manager ID
+		var name string
+		var mgrID sql.NullInt64
+		err := h.UserModel.DB.QueryRow(
+			`SELECT name, agency_manager_id FROM agencies WHERE id = $1`, aid,
+		).Scan(&name, &mgrID)
+		if err != nil {
+			log.Printf("dashboard: fetch agency %d: %v", aid, err)
+		} else {
+			agencyName = name
+			if mgrID.Valid && int(mgrID.Int64) == user.ID {
+				isManager = true
+			}
+		}
+	}
+
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
-		"User":      user,
-		"PageTitle": "Profili",
-		"Success":   success,
+		"User":               user,
+		"PageTitle":          "Profili",
+		"Success":            success,
+		"ShowCreateAgency":   showCreateAgency,
+		"ShowMyAgencyProfile": showMyAgencyProfile,
+		"IsManager":          isManager,
+		"AgencyName":         agencyName,
+		"AgencyID":           agencyID,
+		"UserType":           userType,
 	})
 }
 
