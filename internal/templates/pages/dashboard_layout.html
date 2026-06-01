@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard - PronaAL</title>
+    <meta name="csrf-token" content="{{.CSRFToken}}">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -758,10 +759,10 @@
     <script>
         lucide.createIcons();
 
-        // CSRF: read token from cookie and inject into forms/fetch
+        // CSRF: read token from meta tag (server-rendered, no cookie needed)
         function getCSRFToken() {
-            var match = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
-            return match ? decodeURIComponent(match[1]) : '';
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute('content') : '';
         }
 
         // Inject _csrf hidden field into all forms on page

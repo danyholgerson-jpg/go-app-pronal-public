@@ -260,6 +260,9 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	if _, ok := data["UserID"]; !ok {
 		data["UserID"] = middleware.GetUserIDStr(r)
 	}
+	if _, ok := data["CSRFToken"]; !ok {
+		data["CSRFToken"] = middleware.GetCSRFToken(middleware.SessionIDFromRequest(r))
+	}
 
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)

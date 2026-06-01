@@ -444,6 +444,7 @@ func (h *AuthHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmp
 	data["Lang"] = middleware.GetLang(r)
 	data["IsAuthenticated"] = middleware.IsAuthenticated(r)
 	data["UserID"] = middleware.GetUserIDStr(r)
+	data["CSRFToken"] = middleware.GetCSRFToken(middleware.SessionIDFromRequest(r))
 
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)

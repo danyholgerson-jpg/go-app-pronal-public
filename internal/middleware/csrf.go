@@ -106,7 +106,7 @@ func SetCSRFCookie(w http.ResponseWriter, sessionID string) {
 		Name:     csrfCookieName,
 		Value:    token,
 		Path:     "/",
-		HttpOnly: false, // must be readable by JS
+		HttpOnly: true,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(csrfMaxAge.Seconds()),

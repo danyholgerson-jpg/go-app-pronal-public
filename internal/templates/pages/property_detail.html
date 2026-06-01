@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PronaAL — Detajet e Pronës</title>
+  <meta name="csrf-token" content="{{.CSRFToken}}">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -290,8 +291,8 @@ function sendContact(e,id){
   var btn = e.target.querySelector('.btn-send');
   btn.textContent = 'Duke dërguar...';
   btn.disabled = true;
-  var csrfMatch = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
-  var csrfToken = csrfMatch ? decodeURIComponent(csrfMatch[1]) : '';
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  var csrfToken = meta ? meta.getAttribute('content') : '';
   var headers = {'Content-Type':'application/x-www-form-urlencoded'};
   if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
   fetch('/api/contact', {

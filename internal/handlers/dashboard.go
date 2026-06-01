@@ -65,6 +65,9 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	if _, ok := data["IsManager"]; !ok {
 		data["IsManager"] = false
 	}
+	if _, ok := data["CSRFToken"]; !ok {
+		data["CSRFToken"] = middleware.GetCSRFToken(middleware.SessionIDFromRequest(r))
+	}
 
 	layoutPath := h.TemplateDir + "/dashboard_layout.html"
 	contentPath := h.TemplateDir + "/" + tmpl

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{if eq .Lang "al"}}Hyr - PronaAL{{else if eq .Lang "it"}}Accedi - PronaAL{{else}}Sign In - PronaAL{{end}}</title>
+    <meta name="csrf-token" content="{{.CSRFToken}}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -334,8 +335,8 @@ function togglePassword() {
 
 // CSRF: inject hidden field into POST forms
 (function() {
-    var match = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
-    var token = match ? decodeURIComponent(match[1]) : '';
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    var token = meta ? meta.getAttribute('content') : '';
     if (token) {
         document.querySelectorAll('form[method="POST"]').forEach(function(form) {
             var input = document.createElement('input');
