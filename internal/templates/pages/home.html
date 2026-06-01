@@ -2002,13 +2002,16 @@ function showMobilePanel(panel){
     panelMap.classList.add('mobile-visible');
     setTimeout(function(){
       if(map){
-        map.invalidateSize();
-        // On mobile, force tiles to load if map was hidden during init
-        var container = map.getContainer();
-        if(container) container.style.height = window.innerHeight + 'px';
-        map.invalidateSize();
+        // Force map container to have proper height
+        var mapEl = document.getElementById('map');
+        if(mapEl) mapEl.style.height = '100%';
+        panelMap.style.height = window.innerHeight + 'px';
+        map.invalidateSize({animate: false});
+        // Re-center and re-load tiles
+        map.setView(map.getCenter(), map.getZoom(), {animate: false});
+        map.invalidateSize({animate: false});
       }
-    }, 300);
+    }, 350);
   }
 }
 
