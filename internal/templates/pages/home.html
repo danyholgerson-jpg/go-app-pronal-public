@@ -562,8 +562,55 @@
     .map-popup-link:hover { background: var(--accent); }
 
     .leaflet-popup-content-wrapper { padding: 0 !important; border-radius: var(--radius-md) !important; overflow: hidden; box-shadow: var(--shadow-lg) !important; border: none !important; }
-    .leaflet-popup-content { margin: 0 !important; width: 240px !important; }
+    .leaflet-popup-content { margin: 0 !important; width: 280px !important; }
     .leaflet-popup-tip-container { display: none; }
+
+    /* ─── MAP PRICE PIN ─── */
+    .leaflet-price-pin { background: none !important; border: none !important; }
+    .leaflet-price-pin::before {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 56px; height: 56px;
+      background: var(--accent);
+      border-radius: 50%;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    .leaflet-price-pin__inner {
+      background: var(--surface);
+      color: var(--accent);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 2px 8px rgba(13,27,42,0.18);
+      border: 1.5px solid var(--accent);
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      position: relative;
+      transition: transform var(--transition-fast);
+    }
+    .leaflet-price-pin__inner::after {
+      content: '';
+      position: absolute;
+      bottom: -8px; left: 50%;
+      transform: translateX(-50%);
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8px solid var(--accent);
+    }
+
+    /* ─── PROPERTY POPUP ─── */
+    .leaflet-property-popup { width: 280px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .leaflet-property-popup__img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .leaflet-property-popup__body { padding: 12px 14px 14px; }
+    .leaflet-property-popup__title { font-size: 14px; font-weight: 700; color: var(--navy); line-height: 1.3; margin-bottom: 3px; }
+    .leaflet-property-popup__meta { font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+    .leaflet-property-popup__row { display: flex; align-items: center; justify-content: space-between; }
+    .leaflet-property-popup__price { font-size: 16px; font-weight: 800; color: var(--accent); }
+    .leaflet-property-popup__link { font-size: 11px; font-weight: 700; color: var(--navy); text-decoration: none; }
+    .leaflet-property-popup__link:hover { color: var(--accent); }
 
     /* ─── FILTER DRAWER ─── */
     .drawer-overlay {
@@ -790,8 +837,8 @@
 
   <div class="header-actions">
     {{if .IsAuthenticated}}
-    <a href="/dashboard" class="header-btn header-btn-ghost">Dashboard</a>
-    <a href="/add-post" class="header-btn header-btn-primary">+ Add Post</a>
+    <a href="/profile" class="header-btn header-btn-ghost">Dashboard</a>
+    <a href="/new-post" class="header-btn header-btn-primary">+ Add Post</a>
     {{else}}
     <a href="/auth/login" class="header-btn header-btn-ghost">Sign In</a>
     <a href="/auth/register" class="header-btn header-btn-primary">Add Post</a>
@@ -1007,6 +1054,7 @@ var hasMore = true;
 var allListings = [];
 var map = null;
 var mapMarkers = [];
+var currentLang = '{{.Lang}}';
 var drawMap = null;
 var drawLayer = null;
 var areaDebounceTimer = null;
@@ -1241,6 +1289,39 @@ function initMap(){
   }).addTo(map);
 }
 
+// ─── PRICE FORMAT HELPERS (for map pins) ───
+function formatPrice(price) {
+  return new Intl.NumberFormat('de-DE').format(price);
+}
+function formatPriceDisplay(price) {
+  if (price >= 1000000) {
+    return '€' + (price / 1000000).toFixed(1) + 'M';
+  }
+  return '€' + (price / 1000).toFixed(0) + 'K';
+}
+function trimToThreeWords(s) {
+  if (s == null || s === '') return s || '';
+  var w = String(s).trim().split(/\s+/).filter(Boolean);
+  if (w.length <= 3) return s;
+  return w.slice(0, 3).join(' ') + '…';
+}
+function getDisplayTitle(property) {
+  return (currentLang === 'en' && property.title_english) ? property.title_english : (property.title || '');
+}
+function listingImageUrl(url) {
+  return url ? String(url).replace(/original_img/g, 'thumb') : '';
+}
+
+// Create price icon for markers
+function createPriceIcon(priceLabel) {
+  return L.divIcon({
+    className: 'leaflet-price-pin',
+    html: '<div class="leaflet-price-pin__inner">' + priceLabel + '</div>',
+    iconSize: [0, 0],
+    iconAnchor: [0, 0]
+  });
+}
+
 function updateMapPins(){
   if(!map) return;
 
@@ -1264,15 +1345,51 @@ function updateMapPins(){
         var p = pins[i];
         if(!p.lat || !p.lng) continue;
 
-        var marker = L.marker([p.lat, p.lng]).addTo(map);
+        var marker = L.marker([p.lat, p.lng], {
+          icon: createPriceIcon(formatPriceDisplay(p.price)),
+          keyboard: false
+        });
+        marker._pinId = p.id;
         marker.bindPopup(
-          '<div class="map-popup">'+
-            '<div class="map-popup-body">'+
-              '<div class="map-popup-price">€'+Number(p.price).toLocaleString()+'</div>'+
-              '<a href="/property/'+p.id+'" class="map-popup-link">View Property</a>'+
-            '</div>'+
-          '</div>'
+          '<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Loading…</div></div>',
+          { maxWidth: 280 }
         );
+
+        marker.on('popupopen', function() {
+          var m = this;
+          var id = m._pinId;
+          if (!id) return;
+          fetch('/api/listings?id=' + encodeURIComponent(id))
+            .then(function(r) { return r.json(); })
+            .then(function(property) {
+              if (property && property.id) {
+                var imgHtml = '';
+                if (property.image) {
+                  var thumbUrl = property.image.indexOf('/') !== -1
+                    ? listingImageUrl(property.image)
+                    : '/static/images/thumb/' + property.image;
+                  imgHtml = '<img src="' + thumbUrl + '" alt="' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/"/g, '&quot;') + '" class="leaflet-property-popup__img">';
+                }
+                var popupHtml =
+                  '<div class="leaflet-property-popup">' +
+                    imgHtml +
+                    '<div class="leaflet-property-popup__body">' +
+                      '<div class="leaflet-property-popup__title">' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
+                      '<div class="leaflet-property-popup__meta">' + (property.address || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
+                      '<div class="leaflet-property-popup__row">' +
+                        '<span class="leaflet-property-popup__price">€ ' + formatPrice(property.price) + '</span>' +
+                        '<a class="leaflet-property-popup__link" href="/property/' + property.id + '">View Details →</a>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>';
+                m.setPopupContent(popupHtml);
+              }
+            })
+            .catch(function() {
+              m.setPopupContent('<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Could not load details.</div></div>');
+            });
+        });
+
         mapMarkers.push(marker);
         bounds.push([p.lat, p.lng]);
       }

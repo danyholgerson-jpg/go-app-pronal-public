@@ -27,7 +27,7 @@ type AuthHandler struct {
 // LoginPage renders the login form.
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 	if middleware.IsAuthenticated(r) {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/profile", http.StatusSeeOther)
 		return
 	}
 	h.renderTemplate(w, r, "login.html", map[string]interface{}{
@@ -70,13 +70,13 @@ func (h *AuthHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	middleware.SetUserID(w, r, user.ID)
 	middleware.SetLang(w, r, user.Lang)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
 // RegisterPage renders the registration form.
 func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 	if middleware.IsAuthenticated(r) {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/profile", http.StatusSeeOther)
 		return
 	}
 	h.renderTemplate(w, r, "register.html", map[string]interface{}{
@@ -205,7 +205,7 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	middleware.SetUserID(w, r, userID)
 	middleware.SetLang(w, r, lang)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
 func (h *AuthHandler) grantInitialCredits(userID int) error {
@@ -335,7 +335,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	middleware.SetUserID(w, r, user.ID)
 	middleware.SetLang(w, r, user.Lang)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
 // ─── GOOGLE OAUTH API HELPERS ──────────────────────────
@@ -423,7 +423,7 @@ func (h *AuthHandler) fetchGoogleUserInfo(accessToken string) (*GoogleUserInfo, 
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	middleware.ClearSession(w, r)
-	http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // ─── TEMPLATE RENDERER ────────────────────────────────

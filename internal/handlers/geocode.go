@@ -27,7 +27,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 	if reverse == "1" && lat != "" && lon != "" {
 		apiURL = "https://nominatim.openstreetmap.org/reverse?format=json&lat=" + url.QueryEscape(lat) + "&lon=" + url.QueryEscape(lon) + "&zoom=18"
 	} else if q != "" && len(q) >= 2 {
-		apiURL = "https://nominatim.openstreetmap.org/search?format=json&q=" + url.QueryEscape(q) + "&limit=" + limit + "&addressdetails=1"
+		apiURL = "https://nominatim.openstreetmap.org/search?format=json&q=" + url.QueryEscape(q) + "&limit=" + limit + "&addressdetails=1&countrycodes=al"
 	} else {
 		w.Write([]byte("[]"))
 		return

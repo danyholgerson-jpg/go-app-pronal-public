@@ -119,7 +119,8 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 
 	uid := user.ID
 	filters := map[string][]string{
-		"responsable_id": {strconv.Itoa(uid)},
+		"responsable_id":      {strconv.Itoa(uid)},
+		"_skip_status_filter": {"true"},
 	}
 	listings, total, err := h.ListingModel.Search(filters, 0, 1000)
 	if err != nil {
@@ -128,11 +129,17 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		total = 0
 	}
 
+	success := ""
+	if r.URL.Query().Get("created") == "1" {
+		success = "Postimi u krijua me sukses."
+	}
+
 	h.renderTemplate(w, r, "my_posts.html", map[string]interface{}{
 		"User":      user,
 		"Listings":  listings,
 		"Total":     total,
 		"PageTitle": "Postimet",
+		"Success":   success,
 	})
 }
 
@@ -147,23 +154,10 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Load available features from DB
-	type Feature struct {
-		ID   int
-		Name string
-	}
-	features := []Feature{}
-	rows, err := h.ListingModel.DB.Query(`SELECT id, name FROM features ORDER BY name`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var f Feature
-			if err := rows.Scan(&f.ID, &f.Name); err == nil {
-				features = append(features, f)
-			}
-		}
-	}
-	if features == nil {
-		features = []Feature{}
+	features, err := h.ListingModel.GetFeatures()
+	if err != nil {
+		log.Printf("dashboard: get features error: %v", err)
+		features = []models.Feature{}
 	}
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{

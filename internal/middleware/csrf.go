@@ -99,8 +99,9 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 
 // SetCSRFCookie writes the CSRF token cookie on GET responses so the frontend
 // can read it and include it in subsequent requests.
+// Uses the existing valid token if one exists; generates a new one only if absent.
 func SetCSRFCookie(w http.ResponseWriter, sessionID string) {
-	token := GenerateToken(sessionID)
+	token := GetCSRFToken(sessionID)
 	http.SetCookie(w, &http.Cookie{
 		Name:     csrfCookieName,
 		Value:    token,

@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
@@ -522,18 +524,61 @@
     <script>
         lucide.createIcons();
 
+        // CSRF: read token from cookie and inject into forms/fetch
+        function getCSRFToken() {
+            var match = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        // Inject _csrf hidden field into all forms on page
+        (function() {
+            var token = getCSRFToken();
+            if (token) {
+                document.querySelectorAll('form[method="POST"]').forEach(function(form) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = '_csrf';
+                    input.value = token;
+                    form.appendChild(input);
+                });
+            }
+        })();
+
+        // Patch fetch to include CSRF header
+        var origFetch = window.fetch;
+        window.fetch = function(url, opts) {
+            opts = opts || {};
+            opts.headers = opts.headers || {};
+            var token = getCSRFToken();
+            if (token && opts.method && opts.method !== 'GET' && opts.method !== 'HEAD') {
+                if (opts.headers instanceof Headers) {
+                    if (!opts.headers.has('X-CSRF-Token')) opts.headers.set('X-CSRF-Token', token);
+                } else {
+                    opts.headers['X-CSRF-Token'] = token;
+                }
+            }
+            return origFetch.call(this, url, opts);
+        };
+
         function changeLang(lang) {
+            var token = getCSRFToken();
             fetch('/auth/lang', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRF-Token': token
+                },
                 body: 'lang=' + lang
             }).then(function() { location.reload(); });
         }
 
         function confirmDelete(url, msg) {
             if (confirm(msg || 'Are you sure?')) {
-                fetch(url, { method: 'POST' })
-                    .then(function(r) { if (r.ok) location.reload(); });
+                var token = getCSRFToken();
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': token }
+                }).then(function(r) { if (r.ok) location.reload(); });
             }
         }
     </script>

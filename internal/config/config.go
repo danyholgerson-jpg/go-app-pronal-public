@@ -28,6 +28,7 @@ type Config struct {
 	SMTPFrom           string
 	AppEnv             string
 	AppURL             string
+	PhpBaseURL         string
 }
 
 // Load reads configuration from .env file and environment variables.
@@ -55,6 +56,7 @@ func Load() *Config {
 		SMTPFrom:           getEnv("SMTP_FROM", "PronaAL <noreply@pronal.al>"),
 		AppEnv:             getEnv("APP_ENV", "development"),
 		AppURL:             getEnv("APP_URL", "http://danyai.ddns.net:5050"),
+		PhpBaseURL:         getEnv("PHP_BASE_URL", "http://localhost:9090/pronal"),
 	}
 }
 

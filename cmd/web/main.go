@@ -44,6 +44,7 @@ func main() {
 	// Create handlers
 	listingsHandler := &handlers.ListingsHandler{
 		ListingModel: listingModel,
+		UserModel:    userModel,
 		TemplateDir:  tmplDir,
 	}
 
@@ -95,6 +96,11 @@ func main() {
 	// Create router
 	geocodeHandler := &handlers.GeocodeHandler{}
 
+	aiHandler := &handlers.AIHandler{
+		DeepSeekAPIKey: cfg.DeepSeekAPIKey,
+		PhpBaseURL:     cfg.PhpBaseURL,
+	}
+
 	r := chi.NewRouter()
 
 	// Middleware
@@ -107,6 +113,10 @@ func main() {
 	// Static files
 	fileServer := http.FileServer(http.Dir("static"))
 	r.Handle("/static/*", http.StripPrefix("/static/", fileServer))
+
+	// Serve PHP media files (images from old app)
+	phpMediaServer := http.FileServer(http.Dir("/var/www/html/pronal/media"))
+	r.Handle("/media/*", http.StripPrefix("/media/", phpMediaServer))
 
 	// Health check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -137,9 +147,13 @@ func main() {
 	r.Get("/profile", dashboardHandler.ProfilePage)
 	r.Get("/posts", dashboardHandler.MyPostsPage)
 	r.Get("/new-post", dashboardHandler.NewPostPage)
+	r.Post("/api/posts/create", dashboardHandler.CreatePost)
+	r.Get("/edit-post/{id}", dashboardHandler.EditPostPage)
 	r.Get("/balance", dashboardHandler.BalancePage)
 	r.Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
 	r.Post("/api/posts/delete", dashboardHandler.APIDeletePost)
+	r.Post("/api/posts/revive", dashboardHandler.RevivePost)
+	r.Post("/api/posts/toggle-active", dashboardHandler.ToggleActive)
 	r.Post("/api/balance/transfer", dashboardHandler.APITransferCredits)
 
 	// Agency routes — Public profiles
@@ -158,6 +172,13 @@ func main() {
 
 	// Contact form
 	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)
+
+	// AI suggestion/translation proxy
+	r.Post("/api/ai/suggest", aiHandler.Suggest)
+	r.Post("/api/ai/translate", aiHandler.Translate)
+
+	// Ask for review proxy
+	r.Post("/api/posts/ask-review", aiHandler.AskReview)
 
 	// Cron job routes (protected — triggered via HTTP or internal)
 	r.Get("/cron/run-all", func(w http.ResponseWriter, r *http.Request) {

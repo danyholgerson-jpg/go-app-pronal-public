@@ -82,8 +82,14 @@ func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, l
 	var args []interface{}
 	argIdx := 1
 
-	// ---- Base conditions (always applied) ----
-	wheres = append(wheres, "l.status = 'accepted'")
+	// ---- Base conditions (always applied, unless _skip_status_filter is set) ----
+	skipStatus := false
+	if _, ok := filters["_skip_status_filter"]; ok {
+		skipStatus = true
+	}
+	if !skipStatus {
+		wheres = append(wheres, "l.status = 'active'")
+	}
 	wheres = append(wheres, "l.active = true")
 	wheres = append(wheres, "(l.subscription_valid_until IS NULL OR l.subscription_valid_until >= CURRENT_DATE)")
 
@@ -566,20 +572,26 @@ func (m *ListingModel) Create(l *Listing) (int, error) {
 	var id int
 	err := m.DB.QueryRow(
 		`INSERT INTO listings (
-			title, type, offer_type, price, currency, rooms, bathrooms, area,
-			address, city, county, lat, lng, image, images, description,
-			is_featured, is_new, listed_by, responsable, responsable_id,
-			status, active, created_at, updated_at
+			title, title_english, title_italian, type, offer_type, price, currency,
+			rooms, bathrooms, area, year_built, kati,
+			address, city, county, lat, lng,
+			image, images, description, description_english, description_italian,
+			feature_ids, is_featured, is_new, listed_by, responsable, responsable_id,
+			status, active, show_mobile, pending_credits, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8,
-			$9, $10, $11, $12, $13, $14, $15, $16,
-			$17, $18, $19, $20, $21,
-			$22, $23, NOW(), NOW()
+			$1, $2, $3, $4, $5, $6, $7,
+			$8, $9, $10, $11, $12,
+			$13, $14, $15, $16, $17,
+			$18, $19, $20, $21, $22,
+			$23, $24, $25, $26, $27, $28,
+			$29, $30, $31, $32, NOW(), NOW()
 		) RETURNING id`,
-		l.Title, l.Type, l.OfferType, l.Price, l.Currency, l.Rooms, l.Bathrooms, l.Area,
-		l.Address, l.City, l.County, l.Lat, l.Lng, l.Image, l.Images, l.Description,
-		l.IsFeatured, l.IsNew, l.ListedBy, l.Responsable, l.ResponsableID,
-		l.Status, l.Active,
+		l.Title, l.TitleEnglish, l.TitleItalian, l.Type, l.OfferType, l.Price, l.Currency,
+		l.Rooms, l.Bathrooms, l.Area, l.YearBuilt, l.Kati,
+		l.Address, l.City, l.County, l.Lat, l.Lng,
+		l.Image, l.Images, l.Description, l.DescriptionEnglish, l.DescriptionItalian,
+		l.FeatureIDs, l.IsFeatured, l.IsNew, l.ListedBy, l.Responsable, l.ResponsableID,
+		l.Status, l.Active, l.ShowMobile, l.PendingCredits,
 	).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("create listing: %w", err)
@@ -620,6 +632,37 @@ func (m *ListingModel) Delete(id int) error {
 		return fmt.Errorf("delete listing: %w", err)
 	}
 	return nil
+}
+
+// Feature represents a property feature from the features table.
+type Feature struct {
+	ID   int
+	Name string
+}
+
+// GetFeatures returns all active features ordered by name.
+func (m *ListingModel) GetFeatures() ([]Feature, error) {
+	rows, err := m.DB.Query(`SELECT id, name FROM features ORDER BY name`)
+	if err != nil {
+		return nil, fmt.Errorf("get features: %w", err)
+	}
+	defer rows.Close()
+
+	var features []Feature
+	for rows.Next() {
+		var f Feature
+		if err := rows.Scan(&f.ID, &f.Name); err != nil {
+			return nil, fmt.Errorf("scan feature: %w", err)
+		}
+		features = append(features, f)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("features rows: %w", err)
+	}
+	if features == nil {
+		features = []Feature{}
+	}
+	return features, nil
 }
 
 // formatFloat is a helper to safely convert a nullable decimal string from the

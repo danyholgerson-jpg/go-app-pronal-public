@@ -140,18 +140,24 @@
     <div class="gallery-badges">
       {{if .Listing.IsFeatured}}<span class="badge badge--premium">Premium</span>{{end}}
       {{if .Listing.IsNew}}<span class="badge badge--new">E Re</span>{{end}}
-      <span class="badge badge--owner">{{if eq .Listing.ListedBy "agent"}}Agjenci{{else}}Pronar{{end}}</span>
+      <span class="badge badge--owner">{{if .Listing.ListedBy}}{{if eq (printf "%s" .Listing.ListedBy) "agent"}}Agjenci{{else}}Pronar{{end}}{{end}}</span>
     </div>
-    <div class="carousel-counter"><span id="carousel-text">1 / 5</span></div>
+    <div class="carousel-counter"><span id="carousel-text">{{if .Images}}1 / {{len .Images}}{{else}}—{{end}}</span></div>
     <div class="carousel-viewport">
-      <div class="carousel-track" id="carousel-track"></div>
+      <div class="carousel-track" id="carousel-track">
+        {{if .Images}}{{range .Images}}<div class="carousel-slide"><img src="/media/img/medium_img/{{.}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>{{end}}
+        {{else}}
+        <div class="carousel-slide" style="display:flex;align-items:center;justify-content:center;background:var(--navy);color:rgba(255,255,255,0.3);font-size:16px;font-weight:600;">Nuk ka imazhe</div>
+        {{end}}
+      </div>
     </div>
+    {{if .Images}}
     <button class="carousel-arrow carousel-prev" onclick="moveCarousel(-1)">‹</button>
     <button class="carousel-arrow carousel-next" onclick="moveCarousel(1)">›</button>
     <div class="carousel-dots" id="carousel-dots"></div>
+    {{end}}
   </div>
 </section>
-
 <div class="content-wrap">
   <main class="prop-left">
     <div class="prop-meta-row">
@@ -179,9 +185,15 @@
       <h2 class="section-heading">Përshkrimi</h2>
       <p class="prop-description">{{.Listing.Description}}</p>
     </section>
-    {{if .Listing.Lat}}<section class="section">
+    {{if .Lat}}<section class="section">
       <h2 class="section-heading">Vendndodhja</h2>
       <div id="prop-map"></div>
+      <div style="margin-top:8px;">
+        <a href="https://www.google.com/maps?q={{.Lat}},{{.Lng}}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Shfaq në Google Maps
+        </a>
+      </div>
     </section>{{end}}
   </main>
   <aside class="contact-card-wrap">
@@ -189,14 +201,33 @@
       <div class="contact-card__head">
         <div class="contact-card__head-label">Na kontaktoni</div>
         <div class="agent-row">
-          <div class="agent-avatar" style="background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">{{printf "%c" (index .Listing.Responsable 0)}}</div>
+          <div class="agent-avatar" style="background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;">{{if .Owner}}{{printf "%c" (index .Owner.Name 0)}}{{else}}?{{end}}</div>
           <div>
-            <div class="agent-name">{{.Listing.Responsable}}</div>
-            <div class="agent-role">{{if eq .Listing.ListedBy "agent"}}Agjent{{else}}Pronar{{end}}</div>
+            <div class="agent-name">{{.Owner.Name}}</div>
+            <div class="agent-role">{{if .Listing.ListedBy}}{{if eq (printf "%s" .Listing.ListedBy) "agent"}}Agjent{{else}}Pronar{{end}}{{end}}</div>
           </div>
         </div>
       </div>
       <div class="contact-card__body">
+        {{if .Owner.Phone}}
+        <div class="contact-info-row">
+          <div class="ci-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <div>
+            <div class="ci-label">Telefon</div>
+            <div class="ci-value"><a href="tel:{{.Owner.Phone}}" style="color:var(--navy);text-decoration:none;">{{.Owner.Phone}}</a></div>
+          </div>
+        </div>
+        {{end}}
+        {{if .Owner.Email}}
+        <div class="contact-info-row">
+          <div class="ci-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+          <div>
+            <div class="ci-label">Email</div>
+            <div class="ci-value"><a href="mailto:{{.Owner.Email}}" style="color:var(--navy);text-decoration:none;">{{.Owner.Email}}</a></div>
+          </div>
+        </div>
+        {{end}}
+        <div class="form-divider">Dërgo mesazh</div>
         <form class="contact-form" onsubmit="return sendContact(event, {{.Listing.ID}})">
           <div class="form-group">
             <label class="form-label">Emri</label>
@@ -218,33 +249,37 @@
 </div>
 
 <script>
-var images = [{{range $i, $img := .Listing.Images}}'{{$img}}',{{end}}];
+var images = [{{range $i, $img := .Images}}'{{$img}}',{{end}}];
 var currentSlide = 0;
 function renderCarousel(){
+  if (!images || images.length === 0) return;
   var track = document.getElementById('carousel-track');
   track.innerHTML = images.map(function(img,i){
-    return '<div class="carousel-slide"><img src="/static/images/medium/'+img+'" alt="Photo '+(i+1)+'" onclick="openLightbox('+i+')"></div>';
+    return '<div class="carousel-slide"><img src="/media/img/medium_img/'+img+'" alt="Photo '+(i+1)+'" onclick="openLightbox('+i+')"></div>';
   }).join('');
   updateCarousel();
 }
 function updateCarousel(){
+  if (!images || images.length === 0) return;
   var track = document.getElementById('carousel-track');
   track.style.transform = 'translateX(-'+(currentSlide*100)+'%)';
   document.getElementById('carousel-text').textContent = (currentSlide+1)+' / '+images.length;
   var dots = document.getElementById('carousel-dots');
-  dots.innerHTML = images.map(function(_,i){
-    return '<span class="carousel-dot'+(i===currentSlide?' active':'')+'" onclick="currentSlide='+i+';updateCarousel()"></span>';
-  }).join('');
+  if (dots) {
+    dots.innerHTML = images.map(function(_,i){
+      return '<span class="carousel-dot'+(i===currentSlide?' active':'')+'" onclick="currentSlide='+i+';updateCarousel()"></span>';
+    }).join('');
+  }
 }
 function moveCarousel(d){currentSlide=(currentSlide+d+images.length)%images.length;updateCarousel();}
 renderCarousel();
 </script>
 
-{{if .Listing.Lat}}
+{{if .Lat}}
 <script>
-var map = L.map('prop-map').setView([{{.Listing.Lat}}, {{.Listing.Lng}}], 14);
+var map = L.map('prop-map').setView([{{.Lat}}, {{.Lng}}], 14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
-L.marker([{{.Listing.Lat}}, {{.Listing.Lng}}]).addTo(map);
+L.marker([{{.Lat}}, {{.Lng}}]).addTo(map);
 </script>
 {{end}}
 
@@ -254,9 +289,13 @@ function sendContact(e,id){
   var btn = e.target.querySelector('.btn-send');
   btn.textContent = 'Duke dërguar...';
   btn.disabled = true;
+  var csrfMatch = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
+  var csrfToken = csrfMatch ? decodeURIComponent(csrfMatch[1]) : '';
+  var headers = {'Content-Type':'application/x-www-form-urlencoded'};
+  if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
   fetch('/api/contact', {
     method:'POST',
-    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    headers:headers,
     body:'property_id='+id+'&name='+encodeURIComponent(document.getElementById('contact-name').value)+'&email='+encodeURIComponent(document.getElementById('contact-email').value)+'&message='+encodeURIComponent(document.getElementById('contact-msg').value)
   }).then(function(r){return r.json();}).then(function(d){
     btn.textContent = d.status==='success' ? '✓ Dërguar' : 'Gabim';

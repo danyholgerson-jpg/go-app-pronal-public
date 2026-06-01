@@ -15,6 +15,7 @@ import (
 // ListingsHandler holds dependencies for listing-related handlers.
 type ListingsHandler struct {
 	ListingModel *models.ListingModel
+	UserModel    *models.UserModel
 	TemplateDir  string
 	I18n         *I18nHelper
 }
@@ -64,11 +65,62 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	}
 
 	lang := middleware.GetLang(r)
+
+	// Fetch owner info (the responsable)
+	var ownerInfo map[string]interface{}
+	if listing.ResponsableID != nil {
+		owner, err := h.UserModel.FindByID(*listing.ResponsableID)
+		if err == nil && owner != nil {
+			email := owner.Email
+			phone := ""
+			if owner.MobilePhone != "" {
+				phone = owner.MobilePhone
+			}
+			ownerInfo = map[string]interface{}{
+				"Name":   owner.FirstName + " " + owner.LastName,
+				"Email":  email,
+				"Phone":  phone,
+				"Avatar": owner.AvatarLink,
+			}
+		}
+	}
+	if ownerInfo == nil {
+		ownerInfo = map[string]interface{}{
+			"Name":  "Pronar",
+			"Email": "",
+			"Phone": "",
+		}
+	}
+
+	// Parse images JSON into a slice for template iteration
+	var imageList []string
+	if listing.Images != nil && *listing.Images != "" {
+		if err := json.Unmarshal([]byte(*listing.Images), &imageList); err != nil {
+			imageList = []string{}
+		}
+	}
+	if imageList == nil {
+		imageList = []string{}
+	}
+
+	lat := 0.0
+	lng := 0.0
+	if listing.Lat != nil {
+		lat = *listing.Lat
+	}
+	if listing.Lng != nil {
+		lng = *listing.Lng
+	}
+
 	data := map[string]interface{}{
 		"Lang":             lang,
 		"IsAuthenticated":  middleware.IsAuthenticated(r),
 		"UserID":           middleware.GetUserIDStr(r),
 		"Listing":          listing,
+		"Owner":            ownerInfo,
+		"Images":           imageList,
+		"Lat":              lat,
+		"Lng":              lng,
 	}
 
 	h.renderTemplate(w, r, "property_detail.html", data)

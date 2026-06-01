@@ -1,124 +1,601 @@
 {{define "content"}}
 <h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">Krijo Postim të Ri</h1>
 
-<form method="POST" action="/api/posts/create" enctype="multipart/form-data" id="new-post-form">
-    <div class="grid-2">
-        <div class="form-group">
-            <label for="title">Titulli</label>
-            <input type="text" id="title" name="title" class="form-control" required placeholder="p.sh. Apartament në qender" />
-        </div>
-        <div class="form-group">
-            <label for="price">Çmimi (&euro;)</label>
-            <input type="number" id="price" name="price" class="form-control" step="0.01" min="0" required placeholder="0.00" />
-        </div>
+<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="new-post-form">
+    <!-- 1. Offer type -->
+    <div class="form-group">
+        <label for="offer_type">Lloji i ofertës <span style="color:#E85D26;">*</span></label>
+        <select id="offer_type" name="offer_type" class="form-control" required>
+            <option value="" selected disabled>Zgjidh llojin e ofertës</option>
+            <option value="" selected disabled>Zgjidh llojin e ofertës</option>
+            <option value="sale" {{if $.IsEdit}}{{if eq ($.Listing.OfferType) "sale"}}selected{{end}}{{end}}>Shitje</option>
+            <option value="rent" {{if $.IsEdit}}{{if eq ($.Listing.OfferType) "rent"}}selected{{end}}{{end}}>Qera</option>
+        </select>
     </div>
 
-    <div class="grid-3">
+    <!-- 2. Title (Albanian) -->
+    <div class="form-group">
+        <label for="title">Titulli <span style="color:#E85D26;">*</span></label>
+        <input type="text" id="create-title" name="title" class="form-control" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
+        <div id="create-title-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+        <div id="create-title-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+    </div>
+
+    <!-- 3. Description (Albanian) -->
+    <div class="form-group">
+        <label for="description">Përshkrimi <span style="color:#E85D26;">*</span></label>
+        <textarea id="create-content" name="description" class="form-control" rows="5" required placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>></textarea>
+        <div id="create-content-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+        <div id="create-content-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+    </div>
+
+    <!-- 4. AI Suggest button -->
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn btn-outline btn-sm" id="create-suggest-btn" disabled style="font-size:12px;">Suggest a better version</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-apply-suggest-create" style="display:none;font-size:12px;">Apply new suggestions</button>
+    </div>
+
+    <!-- 5. AI Translate buttons -->
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-translate-en" style="font-size:12px;">Perkthe</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-apply-translate-create" style="display:none;font-size:12px;">Apliko përkthimin</button>
+    </div>
+
+    <!-- 6. Title (English) -->
+    <div class="form-group">
+        <label for="title_english">Titulli (Anglisht)</label>
+        <input type="text" id="create-title_english" name="title_english" class="form-control" maxlength="255" placeholder="Lëreni bosh për përkthim automatik" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" />
+        <div id="create-title_english-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+        <div id="create-title_english-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+    </div>
+
+    <!-- 7. Description (English) -->
+    <div class="form-group">
+        <label for="description_english">Përshkrimi (Anglisht)</label>
+        <textarea id="create-description_english" name="description_english" class="form-control" rows="4" placeholder="Lëreni bosh për përkthim automatik.">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea>></textarea>
+        <div id="create-description_english-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+        <div id="create-description_english-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+    </div>
+
+    <!-- 8. Title (Italian) -->
+    <div class="form-group">
+        <label for="title_italian">Titulli (Italisht)</label>
+        <input type="text" id="create-title_italian" name="title_italian" class="form-control" maxlength="255" placeholder="Lëreni bosh për përkthim automatik" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" />
+        <div id="create-title_italian-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+    </div>
+
+    <!-- 9. Description (Italian) -->
+    <div class="form-group">
+        <label for="description_italian">Përshkrimi (Italisht)</label>
+        <textarea id="create-description_italian" name="description_italian" class="form-control" rows="4" placeholder="Lëreni bosh për përkthim automatik.">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea>></textarea>
+        <div id="create-description_italian-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+    </div>
+
+    <!-- 10. Price + Currency -->
+    <div style="display:grid;grid-template-columns:1fr 120px;gap:12px;">
         <div class="form-group">
-            <label for="offer_type">Lloji i ofertës</label>
-            <select id="offer_type" name="offer_type" class="form-control" required>
-                <option value="sale">Shitje</option>
-                <option value="rent">Qera</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="type">Lloji i pronës</label>
-            <select id="type" name="type" class="form-control" required>
-                <option value="apartment">Apartment</option>
-                <option value="house">House</option>
-                <option value="villa">Villa</option>
-                <option value="land">Land</option>
-                <option value="commercial">Commercial</option>
-                <option value="other">Other</option>
-            </select>
+            <label for="price">Çmimi <span style="color:#E85D26;">*</span></label>
+            <input type="number" id="create-price" name="price" class="form-control" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}{{end}}" />
         </div>
         <div class="form-group">
             <label for="currency">Monedha</label>
-            <select id="currency" name="currency" class="form-control">
-                <option value="EUR" selected>EUR</option>
-                <option value="USD">USD</option>
-                <option value="ALL">ALL</option>
-            </select>
+            <input type="text" id="create-currency" name="currency" class="form-control" value="{{if $.IsEdit}}{{$.Listing.Currency}}{{else}}€{{end}}" readonly style="background:var(--bg);color:var(--text-muted);" />
         </div>
     </div>
 
-    <div class="grid-3">
-        <div class="form-group">
-            <label for="bedrooms">Dhoma gjumi</label>
-            <input type="number" id="bedrooms" name="bedrooms" class="form-control" min="0" value="0" />
-        </div>
-        <div class="form-group">
-            <label for="bathrooms">Banjo</label>
-            <input type="number" id="bathrooms" name="bathrooms" class="form-control" min="0" value="0" />
-        </div>
-        <div class="form-group">
-            <label for="area">Sipërfaqja (m&sup2;)</label>
-            <input type="number" id="area" name="area" class="form-control" min="0" value="0" />
-        </div>
-    </div>
-
-    <div class="grid-3">
-        <div class="form-group">
-            <label for="year_built">Viti i ndërtimit</label>
-            <input type="number" id="year_built" name="year_built" class="form-control" min="1900" max="2030" placeholder="2024" />
-        </div>
-        <div class="form-group">
-            <label for="address">Adresa</label>
-            <input type="text" id="address" name="address" class="form-control" required placeholder="Rruga ..." />
-        </div>
-        <div class="form-group">
-            <label for="city">Qyteti</label>
-            <input type="text" id="city" name="city" class="form-control" required placeholder="Tiranë" />
-        </div>
-    </div>
-
-    <div class="grid-2">
-        <div class="form-group">
-            <label for="county">Qarku</label>
-            <input type="text" id="county" name="county" class="form-control" placeholder="Tiranë" />
-        </div>
-        <div class="grid-2" style="gap:8px;">
-            <div class="form-group">
-                <label for="lat">Latitude</label>
-                <input type="text" id="lat" name="lat" class="form-control" placeholder="41.3275" />
-            </div>
-            <div class="form-group">
-                <label for="lng">Longitude</label>
-                <input type="text" id="lng" name="lng" class="form-control" placeholder="19.8187" />
-            </div>
-        </div>
-    </div>
-
+    <!-- 11. Bedrooms -->
     <div class="form-group">
-        <label for="description">Përshkrimi</label>
-        <textarea id="description" name="description" class="form-control" rows="5" placeholder="Përshkruani pronën tuaj..."></textarea>
+        <label for="bedrooms">Dhoma gjumi <span style="color:#E85D26;">*</span></label>
+        <input type="number" id="create-bedrooms" name="bedrooms" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}{{end}}" />
     </div>
 
+    <!-- 12. Bathrooms -->
     <div class="form-group">
-        <label for="features">Karakteristikat</label>
-        <select id="features" name="features" class="form-control" multiple style="min-height:100px;">
+        <label for="bathrooms">Banjo <span style="color:#E85D26;">*</span></label>
+        <input type="number" id="create-bathrooms" name="bathrooms" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}{{end}}" />
+    </div>
+
+    <!-- 13. Area -->
+    <div class="form-group">
+        <label for="area">Sipërfaqja (m²) <span style="color:#E85D26;">*</span></label>
+        <input type="number" id="create-area" name="area" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}{{end}}" />
+    </div>
+
+    <!-- 14. Year built -->
+    <div class="form-group">
+        <label for="year_built">Viti i ndërtimit <span style="color:#E85D26;">*</span></label>
+        <input type="number" id="create-year" name="year_built" class="form-control" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" />
+    </div>
+
+    <!-- 15. Floor (kati) -->
+    <div class="form-group">
+        <label for="kati">Kati</label>
+        <input type="number" id="create-kati" name="kati" class="form-control" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" />
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">I nevojshëm vetëm për apartamente.</div>
+    </div>
+
+    <!-- 16. Address -->
+    <div class="form-group">
+        <label for="address">Adresa <span style="color:#E85D26;">*</span></label>
+        <input type="text" id="create-address" name="address" class="form-control" required placeholder="Rruga dhe numri" value="{{if $.IsEdit}}{{$.Listing.Address}}{{end}}" />
+    </div>
+
+    <!-- 17. City + autocomplete -->
+    <div class="form-group" style="position:relative;">
+        <label for="city">Qyteti <span style="color:#E85D26;">*</span></label>
+        <input type="text" id="create-city" name="city" class="form-control" required placeholder="p.sh. Tiranë" autocomplete="off" value="{{if $.IsEdit}}{{$.Listing.City}}{{end}}" />
+        <div id="create-city-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:50;max-height:220px;overflow-y:auto;"></div>
+    </div>
+
+    <!-- 18. County -->
+    <div class="form-group">
+        <label for="county">Qarku <span style="color:#E85D26;">*</span></label>
+        <input type="text" id="create-county" name="county" class="form-control" required placeholder="p.sh. Tiranë" value="{{if $.IsEdit}}{{$.Listing.County}}{{end}}" />
+    </div>
+
+    <!-- 19. Map -->
+    <div class="form-group">
+        <label>Vendndodhja <span style="color:#E85D26;">*</span></label>
+        <div id="create-map-container" style="height:250px;border-radius:8px;border:1px solid var(--border);margin-bottom:4px;"></div>
+        <input type="hidden" id="create-lat" name="lat" value="" />
+        <input type="hidden" id="create-lng" name="lng" value="" />
+        <div style="font-size:11px;color:var(--text-muted);">Klikoni në hartë për të vendosur pikën.</div>
+    </div>
+
+    <!-- 20. Features -->
+    <div class="form-group">
+        <label>Karakteristikat</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+            {{if .Features}}
             {{range .Features}}
-            <option value="{{.ID}}">{{.Name}}</option>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;padding:4px 6px;border-radius:4px;transition:background 0.15s;">
+                <input type="checkbox" name="feature_ids[]" value="{{.ID}}" style="width:15px;height:15px;accent-color:#E85D26;" {{if $.IsEdit}}{{if index $.SelectedFeatures .ID}}checked{{end}}{{end}} />
+                <span>{{.Name}}</span>
+            </label>
             {{end}}
-        </select>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mbani Ctrl për të përzgjedhur më shumë.</div>
+            {{else}}
+            <div style="font-size:12px;color:var(--text-muted);padding:8px;">Nuk ka karakteristika të përcaktuara.</div>
+            {{end}}
+        </div>
     </div>
 
+    <!-- 21. Property type -->
     <div class="form-group">
-        <label>Mediat</label>
-        <input type="file" name="media" class="form-control" multiple accept="image/*" />
+        <label for="type">Lloji i pronës <span style="color:#E85D26;">*</span></label>
+        <select id="create-type" name="type" class="form-control" required>
+            <option value="" selected disabled>Zgjidh llojin e pronës</option>
+            <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartment</option>
+            <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Detached House</option>
+            <option value="villa" {{if $.IsEdit}}{{if eq ($.Listing.Type) "villa"}}selected{{end}}{{end}}>Villa</option>
+            <option value="office" {{if $.IsEdit}}{{if eq ($.Listing.Type) "office"}}selected{{end}}{{end}}>Office</option>
+            <option value="warehouse" {{if $.IsEdit}}{{if eq ($.Listing.Type) "warehouse"}}selected{{end}}{{end}}>Warehouse</option>
+            <option value="land_plot" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_plot"}}selected{{end}}{{end}}>Plot of Land</option>
+            <option value="land_agricultural" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_agricultural"}}selected{{end}}{{end}}>Agricultural Land</option>
+        </select>
     </div>
 
-    <div class="form-group" style="display:flex;align-items:center;gap:8px;">
-        <input type="checkbox" id="is_featured" name="is_featured" value="1" style="width:16px;height:16px;accent-color:var(--brand);" />
-        <label for="is_featured" style="margin:0;font-size:14px;">Postim i spikatur (featured)</label>
+    <!-- 22. Options -->
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" name="show_mobile" value="1" {{if $.IsEdit}}{{if $.Listing.ShowMobile}}checked{{end}}{{end}} style="width:16px;height:16px;accent-color:#E85D26;" />
+            Shfaq numrin e telefonit në postim
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" name="is_featured" value="1" {{if $.IsEdit}}{{if $.Listing.IsFeatured}}checked{{end}}{{end}} style="width:16px;height:16px;accent-color:#E85D26;" />
+            Postim i spikatur (6 kredite)
+        </label>
     </div>
 
+    <!-- 23. Images -->
+    <div class="form-group">
+        <label for="create-media">Imazhe (max 10)</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <input type="file" id="create-media" name="media[]" class="form-control" multiple accept="image/jpeg,image/png,image/gif" style="flex:1;min-width:200px;" />
+            <button type="button" id="create-media-clear" class="btn btn-outline btn-sm" style="display:none;font-size:12px;">Pastro imazhet</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mund të zgjidhni më shumë se një imazh. Maksimumi 10 imazhe.</div>
+        <div id="create-media-previews" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
+            {{if $.IsEdit}}{{range $.EditImages}}<div style="width:80px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;"><img src="/media/img/medium_img/{{.}}" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" /></div>{{end}}{{end}}
+        </div>
+    </div>
+
+    <!-- 24. Submit -->
     <div class="form-group" style="margin-top:20px;">
-        <button type="submit" class="btn btn-primary btn-lg">
-            <i data-lucide="send" style="width:16px;height:16px;"></i> Krijo postim
+        <button type="submit" class="btn btn-primary btn-lg" style="min-width:160px;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:6px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> {{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo postim{{end}}
         </button>
         <a href="/posts" class="btn btn-secondary btn-lg" style="margin-left:8px;">Anulo</a>
     </div>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var createMap = null;
+    var createMapMarker = null;
+
+    // Leaflet map
+    if (typeof L !== 'undefined') {
+        createMap = L.map('create-map-container', {
+            zoomControl: true,
+            attributionControl: true
+        }).setView([41.3275, 19.8187], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(createMap);
+
+        createMap.on('click', function(e) {
+            var lat = e.latlng.lat;
+            var lng = e.latlng.lng;
+            if (createMapMarker) {
+                createMapMarker.setLatLng(e.latlng);
+            } else {
+                createMapMarker = L.marker(e.latlng, {draggable:true}).addTo(createMap);
+                createMapMarker.on('dragend', function() {
+                    var ll = createMapMarker.getLatLng();
+                    document.getElementById('create-lat').value = ll.lat.toFixed(7);
+                    document.getElementById('create-lng').value = ll.lng.toFixed(7);
+                    document.getElementById('create-map-container').classList.remove('required-empty');
+                });
+            }
+            document.getElementById('create-lat').value = lat.toFixed(7);
+            document.getElementById('create-lng').value = lng.toFixed(7);
+            document.getElementById('create-map-container').classList.remove('required-empty');
+        });
+        setTimeout(function() {
+            if (createMap) createMap.invalidateSize();
+        }, 150);
+    }
+
+    // ─── City autocomplete ────────────────────────────
+    (function() {
+        var citySearchDebounce = null;
+        var cityInput = document.getElementById('create-city');
+        var citySuggestions = document.getElementById('create-city-suggestions');
+        var countyInput = document.getElementById('create-county');
+        if (!cityInput || !citySuggestions) return;
+
+        function getAddressPart(addr, keys) {
+            if (!addr) return '';
+            for (var i = 0; i < keys.length; i++) {
+                var v = addr[keys[i]];
+                if (v && typeof v === 'string' && v.trim() !== '') return v.trim();
+            }
+            return '';
+        }
+
+        function cityNameFromResult(r) {
+            var addr = r.address || {};
+            return getAddressPart(addr, ['city', 'town', 'village', 'municipality', 'state_district']) || (r.display_name ? r.display_name.split(',')[0].trim() : '');
+        }
+
+        function countyFromResult(r) {
+            var addr = r.address || {};
+            return getAddressPart(addr, ['county', 'state', 'municipality', 'state_district']) || '';
+        }
+
+        function hideSuggestions() {
+            citySuggestions.classList.remove('show');
+            citySuggestions.style.display = 'none';
+        }
+
+        function showSuggestions(results) {
+            citySuggestions.innerHTML = '';
+            if (!results || results.length === 0) { hideSuggestions(); return; }
+            results.forEach(function(r) {
+                var lat = parseFloat(r.lat);
+                var lon = parseFloat(r.lon);
+                if (isNaN(lat) || isNaN(lon)) return;
+                var label = r.display_name || (cityNameFromResult(r) + ', ' + countyFromResult(r)) || 'Location';
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.cssText = 'display:block;width:100%;padding:8px 12px;text-align:left;font-size:13px;color:var(--text-primary);background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-family:inherit;';
+                btn.onmouseover = function() { this.style.background = 'var(--bg)'; };
+                btn.onmouseout = function() { this.style.background = 'none'; };
+                btn.textContent = label.length > 80 ? label.slice(0, 77) + '...' : label;
+                btn.dataset.lat = r.lat;
+                btn.dataset.lon = r.lon;
+                btn.dataset.city = cityNameFromResult(r);
+                btn.dataset.county = countyFromResult(r);
+                citySuggestions.appendChild(btn);
+            });
+            citySuggestions.style.display = 'block';
+            citySuggestions.classList.add('show');
+        }
+
+        function runSearch() {
+            var q = (cityInput.value || '').trim();
+            if (q.length < 2) { hideSuggestions(); return; }
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/geocode?q=' + encodeURIComponent(q) + '&limit=5&addressdetails=1', true);
+            xhr.onload = function() {
+                var data = [];
+                try { data = JSON.parse(xhr.responseText); } catch(e) {}
+                if (!Array.isArray(data)) data = [];
+                showSuggestions(data);
+            };
+            xhr.onerror = function() { hideSuggestions(); };
+            xhr.send();
+        }
+
+        cityInput.addEventListener('input', function() {
+            if (citySearchDebounce) clearTimeout(citySearchDebounce);
+            citySearchDebounce = setTimeout(runSearch, 300);
+        });
+        cityInput.addEventListener('focus', function() {
+            var q = (cityInput.value || '').trim();
+            if (q.length >= 2) runSearch();
+        });
+
+        citySuggestions.addEventListener('click', function(e) {
+            var btn = e.target;
+            if (!btn || !btn.dataset || !btn.dataset.city) return;
+            var cityVal = btn.dataset.city || cityInput.value;
+            var countyVal = btn.dataset.county || '';
+            var lat = btn.dataset.lat;
+            var lon = btn.dataset.lon;
+            cityInput.value = cityVal;
+            if (countyInput) countyInput.value = countyVal;
+            hideSuggestions();
+            // Move map to selected location
+            var latN = parseFloat(lat);
+            var lngN = parseFloat(lon);
+            if (!isNaN(latN) && !isNaN(lngN) && createMap) {
+                createMap.setView([latN, lngN], 13);
+                document.getElementById('create-map-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target || !e.target.closest) return;
+            if (e.target.closest('#create-city') || e.target.closest('#create-city-suggestions')) return;
+            hideSuggestions();
+        });
+    })();
+
+    // ─── Form submit validation (map pin required) ─────
+    document.getElementById('new-post-form').addEventListener('submit', function(e) {
+        var latInput = document.getElementById('create-lat');
+        var lngInput = document.getElementById('create-lng');
+        var mapContainer = document.getElementById('create-map-container');
+        var lat = (latInput && latInput.value) ? latInput.value.trim() : '';
+        var lng = (lngInput && lngInput.value) ? lngInput.value.trim() : '';
+        if (!lat || !lng) {
+            e.preventDefault();
+            if (mapContainer) { mapContainer.style.borderColor = '#E85D26'; mapContainer.style.boxShadow = '0 0 0 2px rgba(232,93,38,0.2)'; }
+            mapContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            alert('Ju lutem vendosni lokacionin në hartë.');
+            return;
+        }
+        mapContainer.style.borderColor = '';
+        mapContainer.style.boxShadow = '';
+    });
+
+    // ─── Media preview with thumbnails ────────────────
+    (function() {
+        var MAX_IMAGES = 10;
+        var mediaInput = document.getElementById('create-media');
+        var mediaPreviews = document.getElementById('create-media-previews');
+        var mediaClearBtn = document.getElementById('create-media-clear');
+        if (!mediaInput || !mediaPreviews) return;
+        var mediaFiles = [];
+
+        function revokeAll() {
+            mediaFiles.forEach(function(item) { if (item.dataUrl) URL.revokeObjectURL(item.dataUrl); });
+            mediaFiles = [];
+        }
+
+        function renderPreviews() {
+            mediaPreviews.innerHTML = '';
+            mediaFiles.forEach(function(item, index) {
+                var wrap = document.createElement('div');
+                wrap.style.cssText = 'width:80px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;';
+                var img = document.createElement('img');
+                img.src = item.dataUrl;
+                img.alt = item.file.name || '';
+                img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;';
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.cssText = 'width:28px;height:28px;border-radius:50%;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
+                btn.innerHTML = '×';
+                btn.setAttribute('aria-label', 'Remove image');
+                btn.addEventListener('click', function() {
+                    URL.revokeObjectURL(item.dataUrl);
+                    mediaFiles.splice(index, 1);
+                    mediaInput.value = '';
+                    renderPreviews();
+                    if (mediaClearBtn) mediaClearBtn.style.display = mediaFiles.length ? '' : 'none';
+                });
+                wrap.appendChild(img);
+                wrap.appendChild(btn);
+                mediaPreviews.appendChild(wrap);
+            });
+            if (mediaClearBtn) mediaClearBtn.style.display = mediaFiles.length ? '' : 'none';
+        }
+
+        mediaInput.addEventListener('change', function() {
+            var files = this.files;
+            if (!files || !files.length) return;
+            var totalAfter = mediaFiles.length + files.length;
+            if (files.length > MAX_IMAGES || totalAfter > MAX_IMAGES) {
+                this.value = '';
+                alert('Maksimumi ' + MAX_IMAGES + ' imazhe lejohen. Ju zgjodhët ' + files.length + ' imazhe.');
+                return;
+            }
+            for (var i = 0; i < files.length; i++) {
+                var file = files[i];
+                if (!file.type || file.type.indexOf('image/') !== 0) continue;
+                var dataUrl = URL.createObjectURL(file);
+                mediaFiles.push({ file: file, dataUrl: dataUrl });
+            }
+            this.value = '';
+            renderPreviews();
+        });
+
+        if (mediaClearBtn) {
+            mediaClearBtn.addEventListener('click', function() {
+                revokeAll();
+                mediaInput.value = '';
+                renderPreviews();
+                mediaClearBtn.style.display = 'none';
+            });
+        }
+    })();
+
+    // ─── Suggest button logic ─────────────────────────
+    var suggestBtn = document.getElementById('create-suggest-btn');
+    var titleEl = document.getElementById('create-title');
+    var descEl = document.getElementById('create-content');
+    
+    function updateSuggestBtn() {
+        suggestBtn.disabled = !((titleEl.value || '').trim()) && !((descEl.value || '').trim());
+    }
+    updateSuggestBtn();
+    titleEl.addEventListener('input', updateSuggestBtn);
+    descEl.addEventListener('input', updateSuggestBtn);
+
+    suggestBtn.addEventListener('click', function() {
+        var titleText = (titleEl.value || '').trim();
+        var descText = (descEl.value || '').trim();
+        if (!titleText && !descText) return;
+
+        suggestBtn.disabled = true;
+        suggestBtn.textContent = 'Duke sugjeruar...';
+
+        var fd = new FormData();
+        fd.append('_csrf', getCSRFToken());
+        fd.append('title', titleText);
+        fd.append('description', descText);
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/ai/suggest');
+        xhr.onload = function() {
+            suggestBtn.disabled = false;
+            suggestBtn.textContent = 'Suggest a better version';
+            try {
+                var res = JSON.parse(xhr.responseText);
+                if (res.status === 'success' && (res.title || res.description)) {
+                    var titleSugg = document.getElementById('create-title-suggestion');
+                    var descSugg = document.getElementById('create-content-suggestion');
+                    if (res.title && titleSugg) { titleSugg.textContent = res.title; titleSugg.style.display = 'block'; }
+                    if (res.description && descSugg) { descSugg.textContent = res.description; descSugg.style.display = 'block'; }
+                    document.getElementById('btn-apply-suggest-create').style.display = 'inline-flex';
+                } else {
+                    var errEl = document.getElementById('create-content-error');
+                    if (errEl) { errEl.textContent = res.message || 'Nuk u arrit të merret një sugjerim.'; errEl.style.display = 'block'; }
+                }
+            } catch(e) {
+                var errEl = document.getElementById('create-content-error');
+                if (errEl) { errEl.textContent = 'Gabim në përpunimin e përgjigjes.'; errEl.style.display = 'block'; }
+            }
+        };
+        xhr.onerror = function() {
+            suggestBtn.disabled = false;
+            suggestBtn.textContent = 'Suggest a better version';
+        };
+        xhr.send(fd);
+    });
+
+    // Apply suggest
+    document.getElementById('btn-apply-suggest-create').addEventListener('click', function() {
+        var titleSugg = document.getElementById('create-title-suggestion');
+        var descSugg = document.getElementById('create-content-suggestion');
+        if (titleSugg && titleSugg.textContent && titleEl) titleEl.value = titleSugg.textContent;
+        if (descSugg && descSugg.textContent && descEl) descEl.value = descSugg.textContent;
+    });
+
+    // ─── Translate button logic ─────────────────────
+    document.getElementById('btn-translate-en').addEventListener('click', function() {
+        var btn = this;
+        var titleText = (titleEl.value || '').trim();
+        var descText = (descEl.value || '').trim();
+        if (!titleText && !descText) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Duke përkthyer...';
+
+        var fd = new FormData();
+        fd.append('_csrf', getCSRFToken());
+        fd.append('title', titleText);
+        fd.append('description', descText);
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/ai/translate');
+        xhr.onload = function() {
+            btn.disabled = false;
+            btn.textContent = 'Perkthe';
+            try {
+                var res = JSON.parse(xhr.responseText);
+                if (res.status === 'success') {
+                    var enTitleSugg = document.getElementById('create-title_english-suggestion');
+                    var enDescSugg = document.getElementById('create-description_english-suggestion');
+                    var itTitleSugg = document.getElementById('create-title_italian-suggestion');
+                    var itDescSugg = document.getElementById('create-description_italian-suggestion');
+                        
+                    if (res.title_english && enTitleSugg) { enTitleSugg.textContent = res.title_english; enTitleSugg.style.display = 'block'; }
+                    if (res.description_english && enDescSugg) { enDescSugg.textContent = res.description_english; enDescSugg.style.display = 'block'; }
+                    if (res.title_italian && itTitleSugg) { itTitleSugg.textContent = res.title_italian; itTitleSugg.style.display = 'block'; }
+                    if (res.description_italian && itDescSugg) { itDescSugg.textContent = res.description_italian; itDescSugg.style.display = 'block'; }
+                    document.getElementById('btn-apply-translate-create').style.display = 'inline-flex';
+                }
+            } catch(e) {}
+        };
+        xhr.onerror = function() {
+            btn.disabled = false;
+            btn.textContent = 'Perkthe';
+        };
+        xhr.send(fd);
+    });
+
+    // Apply translate
+    document.getElementById('btn-apply-translate-create').addEventListener('click', function() {
+        var enTitleSugg = document.getElementById('create-title_english-suggestion');
+        var enDescSugg = document.getElementById('create-description_english-suggestion');
+        var itTitleSugg = document.getElementById('create-title_italian-suggestion');
+        var itDescSugg = document.getElementById('create-description_italian-suggestion');
+        if (enTitleSugg && enTitleSugg.textContent) document.getElementById('create-title_english').value = enTitleSugg.textContent;
+        if (enDescSugg && enDescSugg.textContent) document.getElementById('create-description_english').value = enDescSugg.textContent;
+        if (itTitleSugg && itTitleSugg.textContent) document.getElementById('create-title_italian').value = itTitleSugg.textContent;
+        if (itDescSugg && itDescSugg.textContent) document.getElementById('create-description_italian').value = itDescSugg.textContent;
+    });
+});
+</script>
+
+<style>
+.suggestion-hint {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 4px;
+}
+.suggestion-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-top: 4px;
+}
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-outline:hover:not(:disabled) {
+    background: var(--bg);
+    border-color: var(--brand);
+}
+.btn-outline:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+</style>
 {{end}}

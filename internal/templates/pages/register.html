@@ -480,6 +480,21 @@ function setType(type) {
     document.getElementById('type-private').classList.toggle('active', type === 'private');
     document.getElementById('type-agent').classList.toggle('active', type === 'agent');
 }
+
+// CSRF: inject hidden field into POST forms
+(function() {
+    var match = document.cookie.match(/(?:^|;\s*)pronal-csrf-token=([^;]*)/);
+    var token = match ? decodeURIComponent(match[1]) : '';
+    if (token) {
+        document.querySelectorAll('form[method="POST"]').forEach(function(form) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf';
+            input.value = token;
+            form.appendChild(input);
+        });
+    }
+})();
 </script>
 </body>
 </html>
