@@ -5,3 +5,6 @@ tmp/
 bin/
 .DS_Store
 *.local
+web
+.hermes/
+static/uploads/
