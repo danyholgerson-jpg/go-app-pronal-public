@@ -863,6 +863,129 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// APIRequestMembership sends a membership request to an agency.
+// POST /api/agency/request-membership
+func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var input struct {
+		AgencyID int `json:"agency_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.AgencyID < 1 {
+		http.Error(w, "agency_id is required", http.StatusBadRequest)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	// Check user is an agent
+	var userType string
+	err := h.UserModel.DB.QueryRow(`SELECT type FROM users WHERE id = $1`, uid).Scan(&userType)
+	if err != nil || userType != "agent" {
+		http.Error(w, "Only agents can request agency membership", http.StatusForbidden)
+		return
+	}
+
+	// Check not already in an agency
+	var existing int
+	err = h.UserModel.DB.QueryRow(
+		`SELECT 1 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1 AND g.is_agency = true
+		 AND (gm.status = 'active' OR gm.status IS NULL)
+		 LIMIT 1`, uid,
+	).Scan(&existing)
+	if err == nil {
+		http.Error(w, "You are already a member of an agency", http.StatusConflict)
+		return
+	}
+
+	// Check no pending request
+	err = h.UserModel.DB.QueryRow(
+		`SELECT 1 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'
+		 LIMIT 1`, uid,
+	).Scan(&existing)
+	if err == nil {
+		http.Error(w, "You already have a pending request", http.StatusConflict)
+		return
+	}
+
+	// Find agency group
+	var groupID int
+	var groupName string
+	err = h.UserModel.DB.QueryRow(
+		`SELECT id, name FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`,
+		input.AgencyID,
+	).Scan(&groupID, &groupName)
+	if err != nil {
+		http.Error(w, "Agency not found", http.StatusNotFound)
+		return
+	}
+
+	// Insert request
+	var userName string
+	h.UserModel.DB.QueryRow(`SELECT first_name || ' ' || last_name FROM users WHERE id = $1`, uid).Scan(&userName)
+
+	_, err = h.UserModel.DB.Exec(
+		`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
+		 VALUES ($1, $2, $3, $4, 'requested')`,
+		groupID, uid, groupName, userName,
+	)
+	if err != nil {
+		log.Printf("request membership error: %v", err)
+		http.Error(w, "Failed to send request", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Membership request sent successfully",
+	})
+}
+
+// APICancelRequest cancels a pending membership request.
+// POST /api/agency/cancel-request
+func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	result, err := h.UserModel.DB.Exec(
+		`DELETE FROM group_members
+		 WHERE user_id = $1
+		 AND group_id IN (SELECT id FROM "groups" WHERE is_agency = true)
+		 AND status = 'requested'`,
+		uid,
+	)
+	if err != nil {
+		log.Printf("cancel request error: %v", err)
+		http.Error(w, "Failed to cancel request", http.StatusInternalServerError)
+		return
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		http.Error(w, "No pending request found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Request cancelled successfully",
+	})
+}
+
 // renderTemplate is a helper to render an HTML template.
 func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, data map[string]interface{}) {
 	if data == nil {

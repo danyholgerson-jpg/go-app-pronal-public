@@ -468,36 +468,53 @@
             <a href="/profile" class="sidebar-nav-link {{if eq $currentPath "/profile"}}active{{end}}">
                 <i data-lucide="user"></i> Profili
             </a>
+            {{if eq .UserType "simple_user"}}
             <a href="/posts" class="sidebar-nav-link {{if eq $currentPath "/posts"}}active{{end}}">
-                <i data-lucide="mail"></i> Postimet
+                <i data-lucide="mail"></i> Postimet e Mia
             </a>
+            {{end}}
+            {{if eq .UserType "agent"}}
+            <a href="/posts" class="sidebar-nav-link {{if eq $currentPath "/posts"}}active{{end}}">
+                <i data-lucide="mail"></i> Postimet Direkte
+            </a>
+            {{end}}
             <a href="/new-post" class="sidebar-nav-link {{if eq $currentPath "/new-post"}}active{{end}}">
-                <i data-lucide="circle-plus"></i> Krijo postim
-            </a>
-            <a href="/balance" class="sidebar-nav-link {{if eq $currentPath "/balance"}}active{{end}}">
-                <i data-lucide="credit-card"></i> Bilanci
+                <i data-lucide="circle-plus"></i> Krijo Postim
             </a>
             {{if .ShowCreateAgency}}
-            <a href="/create-agency" class="sidebar-nav-link {{if eq $currentPath "/create-agency"}}active{{end}}" data-view="create-agency">
+            <a href="#create-agency" class="sidebar-nav-link" data-view="create-agency">
                 <i data-lucide="building"></i> Krijo Agjenci
             </a>
             {{end}}
-            {{if .ShowMyAgencyProfile}}
-            <a href="/my-agency-profile" class="sidebar-nav-link {{if eq $currentPath "/my-agency-profile"}}active{{end}}" data-view="my-agency-profile">
-                <i data-lucide="briefcase"></i> Profili i Agjencisë
+            {{if .ShowRequestAgency}}
+            <a href="#request-agency" class="sidebar-nav-link" data-view="request-agency">
+                <i data-lucide="user-plus"></i> Kërko Anëtarësi
             </a>
-            <a href="/colleagues" class="sidebar-nav-link {{if eq $currentPath "/colleagues"}}active{{end}}" data-view="colleagues">
+            {{end}}
+            {{if .ShowMyAgencyProfile}}
+            <a href="#my-agency-profile" class="sidebar-nav-link" data-view="my-agency-profile">
+                <i data-lucide="briefcase"></i> Profili Agjencisë
+            </a>
+            <a href="#colleagues" class="sidebar-nav-link" data-view="colleagues">
                 <i data-lucide="users"></i> Anëtarët e Ekipit
             </a>
-            <a href="/agency-posts" class="sidebar-nav-link {{if eq $currentPath "/agency-posts"}}active{{end}}" data-view="agency-posts">
+            <a href="#agency-posts" class="sidebar-nav-link" data-view="agency-posts">
                 <i data-lucide="newspaper"></i> Postimet e Agjencisë
             </a>
             {{end}}
             {{if .IsManager}}
-            <a href="/membership-requests" class="sidebar-nav-link {{if eq $currentPath "/membership-requests"}}active{{end}}" data-view="membership-requests">
+            <a href="#membership-requests" class="sidebar-nav-link" data-view="membership-requests">
                 <i data-lucide="user-check"></i> Kërkesa Anëtarësimi
             </a>
             {{end}}
+            {{if eq .UserType "agent"}}
+            <a href="#agents-manual" class="sidebar-nav-link" data-view="agents-manual">
+                <i data-lucide="book-open"></i> Manuali i Agjentit
+            </a>
+            {{end}}
+            <a href="/balance" class="sidebar-nav-link {{if eq $currentPath "/balance"}}active{{end}}">
+                <i data-lucide="credit-card"></i> {{if eq .UserType "agent"}}Bilanci i Agjencisë{{else}}Bilanci{{end}}
+            </a>
         </nav>
 
         <div class="sidebar-footer">

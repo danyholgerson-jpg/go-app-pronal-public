@@ -112,7 +112,7 @@ func main() {
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer)
 	r.Use(chimw.RealIP)
-	r.Use(middleware.GzipMiddleware)
+	// r.Use(middleware.GzipMiddleware)
 	r.Use(middleware.SessionMiddleware)
 	r.Use(middleware.CSRFMiddlewareWithCookie)
 
@@ -188,6 +188,10 @@ func main() {
 	// Agency routes — Management
 	r.Post("/api/agency/approve-member", agencyHandler.APIApproveMember)
 	r.Get("/api/agency/{id}/posts", agencyHandler.APIAgencyListPosts)
+
+	// Agency routes — Membership requests
+	r.Post("/api/agency/request-membership", agencyHandler.APIRequestMembership)
+	r.Post("/api/agency/cancel-request", agencyHandler.APICancelRequest)
 
 	// Agency routes — Listing & user management
 	r.Post("/api/posts/change-responsable", agencyHandler.APIChangeResponsable)

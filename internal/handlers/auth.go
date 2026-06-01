@@ -82,6 +82,15 @@ func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 	h.renderTemplate(w, r, "register.html", map[string]interface{}{
 		"GoogleClientID": h.GoogleClientID,
 		"AppURL":         h.AppURL,
+		"FirstName":      "",
+		"LastName":       "",
+		"Email":          "",
+		"PhonePrefix":    "+355",
+		"PhoneNumber":    "",
+		"Username":       "",
+		"UserType":       "private",
+		"Terms":          false,
+		"Errors":         map[string]string{},
 	})
 }
 

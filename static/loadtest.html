@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PronaAL — Load Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0D1B2A; --accent: #E85D26; --surface: #FFF; --bg: #F7F8FA;
+    --border: #E8EAF0; --text: #0D1B2A; --success: #10B981; --danger: #EF4444;
+    --radius: 12px;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--bg); color: var(--text); padding: 24px;
+    max-width: 1100px; margin: 0 auto;
+  }
+  h1 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .subtitle { color: #5A6478; font-size: 14px; margin-bottom: 24px; }
+
+  .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:768px){ .test-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px;
+  }
+  .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+  .stat-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: #5A6478; }
+  .stat-value { font-weight: 600; }
+
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    padding: 8px 18px; border-radius: 8px; font-family: inherit;
+    font-size: 13px; font-weight: 600; cursor: pointer; border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #CF4E1C; }
+  .btn-navy { background: var(--navy); color: white; }
+  .btn-navy:hover { background: #1a2d40; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: #5A6478; }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  input[type=number] {
+    width: 80px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--border);
+    font-family: inherit; font-size: 13px;
+  }
+
+  .log-box {
+    background: #0D1B2A; color: #e0e0e0; border-radius: 8px;
+    padding: 12px; font-family: 'Courier New', monospace; font-size: 12px;
+    height: 300px; overflow-y: auto; line-height: 1.6;
+    margin-top: 16px;
+  }
+  .log-box .ok { color: #10B981; }
+  .log-box .err { color: #EF4444; }
+  .log-box .info { color: #60A5FA; }
+  .log-box .warn { color: #F59E0B; }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 2px; height: 40px; margin-top: 8px; }
+  .bar { background: var(--accent); width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; transition: height 0.3s; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #resultsTable { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+  #resultsTable th { text-align: left; padding: 6px 8px; font-weight: 600; border-bottom: 2px solid var(--border); }
+  #resultsTable td { padding: 4px 8px; border-bottom: 1px solid #f0f0f0; }
+  .p90 { color: var(--success); font-weight: 600; }
+  .p99 { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>⚡ PronaAL Load Test</h1>
+<p class="subtitle">Test della capacità del server sotto carico concorrente</p>
+
+<div class="controls">
+  <div>
+    <label style="font-size:13px;font-weight:600;">Concorrenza:</label>
+    <input type="number" id="concurrency" value="10" min="1" max="200">
+  </div>
+  <div>
+    <label style="font-size:13px;font-weight:600;">Richieste:</label>
+    <input type="number" id="requests" value="100" min="1" max="1000">
+  </div>
+  <button class="btn btn-primary" id="btnRunListings" onclick="runTest('listings')">Test API Listings</button>
+  <button class="btn btn-navy" id="btnRunHomepage" onclick="runTest('homepage')">Test Homepage</button>
+  <button class="btn btn-navy" id="btnRunMixed" onclick="runTest('mixed')">Test Misto</button>
+  <button class="btn btn-outline btn-sm" onclick="clearLog()">Clear Log</button>
+</div>
+
+<div class="test-grid">
+  <div class="card">
+    <h2>📊 Risultati</h2>
+    <div id="stats">
+      <div class="stat-row"><span class="stat-label">Stato</span><span class="stat-value" id="statusLabel">Pronto</span></div>
+      <div class="stat-row"><span class="stat-label">Richieste totali</span><span class="stat-value" id="totalLabel">0</span></div>
+      <div class="stat-row"><span class="stat-label">✅ Successo</span><span class="stat-value" id="okLabel" style="color:var(--success)">0</span></div>
+      <div class="stat-row"><span class="stat-label">❌ Fallite</span><span class="stat-value" id="failLabel" style="color:var(--danger)">0</span></div>
+      <div class="stat-row"><span class="stat-label">⏱️ Tempo totale</span><span class="stat-value" id="timeLabel">—</span></div>
+      <div class="stat-row"><span class="stat-label">📈 Richieste/sec</span><span class="stat-value" id="rpsLabel">—</span></div>
+      <div class="stat-row"><span class="stat-label">📊 P50</span><span class="stat-value p90" id="p50Label">—</span></div>
+      <div class="stat-row"><span class="stat-label">📊 P95</span><span class="stat-value p99" id="p95Label">—</span></div>
+      <div class="stat-row"><span class="stat-label">📊 P99</span><span class="stat-value p99" id="p99Label">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⏱️ Timeline (ultime 50 richieste)</h2>
+    <div class="bar-chart" id="barChart"></div>
+    <table id="resultsTable">
+      <thead><tr><th>#</th><th>Endpoint</th><th>Status</th><th>Tempo</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="grid-column: 1 / -1; margin-top: 16px;">
+  <h2>📋 Log</h2>
+  <div class="log-box" id="logBox">
+    <span class="info">[INFO]</span> Pagina di test caricata. Imposta concorrenza e clicca un test.<br>
+    <span class="info">[INFO]</span> Server: http://localhost:5050<br>
+  </div>
+</div>
+
+<script>
+const logBox = document.getElementById('logBox');
+const resultsBody = document.getElementById('resultsBody');
+const barChart = document.getElementById('barChart');
+
+function log(msg, cls = 'info') {
+  const d = new Date();
+  const t = d.toLocaleTimeString();
+  logBox.innerHTML += `<span class="${cls}">[${t}]</span> ${msg}<br>`;
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function clearLog() {
+  logBox.innerHTML = `<span class="info">[INFO]</span> Log pulito.<br>`;
+}
+
+function setStatus(text) {
+  document.getElementById('statusLabel').innerHTML = text;
+}
+
+const endpoints = {
+  listings: '/api/listings?sort=newest&limit=12',
+  homepage: '/',
+  mixed: ['/', '/api/listings?sort=newest&limit=12', '/api/listings?count_only=1&sort=newest', '/health']
+};
+
+async function runTest(type) {
+  const concurrency = parseInt(document.getElementById('concurrency').value) || 10;
+  const totalRequests = parseInt(document.getElementById('requests').value) || 100;
+
+  if (concurrency < 1 || totalRequests < 1) {
+    log('Concorrenza e richieste devono essere > 0', 'err');
+    return;
+  }
+
+  document.getElementById('btnRunListings').disabled = true;
+  document.getElementById('btnRunHomepage').disabled = true;
+  document.getElementById('btnRunMixed').disabled = true;
+
+  log(`<b>▶ Test avviato: ${type} — ${totalRequests} richieste × ${concurrency} concurrenti</b>`, 'info');
+  setStatus('<span class="spinner"></span> In esecuzione...');
+
+  const results = [];
+  const startTime = performance.now();
+  let completed = 0;
+
+  // Build request queue
+  let queue = [];
+  for (let i = 0; i < totalRequests; i++) {
+    if (type === 'mixed') {
+      queue.push(endpoints.mixed[i % endpoints.mixed.length]);
+    } else {
+      queue.push(endpoints[type]);
+    }
+  }
+
+  // Shuffle for mixed test
+  if (type === 'mixed') {
+    for (let i = queue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [queue[i], queue[j]] = [queue[j], queue[i]];
+    }
+  }
+
+  // Worker function
+  async function worker() {
+    while (queue.length > 0) {
+      const endpoint = queue.shift();
+      if (!endpoint) break;
+
+      const reqStart = performance.now();
+      let status = 'error';
+      let time = 0;
+
+      try {
+        const res = await fetch(endpoint, { signal: AbortSignal.timeout(30000) });
+        status = res.ok ? 'ok' : 'fail';
+        time = performance.now() - reqStart;
+      } catch (e) {
+        status = 'error';
+        time = performance.now() - reqStart;
+      }
+
+      results.push({ endpoint, status, time });
+      completed++;
+      updateProgress(type, endpoint, status, time);
+    }
+  }
+
+  // Start workers
+  const workers = [];
+  for (let i = 0; i < concurrency; i++) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+
+  const totalTime = performance.now() - startTime;
+  displayResults(results, totalTime, type);
+
+  document.getElementById('btnRunListings').disabled = false;
+  document.getElementById('btnRunHomepage').disabled = false;
+  document.getElementById('btnRunMixed').disabled = false;
+}
+
+function updateProgress(type, endpoint, status, time) {
+  const ok = document.getElementById('okLabel');
+  const fail = document.getElementById('failLabel');
+  if (status === 'ok') ok.textContent = parseInt(ok.textContent) + 1;
+  else fail.textContent = parseInt(fail.textContent) + 1;
+}
+
+function displayResults(results, totalTime, type) {
+  document.getElementById('totalLabel').textContent = results.length;
+  document.getElementById('timeLabel').textContent = (totalTime / 1000).toFixed(2) + 's';
+
+  const okCount = results.filter(r => r.status === 'ok').length;
+  const failCount = results.filter(r => r.status !== 'ok').length;
+  document.getElementById('okLabel').textContent = okCount;
+  document.getElementById('failLabel').textContent = failCount;
+
+  const rps = results.length / (totalTime / 1000);
+  document.getElementById('rpsLabel').textContent = rps.toFixed(0) + ' req/s';
+
+  const times = results.map(r => r.time).sort((a, b) => a - b);
+  const p50 = times[Math.floor(times.length * 0.5)];
+  const p95 = times[Math.floor(times.length * 0.95)];
+  const p99 = times[Math.floor(times.length * 0.99)];
+  document.getElementById('p50Label').textContent = p50.toFixed(1) + 'ms';
+  document.getElementById('p95Label').textContent = p95.toFixed(1) + 'ms';
+  document.getElementById('p99Label').textContent = p99.toFixed(1) + 'ms';
+
+  // Build results table (last 50)
+  const last50 = results.slice(-50);
+  resultsBody.innerHTML = '';
+  last50.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    const ep = r.endpoint.length > 30 ? r.endpoint.substring(0, 30) + '…' : r.endpoint;
+    const color = r.status === 'ok' ? 'var(--success)' : 'var(--danger)';
+    tr.innerHTML = `<td>${i+1}</td><td style="font-size:11px">${ep}</td><td style="color:${color}">${r.status}</td><td>${r.time.toFixed(1)}ms</td>`;
+    resultsBody.appendChild(tr);
+  });
+
+  // Bar chart (last 50 times)
+  barChart.innerHTML = '';
+  const maxTime = Math.max(...last50.map(r => r.time), 1);
+  last50.forEach(r => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const pct = (r.time / maxTime) * 100;
+    bar.style.height = Math.max(2, pct * 0.4) + 'px';
+    bar.style.background = r.status === 'ok' ? 'var(--success)' : 'var(--danger)';
+    bar.title = r.time.toFixed(1) + 'ms';
+    barChart.appendChild(bar);
+  });
+
+  const failPct = (failCount / results.length * 100).toFixed(1);
+  setStatus(`✅ Completato — ${okCount} OK, ${failCount} falliti (${failPct}%)`);
+  log(`<b>✅ Test completato</b> — ${results.length} richieste in ${(totalTime/1000).toFixed(1)}s (${rps.toFixed(0)} req/s)`, 'ok');
+  log(`  P50: ${p50.toFixed(1)}ms | P95: ${p95.toFixed(1)}ms | P99: ${p99.toFixed(1)}ms`, 'ok');
+  if (failCount > 0) {
+    log(`  ⚠️ ${failCount} richieste fallite (${failPct}%)`, 'warn');
+  }
+}
+</script>
+</body>
+</html>

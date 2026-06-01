@@ -49,6 +49,23 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	data["UserID"] = middleware.GetUserIDStr(r)
 	data["CurrentPath"] = r.URL.Path
 
+	// Default nav values (overridden by individual handlers)
+	if _, ok := data["UserType"]; !ok {
+		data["UserType"] = "simple_user"
+	}
+	if _, ok := data["ShowCreateAgency"]; !ok {
+		data["ShowCreateAgency"] = false
+	}
+	if _, ok := data["ShowMyAgencyProfile"]; !ok {
+		data["ShowMyAgencyProfile"] = false
+	}
+	if _, ok := data["ShowRequestAgency"]; !ok {
+		data["ShowRequestAgency"] = false
+	}
+	if _, ok := data["IsManager"]; !ok {
+		data["IsManager"] = false
+	}
+
 	layoutPath := h.TemplateDir + "/dashboard_layout.html"
 	contentPath := h.TemplateDir + "/" + tmpl
 
@@ -150,16 +167,32 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Check if agent has pending agency request
+	showRequestAgency := false
+	if user.UserType == "agent" && !showMyAgencyProfile {
+		var pendingCount int
+		err := h.UserModel.DB.QueryRow(
+			`SELECT COUNT(*) FROM group_members gm
+			 JOIN "groups" g ON g.id = gm.group_id
+			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'`,
+			user.ID,
+		).Scan(&pendingCount)
+		if err == nil && pendingCount == 0 {
+			showRequestAgency = true
+		}
+	}
+
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
-		"User":               user,
-		"PageTitle":          "Profili",
-		"Success":            success,
-		"ShowCreateAgency":   showCreateAgency,
+		"User":                user,
+		"PageTitle":           "Profili",
+		"Success":             success,
+		"ShowCreateAgency":    showCreateAgency,
 		"ShowMyAgencyProfile": showMyAgencyProfile,
-		"IsManager":          isManager,
-		"AgencyName":         agencyName,
-		"AgencyID":           agencyID,
-		"UserType":           userType,
+		"IsManager":           isManager,
+		"AgencyName":          agencyName,
+		"AgencyID":            agencyID,
+		"UserType":            userType,
+		"ShowRequestAgency":   showRequestAgency,
 	})
 }
 
