@@ -1054,6 +1054,7 @@ var hasMore = true;
 var allListings = [];
 var map = null;
 var mapMarkers = [];
+var mapMarkerLookup = {};
 var currentLang = '{{.Lang}}';
 var drawMap = null;
 var drawLayer = null;
@@ -1239,7 +1240,7 @@ function renderListings(){
     var listedByLabel = '';
     if(l.listed_by === 'agent') listedByLabel = '<span class="badge badge-agent">Agent</span>';
 
-    html += '<a href="/property/'+l.id+'" class="prop-card">'+
+    html += '<a href="/property/'+l.id+'" class="prop-card" data-prop-id="'+l.id+'" onmouseenter="highlightPin('+l.id+')" onmouseleave="unhighlightPin('+l.id+')">'+
       '<div class="card-image-wrap">'+
         (imgSrc ? '<img class="card-image" src="'+imgSrc+'" onerror="this.onerror=null;this.src=\''+imgFallback+'\'" alt="'+l.title+'" loading="lazy">' : '<div class="card-image" style="background:var(--bg);display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--border-dark)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>')+
         '<div class="card-image-gradient"></div>'+
@@ -1295,6 +1296,7 @@ function initMap(){
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
+  setTimeout(function(){ if(map) map.invalidateSize(); }, 200);
 }
 
 // ─── PRICE FORMAT HELPERS (for map pins) ───
@@ -1338,77 +1340,76 @@ function updateMapPins(){
     map.removeLayer(mapMarkers[i]);
   }
   mapMarkers = [];
+  mapMarkerLookup = {};
 
-  // Get listings with lat/lng
-  var query = buildApiQueryFromSidebar();
-  var url = '/api/listings?'+query+'&for_map=1';
+  // Use the same data as listing cards
+  var pins = allListings;
+  if(!pins || !pins.length) return;
 
-  fetch(url)
-    .then(function(r){ return r.json(); })
-    .then(function(pins){
-      if(!pins || !pins.length) return;
+  var bounds = [];
+  for(var i=0;i<pins.length;i++){
+    var p = pins[i];
+    if(!p.lat || !p.lng) continue;
 
-      var bounds = [];
-      for(var i=0;i<pins.length;i++){
-        var p = pins[i];
-        if(!p.lat || !p.lng) continue;
+    var marker = L.marker([p.lat, p.lng], {
+      icon: createPriceIcon(formatPriceDisplay(p.price)),
+      keyboard: false
+    }).addTo(map);
+    marker._pinId = p.id;
+    marker.bindPopup(
+      '<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Loading…</div></div>',
+      { maxWidth: 280 }
+    );
 
-        var marker = L.marker([p.lat, p.lng], {
-          icon: createPriceIcon(formatPriceDisplay(p.price)),
-          keyboard: false
-        });
-        marker._pinId = p.id;
-        marker.bindPopup(
-          '<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Loading…</div></div>',
-          { maxWidth: 280 }
-        );
-
-        marker.on('popupopen', function() {
-          var m = this;
-          var id = m._pinId;
-          if (!id) return;
-          fetch('/api/listings?id=' + encodeURIComponent(id))
-            .then(function(r) { return r.json(); })
-            .then(function(property) {
-              if (property && property.id) {
-                var imgHtml = '';
-                if (property.image) {
-                  var thumbUrl = property.image.indexOf('/') !== -1
-                    ? listingImageUrl(property.image)
-                    : '/media/img/thumb/' + property.image;
-                  imgHtml = '<img src="' + thumbUrl + '" alt="' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/"/g, '&quot;') + '" class="leaflet-property-popup__img">';
-                }
-                var popupHtml =
-                  '<div class="leaflet-property-popup">' +
-                    imgHtml +
-                    '<div class="leaflet-property-popup__body">' +
-                      '<div class="leaflet-property-popup__title">' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
-                      '<div class="leaflet-property-popup__meta">' + (property.address || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
-                      '<div class="leaflet-property-popup__row">' +
-                        '<span class="leaflet-property-popup__price">€ ' + formatPrice(property.price) + '</span>' +
-                        '<a class="leaflet-property-popup__link" href="/property/' + property.id + '">View Details →</a>' +
-                      '</div>' +
-                    '</div>' +
-                  '</div>';
-                m.setPopupContent(popupHtml);
-              }
-            })
-            .catch(function() {
-              m.setPopupContent('<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Could not load details.</div></div>');
-            });
-        });
-
-        mapMarkers.push(marker);
-        bounds.push([p.lat, p.lng]);
+    marker.on('popupopen', function() {
+      var m = this;
+      var id = m._pinId;
+      if (!id) return;
+      var property = null;
+      for(var j=0;j<allListings.length;j++){
+        if(allListings[j].id === id){ property = allListings[j]; break; }
       }
-
-      if(bounds.length > 0){
-        map.fitBounds(bounds, {padding: [40,40], maxZoom: 15});
+      if (property && property.id) {
+        var imgHtml = '';
+        if (property.image) {
+          var thumbUrl = '/media/img/thumb/' + property.image;
+          imgHtml = '<img src="' + thumbUrl + '" alt="' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/"/g, '&quot;') + '" class="leaflet-property-popup__img">';
+        }
+        var popupHtml =
+          '<div class="leaflet-property-popup">' +
+            imgHtml +
+            '<div class="leaflet-property-popup__body">' +
+              '<div class="leaflet-property-popup__title">' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
+              '<div class="leaflet-property-popup__meta">' + (property.address || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
+              '<div class="leaflet-property-popup__row">' +
+                '<span class="leaflet-property-popup__price">€ ' + formatPrice(property.price) + '</span>' +
+                '<a class="leaflet-property-popup__link" href="/property/' + property.id + '">View Details →</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        m.setPopupContent(popupHtml);
       }
-    })
-    .catch(function(err){
-      console.error('updateMapPins error:', err);
     });
+
+    mapMarkers.push(marker);
+    mapMarkerLookup[p.id] = marker;
+    bounds.push([p.lat, p.lng]);
+  }
+
+  if(bounds.length > 0){
+    map.fitBounds(bounds, {padding: [40,40], maxZoom: 15});
+  }
+  setTimeout(function(){ if(map) map.invalidateSize(); }, 100);
+}
+
+// ─── CARD HOVER → MAP PIN ───
+function highlightPin(id) {
+  var marker = mapMarkerLookup[id];
+  if (!marker || !map) return;
+  marker.openPopup();
+}
+function unhighlightPin(id) {
+  // Don't close popup on leave — user might want to click the link
 }
 
 // ─── OFFER TYPE ───
