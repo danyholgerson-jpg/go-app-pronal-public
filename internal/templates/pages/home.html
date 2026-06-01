@@ -8,7 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -268,6 +271,17 @@
       position: relative;
     }
     .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn-count {
+      background: var(--accent);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 8px;
+      line-height: 1.4;
+      min-width: 18px;
+      text-align: center;
+    }
 
     .sort-select-wrap { position: relative; flex-shrink: 0; }
     .sort-select {
@@ -342,6 +356,7 @@
     }
     .cards-grid.grid-2 { grid-template-columns: repeat(2, 1fr); }
     .cards-grid.grid-1 { grid-template-columns: 1fr; }
+    .cards-grid.grid-4 { grid-template-columns: repeat(4, 1fr); }
 
     /* ─── SKELETON ─── */
     @keyframes shimmer {
@@ -577,20 +592,32 @@
       pointer-events: none;
     }
     .leaflet-price-pin__inner {
-      background: var(--surface);
-      color: var(--accent);
+      background: var(--navy);
+      color: white;
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 11px;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: var(--radius-sm);
-      box-shadow: 0 2px 8px rgba(13,27,42,0.18);
-      border: 1.5px solid var(--accent);
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(13,27,42,0.25);
+      border: none;
       white-space: nowrap;
       transform: translate(-50%, -100%);
       position: relative;
-      transition: transform var(--transition-fast);
+      transition: all 0.2s ease;
+      letter-spacing: 0.01em;
+      text-align: center;
+      display: inline-block;
     }
+    .leaflet-price-pin__inner--large {
+      font-size: 13px;
+      padding: 7px 14px;
+      box-shadow: 0 4px 20px rgba(232,93,38,0.4);
+      background: var(--accent);
+      transform: translate(-50%, -100%) scale(1.15);
+      z-index: 1000;
+    }
+    .leaflet-price-pin--large { z-index: 1000 !important; }
     .leaflet-price-pin__inner::after {
       content: '';
       position: absolute;
@@ -600,6 +627,41 @@
       border-right: 8px solid transparent;
       border-top: 8px solid var(--accent);
     }
+
+    /* ─── CLUSTER ICONS ─── */
+    .marker-cluster-custom {
+      background: none !important;
+      border: none !important;
+    }
+    .cluster-icon {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      color: white;
+      text-align: center;
+    }
+    .cluster-icon.cluster-small {
+      width: 36px; height: 36px;
+      background: var(--navy);
+      font-size: 12px;
+      box-shadow: 0 2px 8px rgba(13,27,42,0.25);
+    }
+    .cluster-icon.cluster-medium {
+      width: 44px; height: 44px;
+      background: var(--navy);
+      font-size: 14px;
+      box-shadow: 0 3px 12px rgba(13,27,42,0.3);
+    }
+    .cluster-icon.cluster-large {
+      width: 52px; height: 52px;
+      background: var(--accent);
+      font-size: 15px;
+      box-shadow: 0 4px 16px rgba(232,93,38,0.35);
+    }
+    .cluster-icon span { line-height: 1; margin-top: 1px; }
 
     /* ─── PROPERTY POPUP ─── */
     .leaflet-property-popup { width: 280px; font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -858,7 +920,7 @@
 
   <button class="filter-btn" onclick="toggleFilterDrawer()">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-    Filters
+    Filters <span class="filter-btn-count" id="filterBtnTopCount">10</span>
   </button>
 
   <div class="sort-select-wrap">
@@ -872,11 +934,14 @@
   <div class="results-count"><span id="resultsCount">0</span> results</div>
 
   <div class="view-toggle">
-    <button class="view-btn active" data-view="grid" onclick="setView('grid')" title="Grid view">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    <button class="view-btn" data-view="list-map" onclick="setView('list-map')" title="List + Map">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><line x1="10" y1="3" x2="10" y2="21"/></svg>
     </button>
-    <button class="view-btn" data-view="list" onclick="setView('list')" title="List view">
+    <button class="view-btn active" data-view="list" onclick="setView('list')" title="List only">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    </button>
+    <button class="view-btn" data-view="map" onclick="setView('map')" title="Map only">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
     </button>
   </div>
 </div>
@@ -885,7 +950,7 @@
 <div class="page-offset">
   <!-- Panel: Listing Cards -->
   <div class="panel-list" id="panelList">
-    <div class="cards-grid grid-2" id="cardsGrid"></div>
+    <div class="cards-grid grid-4" id="cardsGrid"></div>
     <div class="load-more-wrap" id="loadMoreWrap">
       <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">Load More</button>
     </div>
@@ -907,7 +972,7 @@
 <div class="drawer-overlay" id="drawerOverlay" onclick="toggleFilterDrawer()"></div>
 <div class="filter-drawer" id="filterDrawer">
   <div class="drawer-header">
-    <span class="drawer-title">Filters</span>
+    <span class="drawer-title">Filters <span class="filter-btn-count" id="filterBtnDrawerCount">10</span></span>
     <button class="drawer-close" onclick="toggleFilterDrawer()">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
@@ -917,14 +982,14 @@
     <div>
       <div class="filter-section-title">Property Type</div>
       <div class="type-checkboxes">
-        <label class="type-check-label"><input type="checkbox" value="Apartment" onchange="onFilterChange()"> Apartment</label>
-        <label class="type-check-label"><input type="checkbox" value="Villa" onchange="onFilterChange()"> Villa</label>
-        <label class="type-check-label"><input type="checkbox" value="House" onchange="onFilterChange()"> House</label>
-        <label class="type-check-label"><input type="checkbox" value="Land" onchange="onFilterChange()"> Land</label>
-        <label class="type-check-label"><input type="checkbox" value="Commercial" onchange="onFilterChange()"> Commercial</label>
-        <label class="type-check-label"><input type="checkbox" value="Studio" onchange="onFilterChange()"> Studio</label>
-        <label class="type-check-label"><input type="checkbox" value="Office" onchange="onFilterChange()"> Office</label>
-        <label class="type-check-label"><input type="checkbox" value="Other" onchange="onFilterChange()"> Other</label>
+        <label class="type-check-label"><input type="checkbox" value="apartment" onchange="onFilterChange()"> Apartment</label>
+        <label class="type-check-label"><input type="checkbox" value="villa" onchange="onFilterChange()"> Villa</label>
+        <label class="type-check-label"><input type="checkbox" value="house" onchange="onFilterChange()"> House</label>
+        <label class="type-check-label"><input type="checkbox" value="land" onchange="onFilterChange()"> Land</label>
+        <label class="type-check-label"><input type="checkbox" value="commercial" onchange="onFilterChange()"> Commercial</label>
+        <label class="type-check-label"><input type="checkbox" value="studio" onchange="onFilterChange()"> Studio</label>
+        <label class="type-check-label"><input type="checkbox" value="office" onchange="onFilterChange()"> Office</label>
+        <label class="type-check-label"><input type="checkbox" value="other" onchange="onFilterChange()"> Other</label>
       </div>
     </div>
 
@@ -1011,7 +1076,7 @@
   </div>
   <div class="drawer-footer">
     <button class="drawer-reset-btn" onclick="resetFilters()">Reset</button>
-    <button class="drawer-apply-btn" onclick="applyFilters()">Apply Filters</button>
+    <button class="drawer-apply-btn" onclick="applyFilters()">Apply Filters <span class="filter-btn-count" id="filterBtnCount"></span></button>
   </div>
 </div>
 
@@ -1054,6 +1119,7 @@ var hasMore = true;
 var allListings = [];
 var map = null;
 var mapMarkers = [];
+var markerCluster = null;
 var mapMarkerLookup = {};
 var currentLang = '{{.Lang}}';
 var drawMap = null;
@@ -1065,7 +1131,9 @@ document.addEventListener('DOMContentLoaded', function(){
   lucide.createIcons();
   showSkeletons();
   loadListings();
+  scheduleFilterCount();
   initMap();
+  setView('list');
   initAreaAutocomplete();
   initDrawMap();
 });
@@ -1291,11 +1359,27 @@ panelList.addEventListener('scroll', function(){
 // ─── MAP ───
 function initMap(){
   if(map) return;
-  map = L.map('map').setView([41.3275, 19.8187], 12);
+  map = L.map('map', {zoomControl: false}).setView([41.3275, 19.8187], 12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
+  markerCluster = L.markerClusterGroup({
+    maxClusterRadius: 60,
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    zoomToBoundsOnClick: true,
+    iconCreateFunction: function(cluster) {
+      var count = cluster.getChildCount();
+      var size = count < 10 ? 'small' : count < 100 ? 'medium' : 'large';
+      return L.divIcon({
+        html: '<div class="cluster-icon cluster-' + size + '"><span>' + count + '</span></div>',
+        className: 'marker-cluster-custom',
+        iconSize: L.point(40, 40)
+      });
+    }
+  });
+  map.addLayer(markerCluster);
   setTimeout(function(){ if(map) map.invalidateSize(); }, 200);
 }
 
@@ -1304,10 +1388,15 @@ function formatPrice(price) {
   return new Intl.NumberFormat('de-DE').format(price);
 }
 function formatPriceDisplay(price) {
-  if (price >= 1000000) {
-    return '€' + (price / 1000000).toFixed(1) + 'M';
+  var p = Number(price);
+  if(p !== p || p < 0) p = 0;
+  if(p >= 1000000){
+    return '€' + (p / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
   }
-  return '€' + (price / 1000).toFixed(0) + 'K';
+  if(p >= 1000){
+    return '€' + (p / 1000).toFixed(0) + 'k';
+  }
+  return '€' + formatPrice(Math.round(p));
 }
 function trimToThreeWords(s) {
   if (s == null || s === '') return s || '';
@@ -1323,10 +1412,13 @@ function listingImageUrl(url) {
 }
 
 // Create price icon for markers
-function createPriceIcon(priceLabel) {
+function createPriceIcon(priceLabel, large) {
+  var size = large ? '60px' : 'auto';
+  var fontSize = large ? '13px' : 'auto';
+  var cls = large ? ' leaflet-price-pin--large' : '';
   return L.divIcon({
-    className: 'leaflet-price-pin',
-    html: '<div class="leaflet-price-pin__inner">' + priceLabel + '</div>',
+    className: 'leaflet-price-pin' + cls,
+    html: '<div class="leaflet-price-pin__inner' + (large ? ' leaflet-price-pin__inner--large' : '') + '">' + priceLabel + '</div>',
     iconSize: [0, 0],
     iconAnchor: [0, 0]
   });
@@ -1335,9 +1427,9 @@ function createPriceIcon(priceLabel) {
 function updateMapPins(){
   if(!map) return;
 
-  // Clear existing markers
-  for(var i=0;i<mapMarkers.length;i++){
-    map.removeLayer(mapMarkers[i]);
+  // Clear existing markers from cluster
+  if(markerCluster){
+    markerCluster.clearLayers();
   }
   mapMarkers = [];
   mapMarkerLookup = {};
@@ -1354,8 +1446,9 @@ function updateMapPins(){
     var marker = L.marker([p.lat, p.lng], {
       icon: createPriceIcon(formatPriceDisplay(p.price)),
       keyboard: false
-    }).addTo(map);
+    });
     marker._pinId = p.id;
+    marker._pinPrice = p.price;
     marker.bindPopup(
       '<div class="leaflet-property-popup"><div class="leaflet-property-popup__body">Loading…</div></div>',
       { maxWidth: 280 }
@@ -1393,6 +1486,7 @@ function updateMapPins(){
 
     mapMarkers.push(marker);
     mapMarkerLookup[p.id] = marker;
+    markerCluster.addLayer(marker);
     bounds.push([p.lat, p.lng]);
   }
 
@@ -1403,28 +1497,68 @@ function updateMapPins(){
 }
 
 // ─── CARD HOVER → MAP PIN ───
+var activeHighlightedId = null;
+var defaultIconCache = {};
 function highlightPin(id) {
   var marker = mapMarkerLookup[id];
   if (!marker || !map) return;
-  marker.openPopup();
+  if(activeHighlightedId === id) return;
+  // Unhighlight previous pin
+  if(activeHighlightedId !== null && mapMarkerLookup[activeHighlightedId]) {
+    var prev = mapMarkerLookup[activeHighlightedId];
+    prev.setIcon(createPriceIcon(formatPriceDisplay(prev._pinPrice)));
+  }
+  activeHighlightedId = id;
+  // Zoom to marker level if clustered, then pan
+  var zoom = Math.max(map.getZoom(), 14);
+  map.setView(marker.getLatLng(), zoom, {animate: true, duration: 0.3});
+  // Enlarge the pin icon for emphasis
+  marker.setIcon(createPriceIcon(formatPriceDisplay(marker._pinPrice), true));
 }
 function unhighlightPin(id) {
-  // Don't close popup on leave — user might want to click the link
+  // Don't close popup on leave
 }
 
 // ─── OFFER TYPE ───
 function setOfferType(btn){
+  // Reset all filters first
   document.querySelectorAll('.offer-pill').forEach(function(el){
     el.classList.remove('active');
   });
+  document.querySelectorAll('.type-checkboxes input').forEach(function(el){
+    el.checked = false;
+  });
+  document.getElementById('filterMinPrice').value = '';
+  document.getElementById('filterMaxPrice').value = '';
+  document.getElementById('filterMinArea').value = '';
+  document.getElementById('filterMaxArea').value = '';
+  document.getElementById('filterArea').value = '';
+  document.getElementById('filterListedBy').value = '';
+  document.querySelectorAll('.pill-opt').forEach(function(el){
+    el.classList.remove('active');
+    if(el.getAttribute('data-value') === '') el.classList.add('active');
+  });
+  document.getElementById('areaMinLat').value = '';
+  document.getElementById('areaMaxLat').value = '';
+  document.getElementById('areaMinLng').value = '';
+  document.getElementById('areaMaxLng').value = '';
+  document.getElementById('drawnShapeJson').value = '';
+  if(drawLayer){
+    drawLayer.clearLayers();
+  }
+  window._drawPoints = [];
+
+  // Now set the new offer type
   btn.classList.add('active');
   currentOfferType = btn.getAttribute('data-value');
+  scheduleFilterCount();
   loadListings(true);
 }
 
 // ─── SORT ───
 function onSortChange(){
   currentSort = document.getElementById('sortSelect').value;
+  scheduleFilterCount();
   loadListings(true);
 }
 
@@ -1435,9 +1569,44 @@ function setView(view){
     el.classList.remove('active');
     if(el.getAttribute('data-view') === view) el.classList.add('active');
   });
+  var panelList = document.getElementById('panelList');
+  var panelMap = document.getElementById('panelMap');
   var grid = document.getElementById('cardsGrid');
-  grid.classList.remove('grid-2', 'grid-1');
-  grid.classList.add(view === 'grid' ? 'grid-2' : 'grid-1');
+  grid.classList.remove('grid-2', 'grid-1', 'grid-4');
+  if(view === 'list-map'){
+    panelList.style.width = '44%';
+    panelList.style.display = '';
+    panelMap.style.display = '';
+    panelMap.style.width = '';
+    grid.classList.add('grid-2');
+    setTimeout(function(){
+      if(map){
+        map.invalidateSize();
+        // Add zoom control if not already added (map was hidden during init)
+        if(!document.querySelector('#panelMap .leaflet-control-zoom')){
+          L.control.zoom({position: 'topright'}).addTo(map);
+        }
+      }
+    }, 100);
+  } else if(view === 'list'){
+    panelList.style.width = '100%';
+    panelList.style.display = '';
+    panelMap.style.display = 'none';
+    grid.classList.add('grid-4');
+  } else if(view === 'map'){
+    panelList.style.display = 'none';
+    panelMap.style.display = '';
+    panelMap.style.width = '100%';
+    setTimeout(function(){
+      if(map){
+        map.invalidateSize();
+        // Add zoom control if not already added
+        if(!document.querySelector('#panelMap .leaflet-control-zoom')){
+          L.control.zoom({position: 'topright'}).addTo(map);
+        }
+      }
+    }, 100);
+  }
 }
 
 // ─── FILTER DRAWER ───
@@ -1488,26 +1657,130 @@ function resetFilters(){
   document.getElementById('areaMaxLng').value = '';
   document.getElementById('drawnShapeJson').value = '';
 
-  // Clear draw layer
+  // Clear draw layer — keep the reference alive for reuse
   if(drawLayer){
-    drawMap.removeLayer(drawLayer);
-    drawLayer = null;
+    drawLayer.clearLayers();
   }
+  window._drawPoints = [];
 
   // Reset sort
   document.getElementById('sortSelect').value = 'newest';
   currentSort = 'newest';
 
+  scheduleFilterCount();
   loadListings(true);
 }
 
-// ─── ON FILTER CHANGE (debounced) ───
+// ─── ON FILTER CHANGE ───
 function onFilterChange(){
-  // Auto-apply after debounce for instant UX
+  // Only update count in real-time — listing display comes from Apply Filters
+  scheduleFilterCount();
   clearTimeout(window._filterDebounce);
   window._filterDebounce = setTimeout(function(){
-    loadListings(true);
+    // No-op: count already updated via scheduleFilterCount
   }, 600);
+}
+
+// ─── REAL-TIME FILTER COUNT ───
+var _filterCountRequest = null;
+function updateFilterCount(){
+  if(_filterCountRequest){
+    _filterCountRequest.abort();
+    _filterCountRequest = null;
+  }
+
+  var params = [];
+  // Offer type
+  if(currentOfferType){
+    params.push('offer_type='+encodeURIComponent(currentOfferType));
+  }
+  params.push('sort='+encodeURIComponent(currentSort));
+
+  // Property types
+  var typeChecks = document.querySelectorAll('.type-checkboxes input:checked');
+  typeChecks.forEach(function(cb){
+    params.push('propertyType='+encodeURIComponent(cb.value));
+  });
+
+  // Price range
+  var minPrice = document.getElementById('filterMinPrice').value;
+  var maxPrice = document.getElementById('filterMaxPrice').value;
+  if(minPrice) params.push('min_price='+encodeURIComponent(minPrice));
+  if(maxPrice) params.push('max_price='+encodeURIComponent(maxPrice));
+
+  // Bedrooms
+  var bedActive = document.querySelector('#bedroomPills .pill-opt.active');
+  if(bedActive && bedActive.getAttribute('data-value')){
+    params.push('bedrooms='+encodeURIComponent(bedActive.getAttribute('data-value')));
+  }
+
+  // Bathrooms
+  var bathActive = document.querySelector('#bathroomPills .pill-opt.active');
+  if(bathActive && bathActive.getAttribute('data-value')){
+    params.push('bathrooms='+encodeURIComponent(bathActive.getAttribute('data-value')));
+  }
+
+  // Area range
+  var minArea = document.getElementById('filterMinArea').value;
+  var maxArea = document.getElementById('filterMaxArea').value;
+  if(minArea) params.push('min_area='+encodeURIComponent(minArea));
+  if(maxArea) params.push('max_area='+encodeURIComponent(maxArea));
+
+  // Location
+  var areaText = document.getElementById('filterArea').value;
+  if(areaText) params.push('area='+encodeURIComponent(areaText));
+
+  // Lat/Lng bounds from area
+  var minLat = document.getElementById('areaMinLat').value;
+  var maxLat = document.getElementById('areaMaxLat').value;
+  var minLng = document.getElementById('areaMinLng').value;
+  var maxLng = document.getElementById('areaMaxLng').value;
+  if(minLat && maxLat && minLng && maxLng){
+    params.push('minLat='+encodeURIComponent(minLat));
+    params.push('maxLat='+encodeURIComponent(maxLat));
+    params.push('minLng='+encodeURIComponent(minLng));
+    params.push('maxLng='+encodeURIComponent(maxLng));
+  }
+
+  // Drawn shape (polygon)
+  var drawnShape = document.getElementById('drawnShapeJson').value;
+  if(drawnShape){
+    params.push('drawnShape='+encodeURIComponent(drawnShape));
+  }
+
+  // Listed By
+  var listedBy = document.getElementById('filterListedBy').value;
+  if(listedBy) params.push('listed_by='+encodeURIComponent(listedBy));
+
+  var url = '/api/listings?count_only=1' + (params.length ? '&' + params.join('&') : '');
+
+  var xhr = new XMLHttpRequest();
+  _filterCountRequest = xhr;
+  xhr.open('GET', url, true);
+  xhr.onload = function(){
+    _filterCountRequest = null;
+    if(xhr.status === 200){
+      try {
+        var data = JSON.parse(xhr.responseText);
+        var n = (data && typeof data.count === 'number') ? data.count : 0;
+        var formatted = n.toLocaleString();
+        var el = document.getElementById('filterBtnCount');
+        if(el) el.textContent = formatted;
+        var el2 = document.getElementById('filterBtnTopCount');
+        if(el2) el2.textContent = formatted;
+        var el3 = document.getElementById('filterBtnDrawerCount');
+        if(el3) el3.textContent = formatted;
+      } catch(e) {}
+    }
+  };
+  xhr.onerror = function(){ _filterCountRequest = null; };
+  xhr.send();
+}
+
+var _filterCountDebounce = null;
+function scheduleFilterCount(){
+  if(_filterCountDebounce) clearTimeout(_filterCountDebounce);
+  _filterCountDebounce = setTimeout(updateFilterCount, 350);
 }
 
 // ─── PILL TOGGLE ───
@@ -1639,8 +1912,8 @@ function initDrawMapLazy(){
   if(!container || container._leaflet_id) return;
 
   drawMap = L.map('drawSearchAreaMapContainer', {
-    zoomControl: false,
-    scrollWheelZoom: false
+    zoomControl: true,
+    scrollWheelZoom: true
   }).setView([41.3275, 19.8187], 11);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(drawMap);
 
@@ -1711,7 +1984,7 @@ function DrawMapDone(){
   document.getElementById('areaMinLng').value = minLng;
   document.getElementById('areaMaxLng').value = maxLng;
 
-  onFilterChange();
+  scheduleFilterCount();
 }
 
 function DrawMapClear(){
@@ -1724,7 +1997,7 @@ function DrawMapClear(){
   document.getElementById('areaMaxLat').value = '';
   document.getElementById('areaMinLng').value = '';
   document.getElementById('areaMaxLng').value = '';
-  onFilterChange();
+  scheduleFilterCount();
 }
 
 // ─── MOBILE ───

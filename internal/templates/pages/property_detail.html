@@ -50,9 +50,10 @@
     .carousel-dot.active{width:22px;border-radius:4px;background:#fff}
     .gallery-badges{position:absolute;top:18px;left:18px;display:flex;gap:7px;z-index:10}
     .badge{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:5px 11px;border-radius:20px;backdrop-filter:blur(8px)}
-    .badge--premium{background:var(--accent);color:#fff}
-    .badge--new{background:var(--green);color:#fff}
-    .badge--owner{background:rgba(13,27,42,.72);color:#fff}
+    .badge-featured{background:var(--accent);color:#fff}
+    .badge-new{background:var(--green);color:#fff}
+    .badge-agent{background:rgba(13,27,42,.72);color:#fff}
+    .badge-owner{background:rgba(13,27,42,.72);color:#fff}
     .content-wrap{max-width:1280px;margin:32px auto 80px;padding:0 28px;display:grid;grid-template-columns:1fr 370px;gap:32px;align-items:start}
     .prop-left{min-width:0}
     .prop-meta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -138,9 +139,9 @@
 <section class="gallery-section">
   <div class="carousel" id="carousel">
     <div class="gallery-badges">
-      {{if .Listing.IsFeatured}}<span class="badge badge--premium">Premium</span>{{end}}
-      {{if .Listing.IsNew}}<span class="badge badge--new">E Re</span>{{end}}
-      <span class="badge badge--owner">{{if .Listing.ListedBy}}{{if eq (printf "%s" .Listing.ListedBy) "agent"}}Agjenci{{else}}Pronar{{end}}{{end}}</span>
+      {{if .Listing.IsFeatured}}<span class="badge badge-featured">Featured</span>{{end}}
+      {{if .Listing.IsNew}}<span class="badge badge-new">New</span>{{end}}
+      <span class="badge {{if .Listing.ListedBy}}{{if eq (printf "%s" .Listing.ListedBy) "agent"}}badge-agent{{else}}badge-owner{{end}}{{end}}">{{if .Listing.ListedBy}}{{if eq (printf "%s" .Listing.ListedBy) "agent"}}Agent{{else}}Pronar{{end}}{{end}}</span>
     </div>
     <div class="carousel-counter"><span id="carousel-text">{{if .Images}}1 / {{len .Images}}{{else}}—{{end}}</span></div>
     <div class="carousel-viewport">
