@@ -2001,8 +2001,14 @@ function showMobilePanel(panel){
     panelList.style.display = 'none';
     panelMap.classList.add('mobile-visible');
     setTimeout(function(){
-      if(map) map.invalidateSize();
-    }, 200);
+      if(map){
+        map.invalidateSize();
+        // On mobile, force tiles to load if map was hidden during init
+        var container = map.getContainer();
+        if(container) container.style.height = window.innerHeight + 'px';
+        map.invalidateSize();
+      }
+    }, 300);
   }
 }
 
