@@ -410,8 +410,56 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// If authenticated, enrich with user membership status
+	type agencyWithStatus struct {
+		models.Agency
+		UserStatus *string `json:"user_status,omitempty"`
+	}
+
+	result := struct {
+		Agencies          []agencyWithStatus `json:"agencies"`
+		HasPendingRequest bool               `json:"has_pending_request"`
+		Total             int                `json:"total"`
+	}{}
+
+	uid := middleware.GetUserID(r)
+	hasPending := false
+
+	// Check if user has any pending request
+	if uid > 0 {
+		h.UserModel.DB.QueryRow(
+			`SELECT 1 FROM group_members WHERE user_id = $1 AND status = 'requested' LIMIT 1`,
+			uid,
+		).Scan(&hasPending) // scans into hasPending — 0 rows = false, 1+ rows = true
+
+		for _, a := range agencies {
+			item := agencyWithStatus{Agency: a}
+			if uid > 0 && a.ID > 0 {
+				var status sql.NullString
+				h.UserModel.DB.QueryRow(
+					`SELECT status FROM group_members gm
+					 JOIN "groups" g ON g.id = gm.group_id
+					 WHERE gm.user_id = $1 AND g.agency_id = $2 AND g.is_agency = true
+					 LIMIT 1`,
+					uid, a.ID,
+				).Scan(&status)
+				if status.Valid {
+					item.UserStatus = &status.String
+				}
+			}
+			result.Agencies = append(result.Agencies, item)
+		}
+	} else {
+		for _, a := range agencies {
+			result.Agencies = append(result.Agencies, agencyWithStatus{Agency: a})
+		}
+	}
+
+	result.Total = len(agencies)
+	result.HasPendingRequest = hasPending
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(agencies)
+	json.NewEncoder(w).Encode(result)
 }
 
 // APIAgencyMembers returns all members of an agency with their status.

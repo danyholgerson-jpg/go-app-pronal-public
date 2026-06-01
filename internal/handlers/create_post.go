@@ -26,6 +26,8 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	flags := h.getDashboardFlags(user)
+
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
@@ -35,10 +37,17 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	content := strings.TrimSpace(r.FormValue("description"))
 	if title == "" || content == "" {
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
-			"User":      user,
-			"PageTitle": "Krijo postim",
-			"Error":     "Titulli dhe përshkrimi janë të detyrueshëm.",
-			"Features":  h.loadFeatures(),
+			"User":                user,
+			"PageTitle":           "Krijo postim",
+			"Error":               "Titulli dhe përshkrimi janë të detyrueshëm.",
+			"Features":            h.loadFeatures(),
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
 		})
 		return
 	}
@@ -249,10 +258,17 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("dashboard: create listing error: %v", err)
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
-			"User":      user,
-			"PageTitle": "Krijo postim",
-			"Error":     "Gabim gjatë krijimit të postimit.",
-			"Features":  h.loadFeatures(),
+			"User":                user,
+			"PageTitle":           "Krijo postim",
+			"Error":               "Gabim gjatë krijimit të postimit.",
+			"Features":            h.loadFeatures(),
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
 		})
 		return
 	}
@@ -683,15 +699,24 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		editImages = []string{}
 	}
 
+	flags := h.getDashboardFlags(user)
+
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
-		"User":             user,
-		"PageTitle":        "Redakto postim",
-		"Listing":          listing,
-		"Features":         features,
-		"IsEdit":           true,
-		"SelectedFeatures": featureMap,
-		"EditImages":       editImages,
-		"EditLat":          func() string { if listing.Lat != nil { return fmt.Sprintf("%.7f", *listing.Lat) }; return "" }(),
-		"EditLng":          func() string { if listing.Lng != nil { return fmt.Sprintf("%.7f", *listing.Lng) }; return "" }(),
+		"User":                user,
+		"PageTitle":           "Redakto postim",
+		"Listing":             listing,
+		"Features":            features,
+		"IsEdit":              true,
+		"SelectedFeatures":    featureMap,
+		"EditImages":          editImages,
+		"EditLat":             func() string { if listing.Lat != nil { return fmt.Sprintf("%.7f", *listing.Lat) }; return "" }(),
+		"EditLng":             func() string { if listing.Lng != nil { return fmt.Sprintf("%.7f", *listing.Lng) }; return "" }(),
+		"UserType":            flags["UserType"],
+		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager":           flags["IsManager"],
+		"ShowRequestAgency":   flags["ShowRequestAgency"],
+		"AgencyName":          flags["AgencyName"],
+		"AgencyID":            flags["AgencyID"],
 	})
 }

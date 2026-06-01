@@ -249,13 +249,21 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		success = "Postimi u krijua me sukses."
 	}
 
+	flags := h.getDashboardFlags(user)
+
 	h.renderTemplate(w, r, "my_posts.html", map[string]interface{}{
-		"User":      user,
-		"Listings":  listings,
-		"Total":     total,
-		"PageTitle": "Postimet",
-		"Success":   success,
-		"UserType":  user.UserType,
+		"User":                user,
+		"Listings":            listings,
+		"Total":               total,
+		"PageTitle":           "Postimet",
+		"Success":             success,
+		"UserType":            flags["UserType"],
+		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager":           flags["IsManager"],
+		"ShowRequestAgency":   flags["ShowRequestAgency"],
+		"AgencyName":          flags["AgencyName"],
+		"AgencyID":            flags["AgencyID"],
 	})
 }
 
@@ -276,11 +284,19 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 		features = []models.Feature{}
 	}
 
+	flags := h.getDashboardFlags(user)
+
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
-		"User":      user,
-		"Features":  features,
-		"PageTitle": "Krijo postim",
-		"UserType":  user.UserType,
+		"User":                user,
+		"Features":            features,
+		"PageTitle":           "Krijo postim",
+		"UserType":            flags["UserType"],
+		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager":           flags["IsManager"],
+		"ShowRequestAgency":   flags["ShowRequestAgency"],
+		"AgencyName":          flags["AgencyName"],
+		"AgencyID":            flags["AgencyID"],
 	})
 }
 
