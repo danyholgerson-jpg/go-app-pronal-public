@@ -20,7 +20,7 @@ import (
 )
 
 // getDashboardFlags returns agency-related template flags for a user.
-func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]interface{} {
+func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]interface{}, *models.Agency) {
 	flags := map[string]interface{}{
 		"UserType":            user.UserType,
 		"ShowCreateAgency":    false,
@@ -32,7 +32,7 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]inter
 	}
 
 	if user.UserType != "agent" {
-		return flags
+		return flags, nil
 	}
 
 	showCreateAgency := true
@@ -40,6 +40,7 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]inter
 	isManager := false
 	agencyName := ""
 	agencyID := 0
+	var agency *models.Agency
 
 	var foundAgencyID sql.NullInt64
 	err := h.UserModel.DB.QueryRow(
@@ -76,6 +77,9 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]inter
 				isManager = true
 			}
 		}
+		if h.AgencyModel != nil {
+			agency, _ = h.AgencyModel.GetByID(aid)
+		}
 	}
 
 	showRequestAgency := false
@@ -98,13 +102,14 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) map[string]inter
 	flags["ShowRequestAgency"] = showRequestAgency
 	flags["AgencyName"] = agencyName
 	flags["AgencyID"] = agencyID
-	return flags
+	return flags, agency
 }
 
-// ProfilePage handles GET /profile
+// DashboardHandler holds dependencies for dashboard page handlers.
 type DashboardHandler struct {
 	UserModel     *models.UserModel
 	ListingModel  *models.ListingModel
+	AgencyModel   *models.AgencyModel
 	CreditService *services.CreditService
 	EmailService  *services.EmailService
 	TemplateDir   string
@@ -206,7 +211,19 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// ── Agency membership detection ──────────────────────
-	flags := h.getDashboardFlags(user)
+	flags, agency := h.getDashboardFlags(user)
+
+	// Fetch manager name if agency exists
+	managerName := ""
+	if agency != nil && agency.AgencyManagerID != nil {
+		var fn, ln string
+		err := h.UserModel.DB.QueryRow(
+			`SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID,
+		).Scan(&fn, &ln)
+		if err == nil {
+			managerName = fn + " " + ln
+		}
+	}
 
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 		"User":                user,
@@ -219,6 +236,8 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		"AgencyID":            flags["AgencyID"],
 		"UserType":            flags["UserType"],
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
+		"Agency":              agency,
+		"ManagerName":         managerName,
 	})
 }
 
@@ -249,7 +268,7 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		success = "Postimi u krijua me sukses."
 	}
 
-	flags := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(user)
 
 	h.renderTemplate(w, r, "my_posts.html", map[string]interface{}{
 		"User":                user,
@@ -284,7 +303,7 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 		features = []models.Feature{}
 	}
 
-	flags := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(user)
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 		"User":                user,
@@ -317,7 +336,7 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 		balance = 0
 	}
 
-	flags := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(user)
 
 	h.renderTemplate(w, r, "balance.html", map[string]interface{}{
 		"User":                user,
@@ -357,7 +376,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	bio := strings.TrimSpace(r.FormValue("bio"))
 
 	if firstName == "" || lastName == "" {
-		flags := h.getDashboardFlags(user)
+		flags, _ := h.getDashboardFlags(user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Profili",
@@ -394,7 +413,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 
 	if err := h.UserModel.UpdateProfile(user, oldEmail); err != nil {
 		log.Printf("dashboard: update profile error: %v", err)
-		flags := h.getDashboardFlags(user)
+		flags, _ := h.getDashboardFlags(user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Profili",

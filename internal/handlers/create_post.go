@@ -26,7 +26,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	flags := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(user)
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		http.Error(w, "Bad request", http.StatusBadRequest)
@@ -699,7 +699,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		editImages = []string{}
 	}
 
-	flags := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(user)
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 		"User":                user,

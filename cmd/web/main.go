@@ -54,6 +54,7 @@ func main() {
 	dashboardHandler := &handlers.DashboardHandler{
 		UserModel:     userModel,
 		ListingModel:  listingModel,
+		AgencyModel:   agencyModel,
 		CreditService: creditService,
 		EmailService:  emailService,
 		TemplateDir:   tmplDir,
@@ -179,6 +180,14 @@ func main() {
 	r.Get("/api/agencies", agencyHandler.APIListAgencies)
 	r.Post("/api/agency/create", agencyHandler.APICreateAgency)
 	r.Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
+	r.Get("/api/agency/{id}", agencyHandler.APIAgencyProfileJSON)
+
+	// Agency routes — AI features
+	r.Post("/api/agency/suggest-text", agencyHandler.APIAgencySuggestText)
+	r.Post("/api/agency/translate-text", agencyHandler.APIAgencyTranslateText)
+
+	// Agency routes — Logo upload
+	r.Post("/api/agency/{id}/logo", agencyHandler.APIAgencyUploadLogo)
 
 	// Agency routes — Member management
 	r.Get("/api/agency/{id}/members", agencyHandler.APIAgencyMembers)

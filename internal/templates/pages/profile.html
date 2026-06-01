@@ -1,4 +1,5 @@
 {{define "content"}}
+<section class="dashboard-view" data-view="profile">
 <div class="card">
     <div class="card-header">
         <h2>Informacioni i Profilit</h2>
@@ -86,61 +87,116 @@
         </form>
     </div>
 </div>
+</section>
 
 <!-- ============ CREATE AGENCY ============ -->
 <section class="dashboard-view" data-view="create-agency"{{if not .ShowCreateAgency}} style="display:none"{{end}}>
     <div class="card">
         <div class="card-header">
-            <h2>Krijo Agjenci</h2>
+            <h2>Krijo të dhëna agjensie</h2>
         </div>
         <div class="card-body">
             <form id="create-agency-form">
+                <!-- LOGO UPLOAD -->
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+                    <div style="position:relative;width:96px;height:96px;flex-shrink:0;">
+                        <img id="agency-create-logo-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect fill='%23e5e7eb' width='96' height='96' rx='8'/%3E%3Ctext x='48' y='54' font-family='sans-serif' font-size='14' fill='%239ca3af' text-anchor='middle'%3ELogo%3C/text%3E%3C/svg%3E" alt="" style="width:96px;height:96px;border-radius:var(--radius);object-fit:cover;">
+                        <label for="agency-logo" style="position:absolute;bottom:-2px;right:-2px;width:28px;height:28px;background:var(--brand);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;border:2px solid var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.2);">+</label>
+                        <input type="file" id="agency-logo" accept="image/jpeg,image/png,image/gif" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;">
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:14px;">Agency logo</div>
+                        <div style="font-size:12px;color:var(--text-muted);">JPG, PNG or GIF. Click + to choose.</div>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label for="agency-name">Emri i Agjencisë <span style="color:var(--danger);">*</span></label>
-                    <input type="text" id="agency-name" name="name" class="form-control" required />
+                    <label for="agency-name">Emri i agjensisë <span style="color:var(--danger);">*</span></label>
+                    <input type="text" id="agency-name" name="name" class="form-control" required maxlength="255" placeholder="p.sh. Prime Real Estate" />
                 </div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label for="agency-email">Email</label>
-                        <input type="email" id="agency-email" name="email" class="form-control" />
-                    </div>
-                    <div class="form-group">
-                        <label for="agency-phone">Telefon</label>
-                        <input type="tel" id="agency-phone" name="phone" class="form-control" />
-                    </div>
-                </div>
+
                 <div class="form-group">
                     <label for="agency-description">Përshkrimi</label>
-                    <textarea id="agency-description" name="description" class="form-control" rows="4"></textarea>
+                    <textarea id="agency-description" name="description" class="form-control" rows="4" maxlength="2000" placeholder="Agjenci Imperial Tirane"></textarea>
                 </div>
+
+                <!-- AI: Suggest a better version -->
+                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-suggest-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Sugjero një version më të mirë</button>
+                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-suggest-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko sugjerimet e reja</button>
+                </div>
+                <div id="agency-description-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <!-- AI: Translate -->
+                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-translate-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Perkthe</button>
+                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-translate-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko përkthimin</button>
+                </div>
+
                 <div class="form-group">
-                    <label for="agency-website">Faqja e Internetit</label>
-                    <input type="url" id="agency-website" name="website" class="form-control" placeholder="https://" />
+                    <label for="agency-description-english">Përshkrimi (Anglisht)</label>
+                    <textarea id="agency-description-english" name="description_en" class="form-control" rows="4" maxlength="2000" placeholder="Imperial Tirane Agency"></textarea>
                 </div>
+                <div id="agency-description-english-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-english-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <div class="form-group">
+                    <label for="agency-description-italian">Përshkrimi (Italian)</label>
+                    <textarea id="agency-description-italian" name="description_it" class="form-control" rows="4" maxlength="2000" placeholder="Agenzia Imperial Tirane"></textarea>
+                </div>
+                <div id="agency-description-italian-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-italian-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <div class="form-group">
+                    <label for="agency-year">Viti i krijimit</label>
+                    <input type="number" id="agency-year" name="year_created" class="form-control" min="1900" max="2100" placeholder="p.sh. 2020" />
+                </div>
+
+                <div class="form-group">
+                    <label for="agency-address">Adresa</label>
+                    <input type="text" id="agency-address" name="address" class="form-control" maxlength="255" placeholder="Rruga dhe numri" />
+                </div>
+
                 <div class="grid-3">
                     <div class="form-group">
-                        <label for="agency-address">Adresa</label>
-                        <input type="text" id="agency-address" name="address" class="form-control" />
-                    </div>
-                    <div class="form-group">
                         <label for="agency-city">Qyteti</label>
-                        <input type="text" id="agency-city" name="city" class="form-control" />
+                        <input type="text" id="agency-city" name="city" class="form-control" maxlength="100" placeholder="p.sh. Tirana" />
                     </div>
                     <div class="form-group">
                         <label for="agency-county">Qarku</label>
-                        <input type="text" id="agency-county" name="county" class="form-control" />
+                        <input type="text" id="agency-county" name="county" class="form-control" maxlength="100" placeholder="p.sh. Tirana" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-website">Faqja e Internetit</label>
+                        <input type="url" id="agency-website" name="website" class="form-control" placeholder="https://" />
                     </div>
                 </div>
-                <div style="margin-bottom:12px;">
-                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja në Hartë</label>
-                    <div id="create-agency-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">
-                        Harta do të shfaqet këtu
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="agency-email">Email</label>
+                        <input type="email" id="agency-email" name="email" class="form-control" placeholder="agency@example.com" />
                     </div>
-                    <input type="hidden" id="agency-lat" name="lat" value="41.3275" />
-                    <input type="hidden" id="agency-lng" name="lng" value="19.8187" />
+                    <div class="form-group">
+                        <label for="agency-phone">Numri i telefonit</label>
+                        <input type="tel" id="agency-phone" name="phone" class="form-control" placeholder="+355 ..." />
+                    </div>
                 </div>
+
+                <!-- Location Map -->
                 <div style="margin-bottom:12px;">
-                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Rrjetet Sociale</label>
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja <span style="color:var(--danger);">*</span></label>
+                    <div id="create-agency-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);"></div>
+                    <input type="hidden" id="agency-lat" name="lat" value="" />
+                    <input type="hidden" id="agency-lng" name="lng" value="" />
+                    <p id="agency-map-hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;">Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin. Vendndodhja është e detyrueshme.</p>
+                    <p id="agency-map-error" style="display:none;color:var(--danger);font-size:12px;margin-top:4px;">Ju lutem vendosni vendndodhjen në hartë.</p>
+                </div>
+
+                <!-- Social Links -->
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Linket e rrjetave sociale</label>
                     <div class="grid-2">
                         <div class="form-group">
                             <label for="agency-facebook">Facebook</label>
@@ -153,25 +209,44 @@
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
-                            <label for="agency-twitter">Twitter / X</label>
-                            <input type="url" id="agency-twitter" name="twitter" class="form-control" placeholder="https://twitter.com/..." />
+                            <label for="agency-twitter">X (Twitter)</label>
+                            <input type="url" id="agency-twitter" name="twitter" class="form-control" placeholder="https://x.com/..." />
                         </div>
                         <div class="form-group">
                             <label for="agency-linkedin">LinkedIn</label>
                             <input type="url" id="agency-linkedin" name="linkedin" class="form-control" placeholder="https://linkedin.com/..." />
                         </div>
                     </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-youtube">YouTube</label>
+                            <input type="url" id="agency-youtube" name="youtube" class="form-control" placeholder="https://youtube.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-tiktok">TikTok</label>
+                            <input type="url" id="agency-tiktok" name="tiktok" class="form-control" placeholder="https://tiktok.com/..." />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-whatsapp">WhatsApp</label>
+                            <input type="url" id="agency-whatsapp" name="whatsapp" class="form-control" placeholder="https://wa.me/..." />
+                        </div>
+                        <div></div>
+                    </div>
                 </div>
+
                 <div style="margin-top:20px;">
-                    <button type="submit" class="btn btn-primary btn-lg">Krijo Agjenci</button>
+                    <button type="submit" class="btn btn-primary btn-lg" id="create-agency-submit-btn">Krijo agjensi</button>
                 </div>
             </form>
+            <div id="create-agency-message" style="display:none;margin-top:12px;"></div>
         </div>
     </div>
 </section>
 
 <!-- ============ MY AGENCY PROFILE ============ -->
-<section class="dashboard-view" data-view="my-agency-profile"{{if not .ShowMyAgencyProfile}} style="display:none"{{end}}>
+<section class="dashboard-view" data-view="my-agency-profile"{{if not .ShowMyAgencyProfile}} style="display:none"{{end}} data-agency-lat="{{if .Agency}}{{if .Agency.Lat}}{{.Agency.Lat}}{{end}}{{end}}" data-agency-lng="{{if .Agency}}{{if .Agency.Lng}}{{.Agency.Lng}}{{end}}{{end}}">
     <div class="card">
         <div class="card-header">
             <h2>Profili i Agjencisë</h2>
@@ -180,90 +255,180 @@
         <div class="card-body">
             <!-- View Mode -->
             <div id="agency-profile-view">
-                <dl class="profile-dl">
-                    <dt>Emri</dt>
-                    <dd id="agency-view-name">{{.AgencyName}}</dd>
-                    <dt>Email</dt>
-                    <dd id="agency-view-email"></dd>
-                    <dt>Telefon</dt>
-                    <dd id="agency-view-phone"></dd>
-                    <dt>Adresa</dt>
-                    <dd id="agency-view-address"></dd>
-                    <dt>Qyteti</dt>
-                    <dd id="agency-view-city"></dd>
-                    <dt>Qarku</dt>
-                    <dd id="agency-view-county"></dd>
-                    <dt>Faqja e Internetit</dt>
-                    <dd id="agency-view-website"></dd>
-                    <dt>Përshkrimi</dt>
-                    <dd id="agency-view-description"></dd>
+                <!-- Logo -->
+                <div style="margin-bottom:20px;">
+                    {{if .Agency}}{{if .Agency.AgencyProfileImageID}}
+                    <img src="/{{.Agency.AgencyProfileImageID}}" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--border);" />
+                    {{else}}
+                    <div style="width:80px;height:80px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">Logo</div>
+                    {{end}}{{end}}
+                </div>
+                <dl class="profile-dl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 24px;">
+                    <div><dt>Emri</dt><dd>{{if .Agency}}{{.Agency.Name}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Menaxheri</dt><dd>{{if .ManagerName}}{{.ManagerName}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Viti i krijimit</dt><dd>{{if .Agency}}{{if .Agency.YearCreated}}{{.Agency.YearCreated}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Aktive</dt><dd>{{if .Agency}}{{if .Agency.IsActive}}Po{{else}}Jo{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Abonimi deri</dt><dd>{{if .Agency}}{{if .Agency.SubscriptionValidUntil}}{{.Agency.SubscriptionValidUntil}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Qarku</dt><dd>{{if .Agency}}{{if .Agency.County}}{{.Agency.County}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Qyteti</dt><dd>{{if .Agency}}{{if .Agency.City}}{{.Agency.City}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Adresa</dt><dd>{{if .Agency}}{{if .Agency.Address}}{{.Agency.Address}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Email</dt><dd>{{if .Agency}}{{if .Agency.Email}}{{.Agency.Email}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div><dt>Telefon</dt><dd>{{if .Agency}}{{if .Agency.Phone}}{{.Agency.Phone}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div style="grid-column:1/-1;"><dt>Përshkrimi (Shqip)</dt><dd style="white-space:pre-wrap;">{{if .Agency}}{{if .Agency.DescriptionAl}}{{.Agency.DescriptionAl}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div style="grid-column:1/-1;"><dt>Përshkrimi (Anglisht)</dt><dd style="white-space:pre-wrap;">{{if .Agency}}{{if .Agency.DescriptionEn}}{{.Agency.DescriptionEn}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
+                    <div style="grid-column:1/-1;"><dt>Përshkrimi (Italisht)</dt><dd style="white-space:pre-wrap;">{{if .Agency}}{{if .Agency.DescriptionIt}}{{.Agency.DescriptionIt}}{{else}}-{{end}}{{else}}-{{end}}</dd></div>
                 </dl>
-                <div id="agency-view-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);margin-top:12px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;">
-                    Harta do të shfaqet këtu
+                <!-- Social Links -->
+                {{if .Agency}}
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Rrjetet Sociale</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                        {{if .Agency.Facebook}}<a href="{{.Agency.Facebook}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">Facebook</a>{{end}}
+                        {{if .Agency.Instagram}}<a href="{{.Agency.Instagram}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">Instagram</a>{{end}}
+                        {{if .Agency.Twitter}}<a href="{{.Agency.Twitter}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">X (Twitter)</a>{{end}}
+                        {{if .Agency.Linkedin}}<a href="{{.Agency.Linkedin}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">LinkedIn</a>{{end}}
+                        {{if .Agency.Youtube}}<a href="{{.Agency.Youtube}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">YouTube</a>{{end}}
+                        {{if .Agency.Tiktok}}<a href="{{.Agency.Tiktok}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">TikTok</a>{{end}}
+                        {{if .Agency.Whatsapp}}<a href="{{.Agency.Whatsapp}}" target="_blank" rel="noopener" style="color:var(--brand);font-size:13px;">WhatsApp</a>{{end}}
+                    </div>
+                </div>
+                {{end}}
+                <!-- Location -->
+                <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <h3 style="font-size:14px;font-weight:600;">Vendndodhja</h3>
+                        {{if .Agency}}{{if .Agency.Lat}}{{if .Agency.Lng}}
+                        <a href="https://www.google.com/maps?q={{.Agency.Lat}},{{.Agency.Lng}}" target="_blank" rel="noopener" style="font-size:12px;color:var(--brand);">Shiko në Google Maps</a>
+                        {{end}}{{end}}{{end}}
+                    </div>
+                    <div id="agency-view-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);"></div>
                 </div>
             </div>
 
             <!-- Edit Mode (hidden by default) -->
             <div id="agency-profile-edit" style="display:none;">
-                <form id="edit-agency-form">
+                <form id="edit-agency-form" enctype="multipart/form-data">
+                    <!-- Logo upload -->
+                    <div class="form-group">
+                        <label>Logo e Agjencisë</label>
+                        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+                            {{if .Agency}}{{if .Agency.AgencyProfileImageID}}
+                            <img id="agency-edit-logo-preview" src="/{{.Agency.AgencyProfileImageID}}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--border);" />
+                            {{else}}
+                            <div id="agency-edit-logo-preview" style="width:64px;height:64px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">Logo</div>
+                            {{end}}{{end}}
+                            <label for="agency-edit-logo" style="cursor:pointer;background:var(--brand);color:white;border-radius:var(--radius-full);padding:4px 14px;font-size:13px;">Ndrysho logo</label>
+                            <input type="file" id="agency-edit-logo" name="logo" accept="image/jpeg,image/png,image/gif" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;" />
+                        </div>
+                    </div>
                     <div class="form-group">
                         <label for="edit-agency-name">Emri i Agjencisë <span style="color:var(--danger);">*</span></label>
-                        <input type="text" id="edit-agency-name" name="name" class="form-control" required />
+                        <input type="text" id="edit-agency-name" name="name" class="form-control" required value="{{if .Agency}}{{.Agency.Name}}{{end}}" />
                     </div>
                     <div class="grid-2">
                         <div class="form-group">
                             <label for="edit-agency-email">Email</label>
-                            <input type="email" id="edit-agency-email" name="email" class="form-control" />
+                            <input type="email" id="edit-agency-email" name="email" class="form-control" value="{{if .Agency}}{{.Agency.Email}}{{end}}" />
                         </div>
                         <div class="form-group">
                             <label for="edit-agency-phone">Telefon</label>
-                            <input type="tel" id="edit-agency-phone" name="phone" class="form-control" />
+                            <input type="tel" id="edit-agency-phone" name="phone" class="form-control" value="{{if .Agency}}{{if .Agency.Phone}}{{.Agency.Phone}}{{end}}{{end}}" />
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="edit-agency-description">Përshkrimi</label>
-                        <textarea id="edit-agency-description" name="description" class="form-control" rows="4"></textarea>
+                        <label for="edit-agency-description">Përshkrimi (Shqip)</label>
+                        <textarea id="edit-agency-description" name="description" class="form-control" rows="4">{{if .Agency}}{{if .Agency.DescriptionAl}}{{.Agency.DescriptionAl}}{{end}}{{end}}</textarea>
+                        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm" id="agency-edit-suggest-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Sugjero një version më të mirë</button>
+                            <button type="button" class="btn btn-sm" id="btn-apply-suggest-agency-edit" style="display:none;background:var(--success);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko sugjerimet</button>
+                        </div>
+                        <div id="agency-edit-description-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+                        <div id="agency-edit-description-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;"></div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" id="agency-edit-translate-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Perkthe</button>
+                        <button type="button" class="btn btn-sm" id="btn-apply-translate-agency-edit" style="display:none;background:var(--success);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko përkthimin</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-agency-description-english">Përshkrimi (Anglisht)</label>
+                        <textarea id="edit-agency-description-english" name="description_en" class="form-control" rows="4">{{if .Agency}}{{if .Agency.DescriptionEn}}{{.Agency.DescriptionEn}}{{end}}{{end}}</textarea>
+                        <div id="agency-edit-description-english-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+                        <div id="agency-edit-description-english-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-agency-description-italian">Përshkrimi (Italian)</label>
+                        <textarea id="edit-agency-description-italian" name="description_it" class="form-control" rows="4">{{if .Agency}}{{if .Agency.DescriptionIt}}{{.Agency.DescriptionIt}}{{end}}{{end}}</textarea>
+                        <div id="agency-edit-description-italian-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+                        <div id="agency-edit-description-italian-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:6px;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-agency-year">Viti i krijimit</label>
+                        <input type="number" id="edit-agency-year" name="year_created" class="form-control" min="1900" max="2100" value="{{if .Agency}}{{if .Agency.YearCreated}}{{.Agency.YearCreated}}{{end}}{{end}}" />
                     </div>
                     <div class="form-group">
                         <label for="edit-agency-website">Faqja e Internetit</label>
-                        <input type="url" id="edit-agency-website" name="website" class="form-control" placeholder="https://" />
+                        <input type="url" id="edit-agency-website" name="website" class="form-control" placeholder="https://" value="{{if .Agency}}{{if .Agency.Website}}{{.Agency.Website}}{{end}}{{end}}" />
                     </div>
                     <div class="grid-3">
                         <div class="form-group">
                             <label for="edit-agency-address">Adresa</label>
-                            <input type="text" id="edit-agency-address" name="address" class="form-control" />
+                            <input type="text" id="edit-agency-address" name="address" class="form-control" value="{{if .Agency}}{{.Agency.Address}}{{end}}" />
                         </div>
                         <div class="form-group">
                             <label for="edit-agency-city">Qyteti</label>
-                            <input type="text" id="edit-agency-city" name="city" class="form-control" />
+                            <input type="text" id="edit-agency-city" name="city" class="form-control" value="{{if .Agency}}{{.Agency.City}}{{end}}" />
                         </div>
                         <div class="form-group">
                             <label for="edit-agency-county">Qarku</label>
-                            <input type="text" id="edit-agency-county" name="county" class="form-control" />
+                            <input type="text" id="edit-agency-county" name="county" class="form-control" value="{{if .Agency}}{{.Agency.County}}{{end}}" />
                         </div>
                     </div>
                     <div style="margin-bottom:12px;">
-                        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Rrjetet Sociale</label>
+                        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Rrjetet Sociale</label>
                         <div class="grid-2">
                             <div class="form-group">
                                 <label for="edit-agency-facebook">Facebook</label>
-                                <input type="url" id="edit-agency-facebook" name="facebook" class="form-control" />
+                                <input type="url" id="edit-agency-facebook" name="facebook" class="form-control" value="{{if .Agency}}{{if .Agency.Facebook}}{{.Agency.Facebook}}{{end}}{{end}}" />
                             </div>
                             <div class="form-group">
                                 <label for="edit-agency-instagram">Instagram</label>
-                                <input type="url" id="edit-agency-instagram" name="instagram" class="form-control" />
+                                <input type="url" id="edit-agency-instagram" name="instagram" class="form-control" value="{{if .Agency}}{{if .Agency.Instagram}}{{.Agency.Instagram}}{{end}}{{end}}" />
                             </div>
                         </div>
                         <div class="grid-2">
                             <div class="form-group">
-                                <label for="edit-agency-twitter">Twitter / X</label>
-                                <input type="url" id="edit-agency-twitter" name="twitter" class="form-control" />
+                                <label for="edit-agency-twitter">X (Twitter)</label>
+                                <input type="url" id="edit-agency-twitter" name="twitter" class="form-control" value="{{if .Agency}}{{if .Agency.Twitter}}{{.Agency.Twitter}}{{end}}{{end}}" />
                             </div>
                             <div class="form-group">
                                 <label for="edit-agency-linkedin">LinkedIn</label>
-                                <input type="url" id="edit-agency-linkedin" name="linkedin" class="form-control" />
+                                <input type="url" id="edit-agency-linkedin" name="linkedin" class="form-control" value="{{if .Agency}}{{if .Agency.Linkedin}}{{.Agency.Linkedin}}{{end}}{{end}}" />
                             </div>
                         </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="edit-agency-youtube">YouTube</label>
+                                <input type="url" id="edit-agency-youtube" name="youtube" class="form-control" value="{{if .Agency}}{{if .Agency.Youtube}}{{.Agency.Youtube}}{{end}}{{end}}" />
+                            </div>
+                            <div class="form-group">
+                                <label for="edit-agency-tiktok">TikTok</label>
+                                <input type="url" id="edit-agency-tiktok" name="tiktok" class="form-control" value="{{if .Agency}}{{if .Agency.Tiktok}}{{.Agency.Tiktok}}{{end}}{{end}}" />
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label for="edit-agency-whatsapp">WhatsApp</label>
+                                <input type="url" id="edit-agency-whatsapp" name="whatsapp" class="form-control" value="{{if .Agency}}{{if .Agency.Whatsapp}}{{.Agency.Whatsapp}}{{end}}{{end}}" />
+                            </div>
+                            <div></div>
+                        </div>
+                    </div>
+                    <!-- Edit Map -->
+                    <div style="margin-bottom:12px;">
+                        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja</label>
+                        <div id="agency-edit-map-container" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);"></div>
+                        <input type="hidden" id="edit-agency-lat" name="lat" value="{{if .Agency}}{{if .Agency.Lat}}{{.Agency.Lat}}{{end}}{{end}}" />
+                        <input type="hidden" id="edit-agency-lng" name="lng" value="{{if .Agency}}{{if .Agency.Lng}}{{.Agency.Lng}}{{end}}{{end}}" />
                     </div>
                     <div style="margin-top:20px;display:flex;gap:8px;">
                         <button type="submit" class="btn btn-primary">Ruaj Ndryshimet</button>
@@ -648,7 +813,8 @@
     /* ===== NAV SECTION SWITCHING ===== */
     var views = document.querySelectorAll('.dashboard-view');
     var navLinks = document.querySelectorAll('.sidebar-nav-link[data-view]');
-    var currentPath = window.location.pathname;
+    var mobileNavLinks = document.querySelectorAll('.dash-mobile-nav-link[data-view]');
+    var currentHash = window.location.hash;
 
     function activateView(viewName) {
         views.forEach(function(s) {
@@ -657,36 +823,46 @@
         navLinks.forEach(function(a) {
             a.classList.toggle('active', a.getAttribute('data-view') === viewName);
         });
+        mobileNavLinks.forEach(function(a) {
+            a.classList.toggle('active', a.getAttribute('data-view') === viewName);
+        });
+        // If create-agency view is activated, init map
+        if (viewName === 'create-agency' && typeof L !== 'undefined') {
+            setTimeout(initAgencyCreateMap, 200);
+        }
+        // Init agency profile view map when view is activated
+        if (viewName === 'my-agency-profile' && typeof L !== 'undefined') {
+            setTimeout(initAgencyProfileMap, 200);
+        }
     }
 
-    // On load: show section matching current path
+    // On load: show section matching current hash
     var viewMap = {
-        '/create-agency': 'create-agency',
-        '/my-agency-profile': 'my-agency-profile',
-        '/colleagues': 'colleagues',
-        '/membership-requests': 'membership-requests',
-        '/agency-posts': 'agency-posts',
-        '/request-agency': 'request-agency',
-        '/agents-manual': 'agents-manual'
+        '#create-agency': 'create-agency',
+        '#my-agency-profile': 'my-agency-profile',
+        '#colleagues': 'colleagues',
+        '#membership-requests': 'membership-requests',
+        '#agency-posts': 'agency-posts',
+        '#request-agency': 'request-agency',
+        '#agents-manual': 'agents-manual'
     };
-    var matchedView = viewMap[currentPath];
+    var matchedView = viewMap[currentHash];
     if (matchedView) {
         activateView(matchedView);
     } else {
-        // Default: show the profile view (already visible)
-        views.forEach(function(s) { s.style.display = 'none'; });
-        var profileCard = document.querySelector('.card');
-        if (profileCard) profileCard.closest('.dashboard-view') || (profileCard.style.display = '');
+        activateView('profile');
     }
 
     // Intercept sidebar link clicks for SPA-style view switching
-    navLinks.forEach(function(link) {
+    var allNavLinks = Array.prototype.slice.call(navLinks).concat(Array.prototype.slice.call(mobileNavLinks));
+    allNavLinks.forEach(function(link) {
         link.addEventListener('click', function(e) {
             var view = this.getAttribute('data-view');
-            if (view && viewMap[this.getAttribute('href')]) {
+            var href = this.getAttribute('href');
+            if (view) {
                 e.preventDefault();
                 activateView(view);
-                window.history.replaceState(null, '', this.getAttribute('href'));
+                window.history.replaceState(null, '', href);
             }
         });
     });
@@ -696,11 +872,209 @@
     function getAgencyID() { return agencyID; }
 
     /* ===== CREATE AGENCY ===== */
+    
+    /* --- Logo preview --- */
+    var logoInput = document.getElementById('agency-logo');
+    var logoPreview = document.getElementById('agency-create-logo-preview');
+    if (logoInput && logoPreview) {
+        logoInput.addEventListener('change', function() {
+            var file = this.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(e) { logoPreview.src = e.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    /* --- Leaflet map for create agency --- */
+    var agencyCreateMap = null;
+    var agencyCreateMarker = null;
+    var agencyCreateMapInited = false;
+
+    function initAgencyCreateMap() {
+        if (agencyCreateMapInited || agencyCreateMap) return;
+        var container = document.getElementById('create-agency-map');
+        if (!container) return;
+        agencyCreateMapInited = true;
+        try {
+            agencyCreateMap = L.map(container, {
+                zoomControl: true,
+                attributionControl: true
+            }).setView([41.3275, 19.8187], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+                maxZoom: 19
+            }).addTo(agencyCreateMap);
+            agencyCreateMap.on('click', function(e) {
+                var lat = e.latlng.lat;
+                var lng = e.latlng.lng;
+                if (agencyCreateMarker) {
+                    agencyCreateMarker.setLatLng(e.latlng);
+                } else {
+                    agencyCreateMarker = L.marker(e.latlng, { draggable: true }).addTo(agencyCreateMap);
+                    agencyCreateMarker.on('dragend', function() {
+                        var ll = agencyCreateMarker.getLatLng();
+                        document.getElementById('agency-lat').value = ll.lat;
+                        document.getElementById('agency-lng').value = ll.lng;
+                        document.getElementById('agency-map-error').style.display = 'none';
+                    });
+                }
+                document.getElementById('agency-lat').value = lat;
+                document.getElementById('agency-lng').value = lng;
+                document.getElementById('agency-map-error').style.display = 'none';
+            });
+            setTimeout(function() {
+                if (agencyCreateMap) agencyCreateMap.invalidateSize();
+            }, 150);
+        } catch (err) {
+            agencyCreateMapInited = false;
+        }
+    }
+
+    // Init map when create agency view becomes active
+    var createAgencySection = document.querySelector('[data-view="create-agency"]');
+    if (createAgencySection && typeof L !== 'undefined') {
+        // Check if already visible
+        if (createAgencySection.style.display !== 'none') {
+            initAgencyCreateMap();
+        }
+    }
+
+    /* --- AI Suggest button --- */
+    var suggestBtn = document.getElementById('agency-suggest-btn');
+    if (suggestBtn) {
+        suggestBtn.addEventListener('click', function() {
+            var descEl = document.getElementById('agency-description');
+            var suggEl = document.getElementById('agency-description-suggestion');
+            var errEl = document.getElementById('agency-description-error');
+            var applyBtn = document.getElementById('btn-apply-suggest-agency-create');
+            if (!descEl || !suggEl) return;
+            var descText = (descEl.value || '').trim();
+            if (suggEl) { suggEl.style.display = 'none'; suggEl.innerHTML = ''; }
+            if (errEl) { errEl.style.display = 'none'; errEl.innerHTML = ''; }
+            if (applyBtn) { applyBtn.style.display = 'none'; }
+            if (!descText) {
+                if (errEl) { errEl.textContent = 'Shkruaj fillimisht përshkrimin, pastaj kërko sugjerim.'; errEl.style.display = 'block'; }
+                return;
+            }
+            suggestBtn.disabled = true;
+            suggestBtn.textContent = 'Duke sugjeruar...';
+            fetch('/api/agency/suggest-text', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({description: descText})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                suggestBtn.disabled = false;
+                suggestBtn.textContent = 'Sugjero një version më të mirë';
+                if (res.status === 'success' && res.description) {
+                    suggEl.textContent = res.description;
+                    suggEl.style.display = 'block';
+                    if (applyBtn) applyBtn.style.display = 'inline-flex';
+                } else if (errEl) {
+                    errEl.textContent = res.error || 'Nuk mund të merret sugjerimi tani.';
+                    errEl.style.display = 'block';
+                }
+            })
+            .catch(function() {
+                suggestBtn.disabled = false;
+                suggestBtn.textContent = 'Sugjero një version më të mirë';
+                if (errEl) { errEl.textContent = 'Gabim rrjeti.'; errEl.style.display = 'block'; }
+            });
+        });
+    }
+
+    /* --- Apply suggest button --- */
+    var applySuggestBtn = document.getElementById('btn-apply-suggest-agency-create');
+    if (applySuggestBtn) {
+        applySuggestBtn.addEventListener('click', function() {
+            var sugg = document.getElementById('agency-description-suggestion');
+            var el = document.getElementById('agency-description');
+            if (sugg && sugg.textContent && el) { el.value = sugg.textContent; }
+            applySuggestBtn.style.display = 'none';
+        });
+    }
+
+    /* --- AI Translate button --- */
+    var translateBtn = document.getElementById('agency-translate-btn');
+    if (translateBtn) {
+        translateBtn.addEventListener('click', function() {
+            var nameEl = document.getElementById('agency-name');
+            var descEl = document.getElementById('agency-description');
+            var suggEn = document.getElementById('agency-description-english-suggestion');
+            var descItSugg = document.getElementById('agency-description-italian-suggestion');
+            var errEl = document.getElementById('agency-description-english-error');
+            var applyBtn = document.getElementById('btn-apply-translate-agency-create');
+            if (!descEl || !suggEn) return;
+            var nameText = nameEl ? (nameEl.value || '').trim() : '';
+            var descText = (descEl.value || '').trim();
+            if (suggEn) { suggEn.style.display = 'none'; suggEn.innerHTML = ''; }
+            if (descItSugg) { descItSugg.style.display = 'none'; descItSugg.innerHTML = ''; }
+            if (errEl) { errEl.style.display = 'none'; errEl.innerHTML = ''; }
+            if (applyBtn) { applyBtn.style.display = 'none'; }
+            if (!nameText && !descText) {
+                if (errEl) { errEl.textContent = 'Shkruaj emrin dhe/ose përshkrimin në shqip, pastaj kërko përkthim.'; errEl.style.display = 'block'; }
+                return;
+            }
+            translateBtn.disabled = true;
+            translateBtn.textContent = 'Duke përkthyer...';
+            fetch('/api/agency/translate-text', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title: nameText, description: descText})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                translateBtn.disabled = false;
+                translateBtn.textContent = 'Perkthe';
+                if (res.status === 'success') {
+                    if (res.description_english && suggEn) { suggEn.textContent = res.description_english; suggEn.style.display = 'block'; }
+                    if (res.description_italian && descItSugg) { descItSugg.textContent = res.description_italian; descItSugg.style.display = 'block'; }
+                    if (applyBtn) applyBtn.style.display = 'inline-flex';
+                } else if (errEl) {
+                    errEl.textContent = res.error || 'Përkthimi nuk mund të merret.';
+                    errEl.style.display = 'block';
+                }
+            })
+            .catch(function() {
+                translateBtn.disabled = false;
+                translateBtn.textContent = 'Perkthe';
+                if (errEl) { errEl.textContent = 'Gabim rrjeti.'; errEl.style.display = 'block'; }
+            });
+        });
+    }
+
+    /* --- Apply translate button --- */
+    var applyTranslateBtn = document.getElementById('btn-apply-translate-agency-create');
+    if (applyTranslateBtn) {
+        applyTranslateBtn.addEventListener('click', function() {
+            var suggEn = document.getElementById('agency-description-english-suggestion');
+            var elEn = document.getElementById('agency-description-english');
+            var suggDescIt = document.getElementById('agency-description-italian-suggestion');
+            var elDescIt = document.getElementById('agency-description-italian');
+            if (suggEn && suggEn.textContent && elEn) { elEn.value = suggEn.textContent; }
+            if (suggDescIt && suggDescIt.textContent && elDescIt) { elDescIt.value = suggDescIt.textContent; }
+            applyTranslateBtn.style.display = 'none';
+        });
+    }
+
+    /* --- Create Agency Form Submit --- */
     var createForm = document.getElementById('create-agency-form');
     if (createForm) {
         createForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            var btn = this.querySelector('button[type="submit"]');
+            // Validate map location
+            var lat = document.getElementById('agency-lat').value;
+            var lng = document.getElementById('agency-lng').value;
+            if (!lat || !lng || parseFloat(lat) === 0 || parseFloat(lng) === 0) {
+                document.getElementById('agency-map-error').style.display = 'block';
+                var mapContainer = document.getElementById('create-agency-map');
+                if (mapContainer) { mapContainer.style.borderColor = 'var(--danger)'; }
+                return;
+            }
+            var btn = document.getElementById('create-agency-submit-btn');
             btn.disabled = true;
             btn.textContent = 'Duke krijuar...';
             var data = {
@@ -708,16 +1082,22 @@
                 email: document.getElementById('agency-email').value,
                 phone: document.getElementById('agency-phone').value,
                 description: document.getElementById('agency-description').value,
+                description_en: document.getElementById('agency-description-english').value,
+                description_it: document.getElementById('agency-description-italian').value,
                 website: document.getElementById('agency-website').value,
                 address: document.getElementById('agency-address').value,
                 city: document.getElementById('agency-city').value,
                 county: document.getElementById('agency-county').value,
-                lat: parseFloat(document.getElementById('agency-lat').value) || 0,
-                lng: parseFloat(document.getElementById('agency-lng').value) || 0,
+                year_created: parseInt(document.getElementById('agency-year').value) || null,
+                lat: parseFloat(lat),
+                lng: parseFloat(lng),
                 facebook: document.getElementById('agency-facebook').value,
                 instagram: document.getElementById('agency-instagram').value,
                 twitter: document.getElementById('agency-twitter').value,
-                linkedin: document.getElementById('agency-linkedin').value
+                linkedin: document.getElementById('agency-linkedin').value,
+                youtube: document.getElementById('agency-youtube').value,
+                tiktok: document.getElementById('agency-tiktok').value,
+                whatsapp: document.getElementById('agency-whatsapp').value
             };
             fetch('/api/agency/create', {
                 method: 'POST',
@@ -726,18 +1106,29 @@
             })
             .then(function(r) { return r.json(); })
             .then(function(resp) {
-                if (resp.success || resp.id) {
+                if (resp.id) {
+                    // If logo selected, upload separately
+                    var logoFile = document.getElementById('agency-logo').files[0];
+                    if (logoFile) {
+                        var fd = new FormData();
+                        fd.append('logo', logoFile);
+                        fd.append('agency_id', resp.id);
+                        fetch('/api/agency/' + resp.id + '/logo', {
+                            method: 'POST',
+                            body: fd
+                        }).catch(function() {}); // best-effort logo upload
+                    }
                     window.location.reload();
                 } else {
                     alert(resp.error || 'Gabim gjatë krijimit të agjencisë.');
                     btn.disabled = false;
-                    btn.textContent = 'Krijo Agjenci';
+                    btn.textContent = 'Krijo agjensi';
                 }
             })
             .catch(function() {
                 alert('Gabim rrjeti.');
                 btn.disabled = false;
-                btn.textContent = 'Krijo Agjenci';
+                btn.textContent = 'Krijo agjensi';
             });
         });
     }

@@ -1,14 +1,18 @@
 package handlers
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
@@ -178,20 +182,26 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var input struct {
-		Name        string   `json:"name"`
-		Email       string   `json:"email"`
-		Phone       *string  `json:"phone,omitempty"`
-		Description *string  `json:"description,omitempty"`
-		Website     *string  `json:"website,omitempty"`
-		Address     *string  `json:"address,omitempty"`
-		City        *string  `json:"city,omitempty"`
-		County      *string  `json:"county,omitempty"`
-		Lat         *float64 `json:"lat,omitempty"`
-		Lng         *float64 `json:"lng,omitempty"`
-		Facebook    *string  `json:"facebook,omitempty"`
-		Instagram   *string  `json:"instagram,omitempty"`
-		Twitter     *string  `json:"twitter,omitempty"`
-		Linkedin    *string  `json:"linkedin,omitempty"`
+		Name           string   `json:"name"`
+		Email          string   `json:"email"`
+		Phone          *string  `json:"phone,omitempty"`
+		Description    *string  `json:"description,omitempty"`    // → description_al (Albanian)
+		DescriptionEn  *string  `json:"description_en,omitempty"` // → description_en
+		DescriptionIt  *string  `json:"description_it,omitempty"` // → description_it
+		Website        *string  `json:"website,omitempty"`
+		Address        *string  `json:"address,omitempty"`
+		City           *string  `json:"city,omitempty"`
+		County         *string  `json:"county,omitempty"`
+		Lat            *float64 `json:"lat,omitempty"`
+		Lng            *float64 `json:"lng,omitempty"`
+		Facebook       *string  `json:"facebook,omitempty"`
+		Instagram      *string  `json:"instagram,omitempty"`
+		Twitter        *string  `json:"twitter,omitempty"`
+		Linkedin       *string  `json:"linkedin,omitempty"`
+		Youtube        *string  `json:"youtube,omitempty"`
+		Tiktok         *string  `json:"tiktok,omitempty"`
+		Whatsapp       *string  `json:"whatsapp,omitempty"`
+		YearCreated    *int     `json:"year_created,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -199,8 +209,18 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if input.Name == "" || input.Email == "" {
-		http.Error(w, "name and email are required", http.StatusBadRequest)
+	if input.Name == "" {
+		http.Error(w, "name is required", http.StatusBadRequest)
+		return
+	}
+
+	// Validate location (required, like PHP app)
+	if input.Lat == nil || input.Lng == nil {
+		http.Error(w, "location (lat/lng) is required", http.StatusBadRequest)
+		return
+	}
+	if *input.Lat < -90 || *input.Lat > 90 || *input.Lng < -180 || *input.Lng > 180 {
+		http.Error(w, "invalid location coordinates", http.StatusBadRequest)
 		return
 	}
 
@@ -208,17 +228,19 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	uid := middleware.GetUserID(r)
 
 	agency := &models.Agency{
-		Name:        input.Name,
-		Email:       input.Email,
-		Phone:       input.Phone,
-		Address:     "",
-		City:        "",
-		County:      "",
-		IsActive:    true,
+		Name:            input.Name,
+		Email:           input.Email,
+		Phone:           input.Phone,
+		Address:         "",
+		City:            "",
+		County:          "",
+		IsActive:        true,
 		AgencyManagerID: &uid,
 	}
 
-	if input.Description != nil { agency.DescriptionEn = input.Description }
+	if input.Description != nil { agency.DescriptionAl = input.Description }
+	if input.DescriptionEn != nil { agency.DescriptionEn = input.DescriptionEn }
+	if input.DescriptionIt != nil { agency.DescriptionIt = input.DescriptionIt }
 	if input.Website != nil { agency.Website = input.Website }
 	if input.Address != nil { agency.Address = *input.Address }
 	if input.City != nil { agency.City = *input.City }
@@ -229,6 +251,10 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	if input.Instagram != nil { agency.Instagram = input.Instagram }
 	if input.Twitter != nil { agency.Twitter = input.Twitter }
 	if input.Linkedin != nil { agency.Linkedin = input.Linkedin }
+	if input.Youtube != nil { agency.Youtube = input.Youtube }
+	if input.Tiktok != nil { agency.Tiktok = input.Tiktok }
+	if input.Whatsapp != nil { agency.Whatsapp = input.Whatsapp }
+	if input.YearCreated != nil { agency.YearCreated = input.YearCreated }
 
 	id, err := h.AgencyModel.Create(agency)
 	if err != nil {
@@ -265,6 +291,315 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
+// APIAgencyProfileJSON handles GET /api/agency/{id} returning JSON for the dashboard profile.
+func (h *AgencyHandler) APIAgencyProfileJSON(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	agency, err := h.AgencyModel.GetByID(id)
+	if err != nil {
+		if err == models.ErrNotFound {
+			http.Error(w, "Agency not found", http.StatusNotFound)
+			return
+		}
+		log.Printf("get agency error: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(agency)
+}
+
+// APIAgencyUploadLogo handles POST /api/agency/{id}/logo for uploading agency logo.
+func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		return
+	}
+
+	// Verify user is the manager
+	uid := middleware.GetUserID(r)
+	agency, err := h.AgencyModel.GetByID(id)
+	if err != nil {
+		http.Error(w, "Agency not found", http.StatusNotFound)
+		return
+	}
+	if agency.AgencyManagerID == nil || *agency.AgencyManagerID != uid {
+		http.Error(w, "Only agency manager can upload logo", http.StatusForbidden)
+		return
+	}
+
+	// Parse multipart form
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		http.Error(w, "Failed to parse form", http.StatusBadRequest)
+		return
+	}
+
+	file, header, err := r.FormFile("logo")
+	if err != nil {
+		http.Error(w, "No logo file provided", http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+
+	// Validate MIME type
+	contentType := header.Header.Get("Content-Type")
+	if contentType != "image/jpeg" && contentType != "image/png" && contentType != "image/gif" {
+		http.Error(w, "Only JPG, PNG, GIF allowed", http.StatusBadRequest)
+		return
+	}
+
+	// Generate filename
+	ext := ".jpg"
+	if contentType == "image/png" { ext = ".png" }
+	if contentType == "image/gif" { ext = ".gif" }
+
+	timestamp := time.Now().UnixMilli()
+	filename := fmt.Sprintf("%d_%x_agency_logo%s", timestamp, time.Now().UnixNano(), ext)
+
+	// Ensure media directories exist
+	mediaDir := "/var/www/html/pronal/media/img"
+	os.MkdirAll(mediaDir+"/original_img/", 0755)
+	os.MkdirAll(mediaDir+"/medium_img/", 0755)
+	os.MkdirAll(mediaDir+"/thumb/", 0755)
+
+	// Save original
+	dst, err := os.Create(mediaDir + "/original_img/" + filename)
+	if err != nil {
+		log.Printf("create logo file error: %v", err)
+		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
+		return
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, file); err != nil {
+		log.Printf("copy logo file error: %v", err)
+		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
+		return
+	}
+
+	imagePath := mediaDir + "/original_img/" + filename
+
+	// Update agency record
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE agencies SET agency_profile_image_id = $1, updated_at = NOW() WHERE id = $2`,
+		imagePath, id,
+	)
+	if err != nil {
+		log.Printf("update agency logo error: %v", err)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":      "success",
+		"avatar_link": imagePath,
+	})
+}
+
+// APIAgencySuggestText handles POST /api/agency/suggest-text
+// Uses DeepSeek to improve Albanian agency description.
+func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var input struct {
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.Description == "" {
+		http.Error(w, "description is required", http.StatusBadRequest)
+		return
+	}
+	if len([]rune(input.Description)) > 4000 {
+		http.Error(w, "Text is too long", http.StatusBadRequest)
+		return
+	}
+
+	suggested, err := h.callDeepSeek([]map[string]string{
+		{"role": "system", "content": "You are an expert copywriter for real estate businesses. " +
+			"The user provides the DESCRIPTION of a REAL ESTATE AGENCY (the company/agency itself), written in Albanian. " +
+			"This is NOT a property listing — it is the \"About us\" or company description of an agency (e.g. who they are, their experience, services, values). " +
+			"The text may contain grammar or spelling mistakes. " +
+			"Your job is to return ONE improved Albanian version that: (1) fixes grammar, spelling and style, and (2) makes it read like a professional agency description — clear, trustworthy and concise. " +
+			"FORMATTING: Return the text with proper formatting: use newlines to separate paragraphs (one blank line between paragraphs), normalize spaces (no multiple spaces, no stray spaces at line start/end), and keep line breaks readable. The improved_description must be well-formatted for display. " +
+			"Keep the same language (Albanian) and the same core meaning; do not add information that is not in the original. Do NOT add emojis. " +
+			"IMPORTANT: Reply ONLY with a valid JSON object with exactly one key: \"improved_description\" (string). Escape newlines in the JSON string as \\\\n. No other text before or after the JSON."},
+		{"role": "user", "content": "Improve the following Albanian agency description (this describes the real estate agency/company, not a property). Return a well-formatted version with proper paragraph breaks (new lines) and normalized spaces.\n\nOriginal description:\n" + input.Description + "\n\nRespond only with JSON: {\"improved_description\": \"...\"} (use \\n for new lines inside the string)."},
+	})
+	if err != nil {
+		log.Printf("DeepSeek suggest error: %v", err)
+		http.Error(w, "Could not get a suggestion right now", http.StatusInternalServerError)
+		return
+	}
+
+	var result struct {
+		ImprovedDescription string `json:"improved_description"`
+	}
+	if err := json.Unmarshal([]byte(suggested), &result); err != nil {
+		log.Printf("parse suggest result error: %v, raw: %s", err, suggested)
+		http.Error(w, "Could not parse suggestion response", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":      "success",
+		"description": result.ImprovedDescription,
+	})
+}
+
+// APIAgencyTranslateText handles POST /api/agency/translate-text
+// Uses DeepSeek to translate Albanian agency description into English and Italian.
+func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	var input struct {
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+	if input.Title == "" && input.Description == "" {
+		http.Error(w, "title and/or description is required", http.StatusBadRequest)
+		return
+	}
+	totalLen := len([]rune(input.Title)) + len([]rune(input.Description))
+	if totalLen > 8000 {
+		http.Error(w, "Text is too long", http.StatusBadRequest)
+		return
+	}
+
+	translated, err := h.callDeepSeek([]map[string]string{
+		{"role": "system", "content": "You are a precise translator for real estate listings. " +
+			"The user provides the TITLE and DESCRIPTION of a property listing in Albanian. " +
+			"Your job is to translate them into clear, natural English and into Italian, preserving the meaning but NOT adding new information. " +
+			"Do NOT try to rewrite or improve marketing style; just provide good, faithful translations. " +
+			"IMPORTANT: Reply ONLY with a valid JSON object with exactly these keys: \"title_english\", \"description_english\", \"title_italian\", \"description_italian\" (all strings). Do not include any other text before or after the JSON. Preserve line breaks in descriptions (use \\n in the JSON string)."},
+		{"role": "user", "content": "Translate the following Albanian listing into English and into Italian.\n\nTitle (Albanian):\n" + input.Title + "\n\nDescription (Albanian):\n" + input.Description + "\n\nRemember: respond only with JSON: {\"title_english\": \"...\", \"description_english\": \"...\", \"title_italian\": \"...\", \"description_italian\": \"...\"}"},
+	})
+	if err != nil {
+		log.Printf("DeepSeek translate error: %v", err)
+		http.Error(w, "Translation could not be retrieved", http.StatusInternalServerError)
+		return
+	}
+
+	// The AI returns the raw JSON, we need to parse it
+	var result struct {
+		TitleEnglish       string `json:"title_english"`
+		DescriptionEnglish string `json:"description_english"`
+		TitleItalian       string `json:"title_italian"`
+		DescriptionItalian string `json:"description_italian"`
+	}
+	if err := json.Unmarshal([]byte(translated), &result); err != nil {
+		log.Printf("parse translate result error: %v, raw: %s", err, translated)
+		http.Error(w, "Could not parse translation response", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":               "success",
+		"title_english":        result.TitleEnglish,
+		"description_english":  result.DescriptionEnglish,
+		"title_italian":        result.TitleItalian,
+		"description_italian":  result.DescriptionItalian,
+	})
+}
+
+// callDeepSeek sends a chat request to DeepSeek and returns the parsed content string.
+// The AI is expected to return JSON with a content field; we extract the message content.
+func (h *AgencyHandler) callDeepSeek(messages []map[string]string) (string, error) {
+	apiKey := os.Getenv("DEEPSEEK_API_KEY")
+	if apiKey == "" {
+		return "", fmt.Errorf("DEEPSEEK_API_KEY not configured")
+	}
+
+	endpoint := "https://api.deepseek.com/chat/completions"
+
+	type chatMsg struct {
+		Role    string `json:"role"`
+		Content string `json:"content"`
+	}
+	payload := map[string]interface{}{
+		"model": "deepseek-chat",
+	}
+	var msgs []chatMsg
+	for _, m := range messages {
+		msgs = append(msgs, chatMsg{Role: m["role"], Content: m["content"]})
+	}
+	payload["messages"] = msgs
+	payload["max_tokens"] = 1024
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("marshal payload: %w", err)
+	}
+
+	req, err := http.NewRequest("POST", endpoint, bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("http request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		respBody, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("API error %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	var apiResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&apiResp); err != nil {
+		return "", fmt.Errorf("decode response: %w", err)
+	}
+	if len(apiResp.Choices) == 0 {
+		return "", fmt.Errorf("no choices in response")
+	}
+
+	content := strings.TrimSpace(apiResp.Choices[0].Message.Content)
+	// Try to extract JSON from the response (AI sometimes wraps in markdown)
+	if idx := strings.Index(content, "{"); idx >= 0 {
+		if end := strings.LastIndex(content, "}"); end > idx {
+			content = content[idx : end+1]
+		}
+	}
+	return content, nil
+}
+
 // APIUpdateAgency handles PUT /api/agency/{id} (JSON body).
 func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
@@ -296,7 +631,9 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		Slug        *string  `json:"slug,omitempty"`
 		Email       *string  `json:"email,omitempty"`
 		Phone       *string  `json:"phone,omitempty"`
-		Description *string  `json:"description,omitempty"`
+		Description *string  `json:"description,omitempty"`    // → description_al
+		DescriptionEn *string `json:"description_en,omitempty"`
+		DescriptionIt *string `json:"description_it,omitempty"`
 		Website     *string  `json:"website,omitempty"`
 		Address     *string  `json:"address,omitempty"`
 		City        *string  `json:"city,omitempty"`
@@ -307,8 +644,12 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		Instagram   *string  `json:"instagram,omitempty"`
 		Twitter     *string  `json:"twitter,omitempty"`
 		Linkedin    *string  `json:"linkedin,omitempty"`
+		Youtube     *string  `json:"youtube,omitempty"`
+		Tiktok      *string  `json:"tiktok,omitempty"`
+		Whatsapp    *string  `json:"whatsapp,omitempty"`
 		Active      *bool    `json:"active,omitempty"`
 		Logo        *string  `json:"logo,omitempty"`
+		YearCreated *int     `json:"year_created,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -372,9 +713,27 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	if input.Logo != nil {
 		addField("agency_profile_image_id", *input.Logo)
 	}
-	// Description maps to description_en
+	// Description (Albanian) maps to description_al
 	if input.Description != nil {
-		addField("description_en", *input.Description)
+		addField("description_al", *input.Description)
+	}
+	if input.DescriptionEn != nil {
+		addField("description_en", *input.DescriptionEn)
+	}
+	if input.DescriptionIt != nil {
+		addField("description_it", *input.DescriptionIt)
+	}
+	if input.Youtube != nil {
+		addField("youtube", *input.Youtube)
+	}
+	if input.Tiktok != nil {
+		addField("tiktok", *input.Tiktok)
+	}
+	if input.Whatsapp != nil {
+		addField("whatsapp", *input.Whatsapp)
+	}
+	if input.YearCreated != nil {
+		addField("year_created", *input.YearCreated)
 	}
 
 	if len(setClauses) == 0 {
