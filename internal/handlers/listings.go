@@ -14,10 +14,10 @@ import (
 
 // ListingsHandler holds dependencies for listing-related handlers.
 type ListingsHandler struct {
-	ListingModel *models.ListingModel
-	UserModel    *models.UserModel
-	TemplateDir  string
-	I18n         *I18nHelper
+	ListingModel  *models.ListingModel
+	UserModel     *models.UserModel
+	TemplateDir   string
+	ListingsCache *middleware.Cache
 }
 
 // I18nHelper provides access to the i18n translations.
@@ -148,6 +148,17 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		filters[key] = vals
 	}
 
+	// Cache check for listing queries (not for single listing by ID)
+	cacheKey := r.URL.RawQuery
+	isSingleID := query.Get("id") != ""
+
+	if !isSingleID && h.ListingsCache != nil {
+		if cached := h.ListingsCache.Get(cacheKey); cached != nil {
+			w.Write(cached)
+			return
+		}
+	}
+
 	// Handle the "propertyType" special case: PHP's getQueryValues collects
 	// ALL values for the same key. Our map already handles multiple values.
 
@@ -223,6 +234,15 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		"limit":    limit,
 		"offset":   offset,
 	}
+
+	// Cache the response
+	if h.ListingsCache != nil {
+		data, err := json.Marshal(response)
+		if err == nil {
+			h.ListingsCache.Set(cacheKey, data)
+		}
+	}
+
 	json.NewEncoder(w).Encode(response)
 }
 

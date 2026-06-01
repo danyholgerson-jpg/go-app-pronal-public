@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/config"
 	"github.com/danyholgerson-jpg/pronal-go/internal/handlers"
@@ -44,9 +45,10 @@ func main() {
 
 	// Create handlers
 	listingsHandler := &handlers.ListingsHandler{
-		ListingModel: listingModel,
-		UserModel:    userModel,
-		TemplateDir:  tmplDir,
+		ListingModel:  listingModel,
+		UserModel:     userModel,
+		TemplateDir:   tmplDir,
+		ListingsCache: middleware.NewCache(30*time.Second, 60*time.Second),
 	}
 
 	dashboardHandler := &handlers.DashboardHandler{
@@ -110,16 +112,23 @@ func main() {
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer)
 	r.Use(chimw.RealIP)
+	r.Use(middleware.GzipMiddleware)
 	r.Use(middleware.SessionMiddleware)
 	r.Use(middleware.CSRFMiddlewareWithCookie)
 
-	// Static files
+	// Static files with caching
 	fileServer := http.FileServer(http.Dir("static"))
-	r.Handle("/static/*", http.StripPrefix("/static/", fileServer))
+	r.Handle("/static/*", http.StripPrefix("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400, immutable")
+		fileServer.ServeHTTP(w, r)
+	})))
 
 	// Serve PHP media files (images from old app)
 	phpMediaServer := http.FileServer(http.Dir("/var/www/html/pronal/media"))
-	r.Handle("/media/*", http.StripPrefix("/media/", phpMediaServer))
+	r.Handle("/media/*", http.StripPrefix("/media/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
+		phpMediaServer.ServeHTTP(w, r)
+	})))
 
 	// Health check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
