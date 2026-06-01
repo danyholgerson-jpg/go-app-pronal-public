@@ -178,6 +178,15 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			io.Copy(dst, src)
 			dst.Close()
 			src.Close()
+			// Copy to thumb directory for listing cards
+			os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+			if srcFile, _ := os.Open(dstPath); srcFile != nil {
+				if tf, err := os.Create("/var/www/html/pronal/media/img/thumb/" + filename); err == nil {
+					io.Copy(tf, srcFile)
+					tf.Close()
+				}
+				srcFile.Close()
+			}
 			// Store just the filename (template prepends /media/img/medium_img/)
 			paths = append(paths, filename)
 		}
@@ -245,6 +254,271 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("Listing created: id=%d, title=%s, user_id=%d", id, title, uid)
 	http.Redirect(w, r, "/posts?created=1", http.StatusSeeOther)
+}
+
+// UpdatePost handles listing update (POST /api/posts/update).
+func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) {
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		return
+	}
+
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		http.Error(w, "Bad request", http.StatusBadRequest)
+		return
+	}
+
+	idStr := r.FormValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id <= 0 {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	// Verify ownership
+	listing, err := h.ListingModel.GetByID(id)
+	if err != nil {
+		http.Error(w, "Listing not found", http.StatusNotFound)
+		return
+	}
+	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
+	title := strings.TrimSpace(r.FormValue("title"))
+	content := strings.TrimSpace(r.FormValue("description"))
+	if title == "" || content == "" {
+		http.Error(w, "Title and description are required", http.StatusBadRequest)
+		return
+	}
+
+	offerType := r.FormValue("offer_type")
+	if offerType != "rent" && offerType != "sale" {
+		offerType = "sale"
+	}
+
+	propType := r.FormValue("type")
+	allowedTypes := map[string]bool{"apartment": true, "house": true, "villa": true, "office": true, "warehouse": true, "land_plot": true, "land_agricultural": true}
+	if !allowedTypes[propType] {
+		propType = "apartment"
+	}
+
+	priceStr := r.FormValue("price")
+	price := 0.0
+	if priceStr != "" {
+		if p, err := strconv.ParseFloat(priceStr, 64); err == nil && p >= 0 {
+			price = p
+		}
+	}
+
+	currency := r.FormValue("currency")
+	if currency == "" {
+		currency = "EUR"
+	}
+
+	bedrooms, _ := strconv.Atoi(r.FormValue("bedrooms"))
+	bathrooms, _ := strconv.Atoi(r.FormValue("bathrooms"))
+	area, _ := strconv.Atoi(r.FormValue("area"))
+
+	var yearBuilt *int
+	if y, err := strconv.Atoi(r.FormValue("year_built")); err == nil && y >= 1800 && y <= 2100 {
+		yearBuilt = &y
+	}
+
+	var kati *int
+	if k, err := strconv.Atoi(r.FormValue("kati")); err == nil && k >= 0 {
+		kati = &k
+	}
+
+	address := r.FormValue("address")
+	city := r.FormValue("city")
+	county := r.FormValue("county")
+
+	var lat, lng *float64
+	if latStr := r.FormValue("lat"); latStr != "" {
+		if l, err := strconv.ParseFloat(latStr, 64); err == nil && l >= -90 && l <= 90 {
+			lat = &l
+		}
+	}
+	if lngStr := r.FormValue("lng"); lngStr != "" {
+		if l, err := strconv.ParseFloat(lngStr, 64); err == nil && l >= -180 && l <= 180 {
+			lng = &l
+		}
+	}
+
+	var titleEng, titleIta *string
+	if te := strings.TrimSpace(r.FormValue("title_english")); te != "" {
+		titleEng = &te
+	}
+	if ti := strings.TrimSpace(r.FormValue("title_italian")); ti != "" {
+		titleIta = &ti
+	}
+
+	var descEng, descIta *string
+	if de := strings.TrimSpace(r.FormValue("description_english")); de != "" {
+		descEng = &de
+	}
+	if di := strings.TrimSpace(r.FormValue("description_italian")); di != "" {
+		descIta = &di
+	}
+
+	featureIDs := r.Form["feature_ids[]"]
+	var featureIDsJSON *string
+	if len(featureIDs) > 0 {
+		ids := make([]int, 0, len(featureIDs))
+		for _, fid := range featureIDs {
+			if id, err := strconv.Atoi(fid); err == nil && id > 0 {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) > 0 {
+			b, _ := json.Marshal(ids)
+			s := string(b)
+			featureIDsJSON = &s
+		}
+	}
+
+	isFeatured := r.FormValue("is_featured") == "1"
+	showMobile := r.FormValue("show_mobile") != "0"
+
+	// Handle media upload: merge existing kept images + new uploads
+	var imagesJSON *string
+	if r.MultipartForm == nil {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			log.Printf("UpdatePost: ParseMultipartForm error: %v", err)
+		}
+	}
+
+	// Start with existing images (from listing loaded earlier)
+	var keptImages []string
+	if listing.Images != nil && *listing.Images != "" {
+		json.Unmarshal([]byte(*listing.Images), &keptImages)
+	}
+
+	// Remove images the user marked for removal
+	removedRaw := r.FormValue("removed_images")
+	if removedRaw != "" {
+		var toRemove []string
+		if err := json.Unmarshal([]byte(removedRaw), &toRemove); err == nil && len(toRemove) > 0 {
+			removeSet := make(map[string]bool, len(toRemove))
+			for _, f := range toRemove {
+				removeSet[f] = true
+			}
+			var filtered []string
+			for _, img := range keptImages {
+				if !removeSet[img] {
+					filtered = append(filtered, img)
+				}
+			}
+			keptImages = filtered
+		}
+	}
+
+	// Add new uploaded files
+	var files []*multipart.FileHeader
+	if r.MultipartForm != nil {
+		files = r.MultipartForm.File["media[]"]
+	}
+	if len(files) > 0 {
+		uploadDir := "/var/www/html/pronal/media/img/medium_img/"
+		os.MkdirAll(uploadDir, 0755)
+		for _, fh := range files {
+			src, err := fh.Open()
+			if err != nil {
+				continue
+			}
+			ext := filepath.Ext(fh.Filename)
+			if ext == "" {
+				ext = ".jpg"
+			}
+			filename := fmt.Sprintf("listing_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
+			dstPath := uploadDir + filename
+			dst, err := os.Create(dstPath)
+			if err != nil {
+				src.Close()
+				continue
+			}
+			io.Copy(dst, src)
+			dst.Close()
+			src.Close()
+			// Copy to thumb directory for listing cards
+			os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+			if srcFile, _ := os.Open(dstPath); srcFile != nil {
+				if tf, err := os.Create("/var/www/html/pronal/media/img/thumb/" + filename); err == nil {
+					io.Copy(tf, srcFile)
+					tf.Close()
+				}
+				srcFile.Close()
+			}
+			keptImages = append(keptImages, filename)
+		}
+	}
+
+	// Serialize final image list
+	if len(keptImages) > 0 {
+		b, _ := json.Marshal(keptImages)
+		s := string(b)
+		imagesJSON = &s
+	}
+
+	var primaryImage *string
+	if len(keptImages) > 0 {
+		p := keptImages[0]
+		primaryImage = &p
+	}
+
+	listing.Title = title
+	listing.TitleEnglish = titleEng
+	listing.TitleItalian = titleIta
+	listing.Type = propType
+	listing.OfferType = offerType
+	listing.Price = price
+	listing.Currency = currency
+	listing.Rooms = bedrooms
+	listing.Bathrooms = bathrooms
+	listing.Area = area
+	listing.YearBuilt = yearBuilt
+	listing.Kati = kati
+	listing.Address = address
+	listing.City = city
+	listing.County = county
+	listing.Lat = lat
+	listing.Lng = lng
+	listing.Image = primaryImage
+	listing.Images = imagesJSON
+	listing.Description = &content
+	listing.DescriptionEnglish = descEng
+	listing.DescriptionItalian = descIta
+	listing.FeatureIDs = featureIDsJSON
+	listing.IsFeatured = isFeatured
+	listing.ShowMobile = showMobile
+
+	// Set status back to pending for review (like old PHP app)
+	listing.Status = "pending"
+	listing.PendingCredits = listing.PendingCredits + 1
+
+	// Charge 1 credit
+	uid := user.ID
+	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
+		log.Printf("dashboard: update listing credit error: %v", err)
+		http.Error(w, "Insufficient credits or database error.", http.StatusPaymentRequired)
+		return
+	} else if !ok {
+		http.Error(w, "Insufficient credits.", http.StatusPaymentRequired)
+		return
+	}
+
+	if err := h.ListingModel.Update(listing); err != nil {
+		log.Printf("dashboard: update listing error: %v", err)
+		http.Error(w, "Failed to update listing", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/posts?updated=1", http.StatusSeeOther)
 }
 
 // loadFeatures is a helper to fetch features for re-rendering the form.
@@ -407,5 +681,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"IsEdit":           true,
 		"SelectedFeatures": featureMap,
 		"EditImages":       editImages,
+		"EditLat":          func() string { if listing.Lat != nil { return fmt.Sprintf("%.7f", *listing.Lat) }; return "" }(),
+		"EditLng":          func() string { if listing.Lng != nil { return fmt.Sprintf("%.7f", *listing.Lng) }; return "" }(),
 	})
 }

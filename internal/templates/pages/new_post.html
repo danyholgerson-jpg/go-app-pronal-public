@@ -1,7 +1,8 @@
 {{define "content"}}
-<h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">Krijo Postim të Ri</h1>
+<h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">{{if .IsEdit}}Redakto Postim{{else}}Krijo Postim të Ri{{end}}</h1>
 
 <form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="new-post-form">
+{{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
     <!-- 1. Offer type -->
     <div class="form-group">
         <label for="offer_type">Lloji i ofertës <span style="color:#E85D26;">*</span></label>
@@ -137,8 +138,8 @@
     <div class="form-group">
         <label>Vendndodhja <span style="color:#E85D26;">*</span></label>
         <div id="create-map-container" style="height:250px;border-radius:8px;border:1px solid var(--border);margin-bottom:4px;"></div>
-        <input type="hidden" id="create-lat" name="lat" value="" />
-        <input type="hidden" id="create-lng" name="lng" value="" />
+        <input type="hidden" id="create-lat" name="lat" value="{{if $.IsEdit}}{{$.EditLat}}{{end}}" />
+        <input type="hidden" id="create-lng" name="lng" value="{{if $.IsEdit}}{{$.EditLng}}{{end}}" />
         <div style="font-size:11px;color:var(--text-muted);">Klikoni në hartë për të vendosur pikën.</div>
     </div>
 
@@ -195,8 +196,9 @@
         </div>
         <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mund të zgjidhni më shumë se një imazh. Maksimumi 10 imazhe.</div>
         <div id="create-media-previews" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
-            {{if $.IsEdit}}{{range $.EditImages}}<div style="width:80px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;"><img src="/media/img/medium_img/{{.}}" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" /></div>{{end}}{{end}}
+            {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="edit-image-item" data-filename="{{$img}}" style="position:relative;width:80px;flex-shrink:0;"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" /><button type="button" class="edit-image-remove" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#E85D26;color:white;border:none;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;">×</button></div>{{end}}{{end}}
         </div>
+        <input type="hidden" id="removed-images" name="removed_images" value="" />
     </div>
 
     <!-- 24. Submit -->
@@ -245,6 +247,24 @@ document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() {
             if (createMap) createMap.invalidateSize();
         }, 150);
+
+        // If editing, place marker at existing coordinates
+        var editLat = document.getElementById('create-lat').value;
+        var editLng = document.getElementById('create-lng').value;
+        if (editLat && editLng) {
+            var lat = parseFloat(editLat);
+            var lng = parseFloat(editLng);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                createMap.setView([lat, lng], 15);
+                createMapMarker = L.marker([lat, lng], {draggable:true}).addTo(createMap);
+                createMapMarker.on('dragend', function() {
+                    var ll = createMapMarker.getLatLng();
+                    document.getElementById('create-lat').value = ll.lat.toFixed(7);
+                    document.getElementById('create-lng').value = ll.lng.toFixed(7);
+                    document.getElementById('create-map-container').classList.remove('required-empty');
+                });
+            }
+        }
     }
 
     // ─── City autocomplete ────────────────────────────
@@ -410,9 +430,20 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         function renderPreviews() {
-            mediaPreviews.innerHTML = '';
+            // Keep existing edit images (non-removed), remove any that are marked removed
+            var existing = document.querySelectorAll('.edit-image-item');
+            var removedList = [];
+            try { var r = JSON.parse(document.getElementById('removed-images').value || '[]'); removedList = r; } catch(e) {}
+            existing.forEach(function(el) {
+                var fn = el.getAttribute('data-filename');
+                el.style.display = removedList.indexOf(fn) !== -1 ? 'none' : '';
+            });
+            // Render new file previews
+            var newPreviews = mediaPreviews.querySelectorAll('.new-file-preview');
+            newPreviews.forEach(function(el) { el.remove(); });
             mediaFiles.forEach(function(item, index) {
                 var wrap = document.createElement('div');
+                wrap.className = 'new-file-preview';
                 wrap.style.cssText = 'width:80px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;';
                 var img = document.createElement('img');
                 img.src = item.dataUrl;
@@ -464,6 +495,42 @@ document.addEventListener('DOMContentLoaded', function() {
                 mediaClearBtn.style.display = 'none';
             });
         }
+    })();
+
+    // ─── Edit mode: remove individual existing images ───
+    (function() {
+        var removedInput = document.getElementById('removed-images');
+        var removed = [];
+
+        function updateRemoved() {
+            if (removedInput) removedInput.value = JSON.stringify(removed);
+            document.querySelectorAll('.edit-image-item').forEach(function(el) {
+                var fn = el.getAttribute('data-filename');
+                var isRemoved = removed.indexOf(fn) !== -1;
+                el.style.opacity = isRemoved ? '0.3' : '1';
+                var label = el.querySelector('.edit-image-removed-label');
+                if (isRemoved && !label) {
+                    label = document.createElement('div');
+                    label.className = 'edit-image-removed-label';
+                    label.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;color:#E85D26;font-weight:700;text-align:center;background:rgba(255,255,255,0.9);padding:4px 6px;border-radius:4px;pointer-events:none;';
+                    label.textContent = 'U hoq';
+                    el.appendChild(label);
+                } else if (!isRemoved && label) {
+                    label.remove();
+                }
+            });
+        }
+
+        document.querySelectorAll('.edit-image-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var item = this.closest('.edit-image-item');
+                var fn = item.getAttribute('data-filename');
+                if (removed.indexOf(fn) === -1) {
+                    removed.push(fn);
+                    updateRemoved();
+                }
+            });
+        });
     })();
 
     // ─── Suggest button logic ─────────────────────────

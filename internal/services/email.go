@@ -102,8 +102,18 @@ func (s *EmailService) sendEmailSMTP(to, subject, bodyPlain, bodyHTML string) er
 		}
 	}
 
-	// Sender
-	if err = client.Mail(cfg.SMTPUser); err != nil {
+	// Sender — extract email from SMTPFrom (supports "Name <email>" format)
+	fromAddr := cfg.SMTPUser
+	if cfg.SMTPFrom != "" {
+		if idx := strings.Index(cfg.SMTPFrom, "<"); idx >= 0 {
+			if end := strings.Index(cfg.SMTPFrom, ">"); end > idx {
+				fromAddr = cfg.SMTPFrom[idx+1 : end]
+			}
+		} else if strings.Contains(cfg.SMTPFrom, "@") {
+			fromAddr = cfg.SMTPFrom
+		}
+	}
+	if err = client.Mail(fromAddr); err != nil {
 		return fmt.Errorf("email: mail from: %w", err)
 	}
 
@@ -178,10 +188,9 @@ func (s *EmailService) SendEmail(to, subject, bodyPlain, bodyHTML string) error 
 }
 
 // SendEmailVerificationOTP sends an OTP email for email verification.
-// Supports 3 languages: al, en, it.
+// Supports 3 languages: al, en, it. Falls back to inline text if DB template missing.
 func (s *EmailService) SendEmailVerificationOTP(to, otp string) error {
 	langs := []string{"al", "en", "it"}
-	lastErr := fmt.Errorf("no templates found for any language")
 
 	for _, lang := range langs {
 		data := map[string]string{
@@ -192,18 +201,19 @@ func (s *EmailService) SendEmailVerificationOTP(to, otp string) error {
 		}
 		subject, bodyPlain, bodyHTML, err := s.loadTemplate("email_verify_otp", lang, data)
 		if err != nil {
-			lastErr = err
 			continue
 		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
-	return fmt.Errorf("email verification OTP: %w", lastErr)
+
+	// Fallback if no DB template found — generate inline text
+	subject, bodyPlain, bodyHTML := buildVerificationOTPFallback("", otp, s.cfg.AppURL)
+	return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 }
 
 // SendEmailVerificationLink sends an email with a verification link.
 func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) error {
 	langs := []string{"al", "en", "it"}
-	lastErr := fmt.Errorf("no templates found for any language")
 
 	for _, lang := range langs {
 		data := map[string]string{
@@ -215,12 +225,30 @@ func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) er
 		}
 		subject, bodyPlain, bodyHTML, err := s.loadTemplate("email_verify_link", lang, data)
 		if err != nil {
-			lastErr = err
 			continue
 		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
-	return fmt.Errorf("email verification link: %w", lastErr)
+
+	// Fallback if no DB template found
+	subject, bodyPlain, bodyHTML := buildVerificationLinkFallback("", verifyURL)
+	return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+}
+
+// buildVerificationOTPFallback generates inline verification OTP email content.
+func buildVerificationOTPFallback(lang, otp, appURL string) (subject, bodyPlain, bodyHTML string) {
+	subject = "Your verification code - PronaAL"
+	bodyPlain = fmt.Sprintf("Your verification code is: %s\n\nIt expires in 15 minutes.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", otp)
+	bodyHTML = fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Your verification code</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Expires in 15 minutes.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp)
+	return
+}
+
+// buildVerificationLinkFallback generates inline verification link email content.
+func buildVerificationLinkFallback(lang, verifyURL string) (subject, bodyPlain, bodyHTML string) {
+	subject = "Verify your email - PronaAL"
+	bodyPlain = fmt.Sprintf("Click the link below to verify your email address:\n\n%s\n\nThis link expires in 24 hours.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", verifyURL)
+	bodyHTML = fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verify your email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verify Email</a></p><p style='color:#666;font-size:14px;'>Or copy this link into your browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>This link expires in 24 hours.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL)
+	return
 }
 
 // SendPostStatusUpdate sends a notification about a listing status change.

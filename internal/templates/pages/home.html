@@ -1222,11 +1222,14 @@ function renderListings(){
   for(var i=0;i<allListings.length;i++){
     var l = allListings[i];
     var imgSrc = '';
+    var imgFallback = '';
     if(l.image){
-      imgSrc = '/media/img/medium_img/'+l.image;
+      imgSrc = '/media/img/thumb/'+l.image;
+      imgFallback = '/media/img/medium_img/'+l.image;
     } else if(l.images){
-      try{ var imgs = JSON.parse(l.images); if(imgs && imgs.length) imgSrc = '/media/img/medium_img/'+imgs[0]; }catch(e){}
+      try{ var imgs = JSON.parse(l.images); if(imgs && imgs.length) { imgSrc = '/media/img/thumb/'+imgs[0]; imgFallback = '/media/img/medium_img/'+imgs[0]; } }catch(e){}
     }
+    if(!imgSrc && l.image) imgSrc = '/media/img/medium_img/'+l.image;
     var offerLabel = l.offer_type === 'sale' ? 'For Sale' : 'For Rent';
     var offerClass = l.offer_type === 'sale' ? 'offer-sale' : 'offer-rent';
     var priceStr = '€'+Number(l.price).toLocaleString();
@@ -1238,7 +1241,7 @@ function renderListings(){
 
     html += '<a href="/property/'+l.id+'" class="prop-card">'+
       '<div class="card-image-wrap">'+
-        (imgSrc ? '<img class="card-image" src="'+imgSrc+'" alt="'+l.title+'" loading="lazy">' : '<div class="card-image" style="background:var(--bg);display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--border-dark)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>')+
+        (imgSrc ? '<img class="card-image" src="'+imgSrc+'" onerror="this.onerror=null;this.src=\''+imgFallback+'\'" alt="'+l.title+'" loading="lazy">' : '<div class="card-image" style="background:var(--bg);display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--border-dark)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>')+
         '<div class="card-image-gradient"></div>'+
         '<div class="card-badges">'+badges+listedByLabel+'</div>'+
         '<div class="card-price-pill">'+priceStr+'</div>'+
@@ -1372,7 +1375,7 @@ function updateMapPins(){
                 if (property.image) {
                   var thumbUrl = property.image.indexOf('/') !== -1
                     ? listingImageUrl(property.image)
-                    : '/static/images/thumb/' + property.image;
+                    : '/media/img/thumb/' + property.image;
                   imgHtml = '<img src="' + thumbUrl + '" alt="' + (trimToThreeWords(getDisplayTitle(property)) || '').replace(/"/g, '&quot;') + '" class="leaflet-property-popup__img">';
                 }
                 var popupHtml =

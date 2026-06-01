@@ -190,16 +190,29 @@ var (
 	ErrAccountInactive    = errors.New("account is inactive")
 )
 
-// UpdateProfile updates user profile fields (first_name, last_name, bio, mobile_phone).
-func (m *UserModel) UpdateProfile(u *User) error {
+// UpdateProfile updates user profile fields (first_name, last_name, bio, mobile_phone, email).
+// When email changes, it resets email_verified to false and clears any verification token.
+func (m *UserModel) UpdateProfile(u *User, oldEmail string) error {
 	_, err := m.DB.Exec(
-		`UPDATE users SET first_name = $1, last_name = $2, bio = $3, mobile_phone = $4
-		 WHERE id = $5`,
-		u.FirstName, u.LastName, u.Bio, u.MobilePhone, u.ID,
+		`UPDATE users SET first_name = $1, last_name = $2, bio = $3, mobile_phone = $4, email = $5
+		 WHERE id = $6`,
+		u.FirstName, u.LastName, u.Bio, u.MobilePhone, u.Email, u.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("update user profile: %w", err)
 	}
+
+	// If email changed, reset verification
+	if oldEmail != "" && oldEmail != u.Email {
+		_, err = m.DB.Exec(
+			`UPDATE users SET email_verified = false, email_verify_token = NULL, email_verify_expires = NULL WHERE id = $1`,
+			u.ID,
+		)
+		if err != nil {
+			return fmt.Errorf("update profile: reset email verification: %w", err)
+		}
+	}
+
 	return nil
 }
 

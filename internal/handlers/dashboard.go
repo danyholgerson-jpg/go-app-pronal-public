@@ -23,7 +23,9 @@ type DashboardHandler struct {
 	UserModel     *models.UserModel
 	ListingModel  *models.ListingModel
 	CreditService *services.CreditService
+	EmailService  *services.EmailService
 	TemplateDir   string
+	AppURL        string
 }
 
 // ─── TEMPLATE HELPERS ─────────────────────────────────────
@@ -210,6 +212,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 
 	firstName := strings.TrimSpace(r.FormValue("first_name"))
 	lastName := strings.TrimSpace(r.FormValue("last_name"))
+	email := strings.TrimSpace(strings.ToLower(r.FormValue("email")))
 	phone := strings.TrimSpace(r.FormValue("phone"))
 	bio := strings.TrimSpace(r.FormValue("bio"))
 
@@ -222,16 +225,26 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Get old email from DB to detect changes
+	currentUser, _ := h.UserModel.FindByID(user.ID)
+	oldEmail := ""
+	if currentUser != nil {
+		oldEmail = currentUser.Email
+	}
+
 	user.FirstName = firstName
 	user.LastName = lastName
 	user.MobilePhone = phone
+	if email != "" {
+		user.Email = email
+	}
 	if bio != "" {
 		user.Bio = &bio
 	} else {
 		user.Bio = nil
 	}
 
-	if err := h.UserModel.UpdateProfile(user); err != nil {
+	if err := h.UserModel.UpdateProfile(user, oldEmail); err != nil {
 		log.Printf("dashboard: update profile error: %v", err)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 			"User":      user,
@@ -421,5 +434,125 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": fmt.Sprintf("Transferred %d credits to %s", amount, toUser.Email),
+	})
+}
+
+// APISendVerificationEmail sends an OTP code to the user's email for verification.
+// POST /api/profile/send-verification-email
+func (h *DashboardHandler) APISendVerificationEmail(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) {
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		return
+	}
+
+	if user.EmailVerified {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Email already verified."})
+		return
+	}
+
+	// Generate a 6-digit OTP
+	otp := fmt.Sprintf("%06d", time.Now().UnixNano()%1000000)
+	if otpInt, err := strconv.Atoi(otp); err == nil {
+		otp = fmt.Sprintf("%06d", otpInt)
+	} else {
+		otp = fmt.Sprintf("%06d", time.Now().UnixMilli()%1000000)
+	}
+
+	expires := time.Now().Add(15 * time.Minute)
+	_, err := h.UserModel.DB.Exec(
+		`UPDATE users SET email_verify_token = $1, email_verify_expires = $2 WHERE id = $3`,
+		otp, expires, user.ID,
+	)
+	if err != nil {
+		log.Printf("verification: store otp error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to save OTP."})
+		return
+	}
+
+	if err := h.EmailService.SendEmailVerificationOTP(user.Email, otp); err != nil {
+		log.Printf("verification: send email error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to send verification email."})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":          true,
+		"message":          "Verification code sent to " + user.Email,
+		"verification_otp": otp,
+	})
+}
+
+// APIVerifyEmailOTP validates a 6-digit OTP sent to the user's email.
+// POST /api/profile/verify-email-otp
+func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) {
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		return
+	}
+
+	if user.EmailVerified {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Email already verified."})
+		return
+	}
+
+	otp := strings.TrimSpace(r.FormValue("otp"))
+	// Strip non-digits
+	otp = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, otp)
+
+	if len(otp) != 6 {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Please enter the 6-digit code from your email."})
+		return
+	}
+
+	// Re-fetch user to get current stored token/expiry
+	current, err := h.UserModel.FindByID(user.ID)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found."})
+		return
+	}
+
+	if current.EmailVerifyToken == nil || current.EmailVerifyExpires == nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "No code was sent. Click \"Verifiko\" first."})
+		return
+	}
+
+	if time.Now().After(*current.EmailVerifyExpires) {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Code expired. Please request a new one."})
+		return
+	}
+
+	if *current.EmailVerifyToken != otp {
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid code. Please try again."})
+		return
+	}
+
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE users SET email_verified = true, email_verify_token = NULL, email_verify_expires = NULL WHERE id = $1`,
+		user.ID,
+	)
+	if err != nil {
+		log.Printf("verification: set verified error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Database error."})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Email verified successfully.",
 	})
 }

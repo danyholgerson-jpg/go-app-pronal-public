@@ -89,8 +89,8 @@ func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, l
 	}
 	if !skipStatus {
 		wheres = append(wheres, "l.status = 'active'")
+		wheres = append(wheres, "l.active = true")
 	}
-	wheres = append(wheres, "l.active = true")
 	wheres = append(wheres, "(l.subscription_valid_until IS NULL OR l.subscription_valid_until >= CURRENT_DATE)")
 
 	// ---- Search type / Offer type ----
@@ -607,17 +607,23 @@ func (m *ListingModel) Update(l *Listing) error {
 			rooms = $6, bathrooms = $7, area = $8, address = $9,
 			city = $10, county = $11, lat = $12, lng = $13,
 			image = $14, images = $15, description = $16,
-			is_featured = $17, is_new = $18, listed_by = $19,
-			responsable = $20, responsable_id = $21, status = $22,
-			active = $23, updated_at = NOW()
-		WHERE id = $24`,
+			title_english = $17, title_italian = $18,
+			description_english = $19, description_italian = $20,
+			year_built = $21, kati = $22, feature_ids = $23,
+			is_featured = $24, show_mobile = $25,
+			status = $26, pending_credits = $27,
+			updated_at = NOW()
+		 WHERE id = $28`,
 		l.Title, l.Type, l.OfferType, l.Price, l.Currency,
 		l.Rooms, l.Bathrooms, l.Area, l.Address,
 		l.City, l.County, l.Lat, l.Lng,
 		l.Image, l.Images, l.Description,
-		l.IsFeatured, l.IsNew, l.ListedBy,
-		l.Responsable, l.ResponsableID, l.Status,
-		l.Active, l.ID,
+		l.TitleEnglish, l.TitleItalian,
+		l.DescriptionEnglish, l.DescriptionItalian,
+		l.YearBuilt, l.Kati, l.FeatureIDs,
+		l.IsFeatured, l.ShowMobile,
+		l.Status, l.PendingCredits,
+		l.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("update listing: %w", err)

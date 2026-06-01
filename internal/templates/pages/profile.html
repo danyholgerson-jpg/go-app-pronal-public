@@ -21,7 +21,9 @@
                     <input type="file" id="avatar-upload" name="avatar" accept="image/*" style="display:none;" onchange="document.getElementById('profile-form').submit()" />
                 </div>
                 <div>
-                    <div style="font-size:16px;font-weight:700;">{{.User.FirstName}} {{.User.LastName}}</div>
+                    <div style="font-size:16px;font-weight:700;">{{.User.FirstName}} {{.User.LastName}}
+                        {{if eq .User.UserType "agent"}}<span class="badge" style="background:var(--brand);color:white;font-size:10px;vertical-align:middle;margin-left:6px;">Agjent</span>{{else if eq .User.UserType "owner"}}<span class="badge" style="background:var(--success);color:white;font-size:10px;vertical-align:middle;margin-left:6px;">Pronar</span>{{else}}<span class="badge badge-gray" style="font-size:10px;vertical-align:middle;margin-left:6px;">Privat</span>{{end}}
+                    </div>
                     <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">{{.User.Email}}</div>
                 </div>
             </div>
@@ -37,27 +39,39 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="email">Email</label>
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <input type="email" id="email" name="email" class="form-control" value="{{.User.Email}}" readonly style="background:var(--bg);color:var(--text-muted);" />
-                    {{if .User.EmailVerified}}
-                    <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
-                    {{else}}
-                    <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
+            <div class="grid-2" style="margin-bottom:16px;">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="form-control" value="{{.User.Email}}" />
+                    <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        {{if .User.EmailVerified}}
+                        <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
+                        {{else}}
+                        <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
+                        <button type="button" class="btn btn-sm" id="btn-send-email-verification" style="padding:2px 10px;font-size:11px;background:var(--brand);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">Verifiko</button>
+                        {{end}}
+                    </div>
+                    {{if not .User.EmailVerified}}
+                    <div id="email-otp-wrap" style="display:none;margin-top:8px;">
+                        <label for="email-otp-input" style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;">Shkruaj kodin 6-shifror nga email-i:</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <input type="text" id="email-otp-input" maxlength="6" placeholder="000000" style="width:100px;text-align:center;font-size:18px;letter-spacing:4px;padding:6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
+                            <button type="button" class="btn btn-sm" id="btn-verify-email-otp" style="padding:6px 14px;font-size:12px;background:var(--success);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">Konfirmo</button>
+                        </div>
+                        <div id="email-otp-error" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);"></div>
+                    </div>
                     {{end}}
                 </div>
-            </div>
-
-            <div class="form-group">
-                <label for="phone">Numri i Telefonit</label>
-                <div style="display:flex;align-items:center;gap:10px;">
+                <div class="form-group">
+                    <label for="phone">Numri i Telefonit</label>
                     <input type="tel" id="phone" name="phone" class="form-control" value="{{.User.MobilePhone}}" placeholder="+355 6X XXX XXXX" />
-                    {{if .User.MobilePhoneVerified}}
-                    <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
-                    {{else}}
-                    <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
-                    {{end}}
+                    <div style="margin-top:6px;">
+                        {{if .User.MobilePhoneVerified}}
+                        <span class="badge badge-green"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> I verifikuar</span>
+                        {{else}}
+                        <span class="badge badge-amber"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> I paverifikuar</span>
+                        {{end}}
+                    </div>
                 </div>
             </div>
 
@@ -72,4 +86,111 @@
         </form>
     </div>
 </div>
+<script>
+(function() {
+    var btnSend = document.getElementById('btn-send-email-verification');
+    var otpWrap = document.getElementById('email-otp-wrap');
+    var otpInput = document.getElementById('email-otp-input');
+    var btnVerify = document.getElementById('btn-verify-email-otp');
+    var otpError = document.getElementById('email-otp-error');
+
+    function getCSRF() {
+        return typeof getCSRFToken === 'function' ? getCSRFToken() : '';
+    }
+
+    function showOtpError(msg) {
+        if (otpError) { otpError.textContent = msg; otpError.style.display = 'block'; }
+    }
+    function hideOtpError() {
+        if (otpError) { otpError.textContent = ''; otpError.style.display = 'none'; }
+    }
+
+    if (btnSend) {
+        btnSend.addEventListener('click', function() {
+            var btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Duke dërguar...';
+            var fd = new URLSearchParams();
+            fd.append('_csrf', getCSRF());
+            fetch('/api/profile/send-verification-email', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()}
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    btn.textContent = 'Dërguar';
+                    btn.style.background = 'var(--success)';
+                    if (otpWrap) {
+                        otpWrap.style.display = 'block';
+                        if (otpInput) { otpInput.value = ''; otpInput.focus(); }
+                    }
+                    setTimeout(function() {
+                        btn.disabled = false;
+                        btn.textContent = 'Verifiko';
+                        btn.style.background = '';
+                    }, 30000);
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = 'Verifiko';
+                    alert(data.error || 'Gabim.');
+                }
+            })
+            .catch(function() {
+                btn.disabled = false;
+                btn.textContent = 'Verifiko';
+                alert('Gabim rrjeti.');
+            });
+        });
+    }
+
+    if (btnVerify) {
+        btnVerify.addEventListener('click', function() {
+            var otp = otpInput ? otpInput.value.replace(/\D/g, '') : '';
+            if (otp.length !== 6) {
+                showOtpError('Shkruaj kodin 6-shifror nga email-i.');
+                return;
+            }
+            hideOtpError();
+            btnVerify.disabled = true;
+            btnVerify.textContent = 'Duke verifikuar...';
+            var fd = new URLSearchParams();
+            fd.append('otp', otp);
+            fetch('/api/profile/verify-email-otp', {
+                method: 'POST',
+                body: fd,
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()}
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    btnVerify.textContent = 'Verifikuar ✓';
+                    btnVerify.style.background = 'var(--success)';
+                    setTimeout(function() { window.location.reload(); }, 1200);
+                } else {
+                    btnVerify.disabled = false;
+                    btnVerify.textContent = 'Konfirmo';
+                    showOtpError(data.error || 'Kod i gabuar.');
+                }
+            })
+            .catch(function() {
+                btnVerify.disabled = false;
+                btnVerify.textContent = 'Konfirmo';
+                showOtpError('Gabim rrjeti.');
+            });
+        });
+    }
+
+    if (otpInput) {
+        otpInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && btnVerify) btnVerify.click();
+        });
+        otpInput.addEventListener('input', function() {
+            hideOtpError();
+            this.value = this.value.replace(/\D/g, '');
+        });
+        otpInput.addEventListener('focus', hideOtpError);
+    }
+})();
+</script>
 {{end}}

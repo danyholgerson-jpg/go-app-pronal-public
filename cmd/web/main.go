@@ -53,7 +53,9 @@ func main() {
 		UserModel:     userModel,
 		ListingModel:  listingModel,
 		CreditService: creditService,
+		EmailService:  emailService,
 		TemplateDir:   tmplDir,
+		AppURL:        cfg.AppURL,
 	}
 
 	authHandler := &handlers.AuthHandler{
@@ -149,9 +151,12 @@ func main() {
 	r.Get("/posts", dashboardHandler.MyPostsPage)
 	r.Get("/new-post", dashboardHandler.NewPostPage)
 	r.Post("/api/posts/create", dashboardHandler.CreatePost)
+	r.Post("/api/posts/update", dashboardHandler.UpdatePost)
 	r.Get("/edit-post/{id}", dashboardHandler.EditPostPage)
 	r.Get("/balance", dashboardHandler.BalancePage)
 	r.Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
+	r.Post("/api/profile/send-verification-email", dashboardHandler.APISendVerificationEmail)
+	r.Post("/api/profile/verify-email-otp", dashboardHandler.APIVerifyEmailOTP)
 	r.Post("/api/posts/delete", dashboardHandler.APIDeletePost)
 	r.Post("/api/posts/revive", dashboardHandler.RevivePost)
 	r.Post("/api/posts/toggle-active", dashboardHandler.ToggleActive)
