@@ -88,7 +88,7 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]inte
 		err := h.UserModel.DB.QueryRow(
 			`SELECT COUNT(*) FROM group_members gm
 			 JOIN "groups" g ON g.id = gm.group_id
-			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'`,
+			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'pending'`,
 			user.ID,
 		).Scan(&pendingCount)
 		if err == nil && pendingCount == 0 {
@@ -123,6 +123,7 @@ func templateFuncs() template.FuncMap {
 	return template.FuncMap{
 		"add":        func(a, b int) int { return a + b },
 		"formatDate": func(t time.Time) string { return t.Format("02 Jan 2006") },
+		"toJSON":     func(v interface{}) string { b, _ := json.Marshal(v); return string(b) },
 	}
 }
 
@@ -238,6 +239,116 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
 		"Agency":              agency,
 		"ManagerName":         managerName,
+	})
+}
+
+// AgencyProfilePage renders the agency profile view/edit.
+func (h *DashboardHandler) AgencyProfilePage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, agency := h.getDashboardFlags(user)
+	managerName := ""
+	if agency != nil && agency.AgencyManagerID != nil {
+		var fn, ln string
+		h.UserModel.DB.QueryRow(`SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID).Scan(&fn, &ln)
+		managerName = fn + " " + ln
+	}
+	h.renderTemplate(w, r, "agency_profile.html", map[string]interface{}{
+		"User": user, "PageTitle": "Profili i Agjencisë",
+		"IsManager": flags["IsManager"], "Agency": agency, "ManagerName": managerName,
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+	})
+}
+
+// ColleaguesPage renders the team members page.
+func (h *DashboardHandler) ColleaguesPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "colleagues.html", map[string]interface{}{
+		"User": user, "PageTitle": "Anëtarët e Ekipit",
+		"IsManager": flags["IsManager"],
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+	})
+}
+
+// AgencyRequestsPage renders the membership requests page.
+func (h *DashboardHandler) AgencyRequestsPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "membership_requests.html", map[string]interface{}{
+		"User": user, "PageTitle": "Kërkesa Anëtarësimi",
+		"IsManager": flags["IsManager"],
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+	})
+}
+
+// AgencyPostsPage renders the agency posts page.
+func (h *DashboardHandler) AgencyPostsPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "agency_posts_page.html", map[string]interface{}{
+		"User": user, "PageTitle": "Postimet e Agjencisë",
+		"IsManager": flags["IsManager"],
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+	})
+}
+
+// ManualPage renders the agent manual page.
+func (h *DashboardHandler) ManualPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "agents_manual.html", map[string]interface{}{
+		"User": user, "PageTitle": "Manuali i Agjentit",
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"], "IsManager": flags["IsManager"],
+	})
+}
+
+// CreateAgencyPage renders the create agency form.
+func (h *DashboardHandler) CreateAgencyPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "create_agency.html", map[string]interface{}{
+		"User": user, "PageTitle": "Krijo Agjensi",
+		"ShowCreateAgency": flags["ShowCreateAgency"],
+		"UserType": flags["UserType"],
+		"ShowRequestAgency": flags["ShowRequestAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager": flags["IsManager"],
+	})
+}
+
+// RequestAgencyPage renders the request agency membership page.
+func (h *DashboardHandler) RequestAgencyPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) { return }
+	user := h.getUser(w, r)
+	if user == nil { return }
+	flags, _ := h.getDashboardFlags(user)
+	h.renderTemplate(w, r, "request_agency.html", map[string]interface{}{
+		"User": user, "PageTitle": "Kërko Anëtarësim",
+		"ShowRequestAgency": flags["ShowRequestAgency"],
+		"UserType": flags["UserType"],
+		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"IsManager": flags["IsManager"],
 	})
 }
 
@@ -512,11 +623,11 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "You can only delete your own listings",
+			"error":   "You can only delete your own listings or agency listings",
 		})
 		return
 	}

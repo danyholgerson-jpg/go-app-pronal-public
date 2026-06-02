@@ -1,0 +1,369 @@
+{{define "content"}}
+<section class="dashboard-view" data-view="agency-posts">
+    <div class="card">
+        <div class="card-header">
+            <h2>Postimet e Agjencisë</h2>
+        </div>
+        <div class="card-body">
+            <!-- Stats row -->
+            <div class="agency-posts-stats" id="agency-posts-stats">
+                <div class="aps-stat" style="--stat-bg:#18181D;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(90,160,255,0.18);--stat-badge-t:#5AA0FF;">
+                    <div class="aps-lbl">Gjithsej</div>
+                    <div class="aps-val" id="aps-total">0</div>
+                    <span class="aps-badge">Postime</span>
+                </div>
+                <div class="aps-stat" style="--stat-bg:#0F3D2A;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(30,200,100,0.2);--stat-badge-t:#3DCC7E;">
+                    <div class="aps-lbl">Aktive</div>
+                    <div class="aps-val" id="aps-active">0</div>
+                    <span class="aps-badge">Aktive</span>
+                </div>
+                <div class="aps-stat" style="--stat-bg:#3D2E00;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(255,190,0,0.2);--stat-badge-t:#FFAA00;">
+                    <div class="aps-lbl">Në pritje</div>
+                    <div class="aps-val" id="aps-pending">0</div>
+                    <span class="aps-badge">Pending</span>
+                </div>
+                <div class="aps-stat" style="--stat-bg:#3D0F0F;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(255,80,80,0.2);--stat-badge-t:#FF6060;">
+                    <div class="aps-lbl">Refuzuar</div>
+                    <div class="aps-val" id="aps-rejected">0</div>
+                    <span class="aps-badge">Refuzuar</span>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="ap-filters" id="ap-filters">
+                <button class="apf on" data-f="all">Të gjitha</button>
+                <button class="apf" data-f="sale">Shitje</button>
+                <button class="apf" data-f="rent">Qira</button>
+                <button class="apf" data-f="house">Shtëpi</button>
+                <button class="apf" data-f="apartment">Apartament</button>
+            </div>
+
+            <!-- Draggable table wrapper -->
+            <div class="ap-tbl-wrap" id="apTblWrap">
+                <table class="ap-table" id="ap-table">
+                    <thead>
+                        <tr>
+                            <th data-col="id" style="width:36px">#<span class="ap-si" id="si-id"> ↕</span></th>
+                            <th data-col="title" style="min-width:180px">Titulli<span class="ap-si" id="si-title"> ↕</span></th>
+                            <th data-col="type" style="width:70px">Lloji<span class="ap-si" id="si-type"> ↕</span></th>
+                            <th data-col="prop" style="width:85px">Prona<span class="ap-si" id="si-prop"> ↕</span></th>
+                            <th data-col="status" style="width:85px">Statusi<span class="ap-si" id="si-status"> ↕</span></th>
+                            <th data-col="owner" style="width:90px">Përgjegjësi<span class="ap-si" id="si-owner"> ↕</span></th>
+                            <th data-col="aktiv" style="width:48px">Aktiv<span class="ap-si" id="si-aktiv"> ↕</span></th>
+                            <th data-col="date" style="width:78px">Krijuar<span class="ap-si" id="si-date"> ↕</span></th>
+                            {{if .IsManager}}<th style="width:130px;cursor:default">Veprime</th>{{end}}
+                        </tr>
+                    </thead>
+                    <tbody id="agency-posts-tbody">
+                        <tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+<script>
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
+
+// ─── Agency Posts Pagination State ───
+var apPage = 0;
+var apSortCol = 'id';
+var apSortDir = 'desc';
+var apFilter = 'all';
+var apScrollX = 0;
+var apLoading = false;
+
+// ─── Load Posts ───
+function loadAgencyPosts() {
+    if (apLoading) return;
+    apLoading = true;
+    var tbody = document.getElementById('agency-posts-tbody');
+    if (!tbody) return;
+    if (apPage === 0) {
+        tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    }
+    var params = new URLSearchParams();
+    params.append('page', apPage);
+    params.append('sort', apSortCol);
+    params.append('dir', apSortDir);
+    if (apFilter !== 'all') params.append('filter', apFilter);
+    fetch('/api/agency/posts?' + params.toString())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            apLoading = false;
+            if (data.success) {
+                if (apPage === 0) {
+                    tbody.innerHTML = '';
+                }
+                if (data.posts && data.posts.length > 0) {
+                    apRenderPosts(tbody, data.posts);
+                    apPage++;
+                }
+                if (data.stats) {
+                    if (document.getElementById('aps-total')) document.getElementById('aps-total').textContent = data.stats.total || 0;
+                    if (document.getElementById('aps-active')) document.getElementById('aps-active').textContent = data.stats.active || 0;
+                    if (document.getElementById('aps-pending')) document.getElementById('aps-pending').textContent = data.stats.pending || 0;
+                    if (document.getElementById('aps-rejected')) document.getElementById('aps-rejected').textContent = data.stats.rejected || 0;
+                }
+                apUpdateSortIcons();
+                var wrap = document.getElementById('apTblWrap');
+                if (wrap) wrap.scrollLeft = apScrollX;
+                // check if more pages
+                if (!data.posts || data.posts.length < 20) {
+                    var wrapEl = document.getElementById('apTblWrap');
+                    if (wrapEl) {
+                        var existing = wrapEl.querySelector('.ap-load-more-row');
+                        if (!existing) {
+                            var row = document.createElement('div');
+                            row.className = 'ap-load-more-row';
+                            row.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--text-muted);';
+                            row.textContent = 'Nuk ka më postime.';
+                            wrapEl.parentNode.appendChild(row);
+                        }
+                    }
+                }
+            } else {
+                if (apPage === 0) {
+                    tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--danger);padding:30px 12px;">' + escapeHtml(data.error || 'Gabim gjatë ngarkimit.') + '</td></tr>';
+                }
+            }
+        })
+        .catch(function() {
+            apLoading = false;
+            if (apPage === 0) {
+                tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim rrjeti.</td></tr>';
+            }
+        });
+}
+
+// ─── Render Posts ───
+function apRenderPosts(tbody, posts) {
+    var html = '';
+    var isManager = {{.IsManager}};
+    posts.forEach(function(p) {
+        var id = p.id || '';
+        var title = escapeHtml(p.title || 'Pa titull');
+        var type = p.type || '';
+        var typeLabel = type === 'sale' ? 'Shitje' : (type === 'rent' ? 'Qira' : escapeHtml(type));
+        var typeCls = type === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
+        var prop = p.property_type || '';
+        var propLabel = prop === 'house' ? 'Shtëpi' : (prop === 'apartment' ? 'Apartament' : escapeHtml(prop));
+        var status = p.status || '';
+        var statusLabel = status === 'active' ? 'Aktiv' : (status === 'pending' ? 'Në pritje' : (status === 'rejected' ? 'Refuzuar' : escapeHtml(status)));
+        var statusCls = status === 'active' ? 'ap-s-act' : (status === 'pending' ? 'ap-s-pen' : 'ap-s-rej');
+        var ownerName = escapeHtml(p.owner_name || '-');
+        var isActive = p.is_active;
+        var created = p.created_at || '';
+        var activeLabel = isActive ? 'Po' : 'Jo';
+
+        html += '<tr>';
+        html += '<td class="ap-num">' + escapeHtml('' + id) + '</td>';
+        html += '<td><div class="ap-tt">' + title + '</div></td>';
+        html += '<td><span class="ap-tb ' + typeCls + '">' + typeLabel + '</span></td>';
+        html += '<td><span class="ap-pb">' + propLabel + '</span></td>';
+        html += '<td><span class="ap-sp ' + statusCls + '"><span class="ap-sp-dot"></span>' + statusLabel + '</span></td>';
+        html += '<td><div class="ap-pc"><div class="ap-mav">' + ownerName.charAt(0).toUpperCase() + '</div>' + ownerName + '</div></td>';
+        html += '<td>' + activeLabel + '</td>';
+        html += '<td class="ap-dc">' + escapeHtml(created) + '</td>';
+        if (isManager) {
+            html += '<td><div class="ap-ac">';
+            html += '<button class="ap-ab ap-ab-view" onclick="window.open(\'/post/' + id + '\',\'_blank\')">Shiko</button>';
+            if (status === 'pending') {
+                html += '<button class="ap-ab ap-ab-act" onclick="agencyAskReview(\'' + id + '\')">Kërko review</button>';
+            }
+            if (status === 'rejected') {
+                html += '<button class="ap-ab ap-ab-act" onclick="agencyRevive(\'' + id + '\')">Ringjall</button>';
+            }
+            html += '<button class="ap-ab ' + (isActive ? 'ap-ab-deact' : 'ap-ab-act') + '" onclick="agencyToggleActive(\'' + id + '\')">' + (isActive ? 'Çaktivizo' : 'Aktivizo') + '</button>';
+            html += '<button class="ap-ab ap-ab-edit" onclick="agencyChangeResp(\'' + id + '\')">Ndrysho përgjegjës</button>';
+            html += '<button class="ap-ab ap-ab-del" onclick="agencyDelete(\'' + id + '\')">Fshij</button>';
+            html += '</div></td>';
+        }
+        html += '</tr>';
+    });
+    // Use insertAdjacentHTML to append if not first page
+    if (apPage > 0) {
+        tbody.insertAdjacentHTML('beforeend', html);
+    } else {
+        tbody.innerHTML = html;
+    }
+}
+
+// ─── Sort Icons ───
+function apUpdateSortIcons() {
+    document.querySelectorAll('.ap-si').forEach(function(el) {
+        el.textContent = ' ↕';
+    });
+    var si = document.getElementById('si-' + apSortCol);
+    if (si) {
+        si.textContent = apSortDir === 'asc' ? ' ↑' : ' ↓';
+    }
+}
+
+// ─── Sorting ───
+function apHandleSort(col) {
+    if (apSortCol === col) {
+        apSortDir = apSortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        apSortCol = col;
+        apSortDir = 'asc';
+    }
+    apPage = 0;
+    loadAgencyPosts();
+}
+
+// ─── Filtering ───
+function apHandleFilter(f) {
+    apFilter = f;
+    apPage = 0;
+    document.querySelectorAll('.apf').forEach(function(el) {
+        el.classList.toggle('on', el.getAttribute('data-f') === f);
+    });
+    loadAgencyPosts();
+}
+
+// ─── Draggable Horizontal Scroll ───
+function apInitDragScroll() {
+    var wrap = document.getElementById('apTblWrap');
+    if (!wrap) return;
+    var isDown = false;
+    var startX, startScrollLeft;
+    wrap.addEventListener('mousedown', function(e) {
+        isDown = true;
+        wrap.classList.add('dragging');
+        startX = e.pageX - wrap.offsetLeft;
+        startScrollLeft = wrap.scrollLeft;
+    });
+    wrap.addEventListener('mouseleave', function() {
+        isDown = false;
+        wrap.classList.remove('dragging');
+    });
+    wrap.addEventListener('mouseup', function() {
+        isDown = false;
+        wrap.classList.remove('dragging');
+        apScrollX = wrap.scrollLeft;
+    });
+    wrap.addEventListener('mousemove', function(e) {
+        if (!isDown) return;
+        e.preventDefault();
+        var x = e.pageX - wrap.offsetLeft;
+        var walk = (x - startX) * 1.5;
+        wrap.scrollLeft = startScrollLeft - walk;
+    });
+}
+
+// ─── Action: Ask Review ───
+function agencyAskReview(postID) {
+    if (!confirm('Dërgoni këtë postim për review?')) return;
+    fetch('/api/agency/post/ask-review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+        body: 'post_id=' + encodeURIComponent(postID)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        else { alert(data.error || 'Gabim.'); }
+    })
+    .catch(function() { alert('Gabim rrjeti.'); });
+}
+
+// ─── Action: Revive ───
+function agencyRevive(postID) {
+    if (!confirm('Ringjallni këtë postim?')) return;
+    fetch('/api/agency/post/revive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+        body: 'post_id=' + encodeURIComponent(postID)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        else { alert(data.error || 'Gabim.'); }
+    })
+    .catch(function() { alert('Gabim rrjeti.'); });
+}
+
+// ─── Action: Toggle Active ───
+function agencyToggleActive(postID) {
+    if (!confirm('Ndrysho statusin aktiv të këtij postimi?')) return;
+    fetch('/api/agency/post/toggle-active', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+        body: 'post_id=' + encodeURIComponent(postID)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        else { alert(data.error || 'Gabim.'); }
+    })
+    .catch(function() { alert('Gabim rrjeti.'); });
+}
+
+// ─── Action: Change Responsible ───
+function agencyChangeResp(postID) {
+    var newOwner = prompt('Email i anëtarit që do të bëhet përgjegjës për këtë postim:');
+    if (!newOwner || !newOwner.trim()) return;
+    var fd = new URLSearchParams();
+    fd.append('post_id', postID);
+    fd.append('email', newOwner.trim());
+    fetch('/api/agency/post/change-responsible', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+        body: fd.toString()
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        else { alert(data.error || 'Gabim.'); }
+    })
+    .catch(function() { alert('Gabim rrjeti.'); });
+}
+
+// ─── Action: Delete ───
+function agencyDelete(postID) {
+    if (!confirm('Jeni i sigurt që doni ta fshini këtë postim?')) return;
+    fetch('/api/agency/post/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+        body: 'post_id=' + encodeURIComponent(postID)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        else { alert(data.error || 'Gabim.'); }
+    })
+    .catch(function() { alert('Gabim rrjeti.'); });
+}
+
+// ─── Init ───
+(function() {
+    apInitDragScroll();
+    loadAgencyPosts();
+
+    // Sort click handlers
+    document.querySelectorAll('#ap-table th[data-col]').forEach(function(th) {
+        th.addEventListener('click', function() {
+            apHandleSort(this.getAttribute('data-col'));
+        });
+    });
+
+    // Filter click handlers
+    document.querySelectorAll('.apf').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            apHandleFilter(this.getAttribute('data-f'));
+        });
+    });
+
+    // Infinite scroll: detect scroll to bottom of table
+    var wrap = document.getElementById('apTblWrap');
+    if (wrap) {
+        wrap.addEventListener('scroll', function() {
+            if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 100) {
+                loadAgencyPosts();
+            }
+        });
+    }
+})();
+</script>
+{{end}}

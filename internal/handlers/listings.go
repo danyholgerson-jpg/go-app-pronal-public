@@ -64,6 +64,19 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	uid := middleware.GetUserID(r)
+	if !listing.Active && (listing.ResponsableID == nil || *listing.ResponsableID != uid) {
+		lang := middleware.GetLang(r)
+		data := map[string]interface{}{
+			"Lang":            lang,
+			"IsAuthenticated": middleware.IsAuthenticated(r),
+			"UserID":          middleware.GetUserIDStr(r),
+			"Error":           "Ky postim nuk është më aktiv.",
+		}
+		h.renderTemplate(w, r, "property_detail.html", data)
+		return
+	}
+
 	lang := middleware.GetLang(r)
 
 	// Fetch owner info (the responsable)

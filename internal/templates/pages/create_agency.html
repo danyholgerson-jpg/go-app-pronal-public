@@ -1,0 +1,221 @@
+{{define "content"}}
+<section class="dashboard-view" data-view="create-agency">
+    <div class="card">
+        <div class="card-header">
+            <h2>Krijo të dhëna agjensie</h2>
+        </div>
+        <div class="card-body">
+            <form id="create-agency-form">
+                <!-- LOGO UPLOAD -->
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+                    <div style="position:relative;width:96px;height:96px;flex-shrink:0;">
+                        <img id="agency-create-logo-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect fill='%23e5e7eb' width='96' height='96' rx='8'/%3E%3Ctext x='48' y='54' font-family='sans-serif' font-size='14' fill='%239ca3af' text-anchor='middle'%3ELogo%3C/text%3E%3C/svg%3E" alt="" style="width:96px;height:96px;border-radius:var(--radius);object-fit:cover;">
+                        <label for="agency-logo" style="position:absolute;bottom:-2px;right:-2px;width:28px;height:28px;background:var(--brand);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;cursor:pointer;border:2px solid var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.2);">+</label>
+                        <input type="file" id="agency-logo" accept="image/jpeg,image/png,image/gif" style="position:absolute;width:0.1px;height:0.1px;opacity:0;overflow:hidden;">
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:14px;">Agency logo</div>
+                        <div style="font-size:12px;color:var(--text-muted);">JPG, PNG or GIF. Click + to choose.</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="agency-name">Emri i agjensisë <span style="color:var(--danger);">*</span></label>
+                    <input type="text" id="agency-name" name="name" class="form-control" required maxlength="255" placeholder="p.sh. Prime Real Estate" />
+                </div>
+
+                <div class="form-group">
+                    <label for="agency-description">Përshkrimi</label>
+                    <textarea id="agency-description" name="description" class="form-control" rows="4" maxlength="2000" placeholder="Agjenci Imperial Tirane"></textarea>
+                </div>
+
+                <!-- AI: Suggest a better version -->
+                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-suggest-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Sugjero një version më të mirë</button>
+                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-suggest-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko sugjerimet e reja</button>
+                </div>
+                <div id="agency-description-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <!-- AI: Translate -->
+                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-translate-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Perkthe</button>
+                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-translate-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko përkthimin</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="agency-description-english">Përshkrimi (Anglisht)</label>
+                    <textarea id="agency-description-english" name="description_en" class="form-control" rows="4" maxlength="2000" placeholder="Imperial Tirane Agency"></textarea>
+                </div>
+                <div id="agency-description-english-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-english-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <div class="form-group">
+                    <label for="agency-description-italian">Përshkrimi (Italian)</label>
+                    <textarea id="agency-description-italian" name="description_it" class="form-control" rows="4" maxlength="2000" placeholder="Agenzia Imperial Tirane"></textarea>
+                </div>
+                <div id="agency-description-italian-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
+                <div id="agency-description-italian-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+
+                <div class="form-group">
+                    <label for="agency-year">Viti i krijimit</label>
+                    <input type="number" id="agency-year" name="year_created" class="form-control" min="1900" max="2100" placeholder="p.sh. 2020" />
+                </div>
+
+                <div class="form-group">
+                    <label for="agency-address">Adresa</label>
+                    <input type="text" id="agency-address" name="address" class="form-control" maxlength="255" placeholder="Rruga dhe numri" />
+                </div>
+
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label for="agency-city">Qyteti</label>
+                        <input type="text" id="agency-city" name="city" class="form-control" maxlength="100" placeholder="p.sh. Tirana" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-county">Qarku</label>
+                        <input type="text" id="agency-county" name="county" class="form-control" maxlength="100" placeholder="p.sh. Tirana" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-website">Faqja e Internetit</label>
+                        <input type="url" id="agency-website" name="website" class="form-control" placeholder="https://" />
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="agency-email">Email</label>
+                        <input type="email" id="agency-email" name="email" class="form-control" placeholder="agency@example.com" />
+                    </div>
+                    <div class="form-group">
+                        <label for="agency-phone">Numri i telefonit</label>
+                        <input type="tel" id="agency-phone" name="phone" class="form-control" placeholder="+355 ..." />
+                    </div>
+                </div>
+
+                <!-- Location Map -->
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja <span style="color:var(--danger);">*</span></label>
+                    <div id="create-agency-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);"></div>
+                    <input type="hidden" id="agency-lat" name="lat" value="" />
+                    <input type="hidden" id="agency-lng" name="lng" value="" />
+                    <p id="agency-map-hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;">Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin. Vendndodhja është e detyrueshme.</p>
+                    <p id="agency-map-error" style="display:none;color:var(--danger);font-size:12px;margin-top:4px;">Ju lutem vendosni vendndodhjen në hartë.</p>
+                </div>
+
+                <!-- Social Links -->
+                <div style="margin-bottom:12px;">
+                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Linket e rrjetave sociale</label>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-facebook">Facebook</label>
+                            <input type="url" id="agency-facebook" name="facebook" class="form-control" placeholder="https://facebook.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-instagram">Instagram</label>
+                            <input type="url" id="agency-instagram" name="instagram" class="form-control" placeholder="https://instagram.com/..." />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-twitter">X (Twitter)</label>
+                            <input type="url" id="agency-twitter" name="twitter" class="form-control" placeholder="https://x.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-linkedin">LinkedIn</label>
+                            <input type="url" id="agency-linkedin" name="linkedin" class="form-control" placeholder="https://linkedin.com/..." />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-youtube">YouTube</label>
+                            <input type="url" id="agency-youtube" name="youtube" class="form-control" placeholder="https://youtube.com/..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="agency-tiktok">TikTok</label>
+                            <input type="url" id="agency-tiktok" name="tiktok" class="form-control" placeholder="https://tiktok.com/..." />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="agency-whatsapp">WhatsApp</label>
+                            <input type="url" id="agency-whatsapp" name="whatsapp" class="form-control" placeholder="https://wa.me/..." />
+                        </div>
+                        <div></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:20px;">
+                    <button type="submit" class="btn btn-primary btn-lg" id="create-agency-submit-btn">Krijo agjensi</button>
+                </div>
+            </form>
+            <div id="create-agency-message" style="display:none;margin-top:12px;"></div>
+        </div>
+    </div>
+<script>
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
+
+(function() {
+    var form = document.getElementById('create-agency-form');
+    var logoInput = document.getElementById('agency-logo');
+    var logoPreview = document.getElementById('agency-create-logo-preview');
+    var msgEl = document.getElementById('create-agency-message');
+    var submitBtn = document.getElementById('create-agency-submit-btn');
+
+    // Logo preview on file select
+    if (logoInput) {
+        logoInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    if (logoPreview) logoPreview.src = e.target.result;
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+    }
+
+    // Form submit
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Duke krijuar...'; }
+            if (msgEl) { msgEl.style.display = 'none'; }
+
+            var fd = new FormData(form);
+
+            fetch('/api/agency/create', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': getCSRF() },
+                body: fd
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Krijo agjensi'; }
+                if (data.success) {
+                    if (msgEl) {
+                        msgEl.innerHTML = '<div style="background:rgba(16,185,129,0.1);color:var(--success);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(16,185,129,0.2);">Agjencia u krijua me sukses! <a href="/profile#my-agency-profile" style="text-decoration:underline;color:var(--brand);">Shko te profili i agjencisë</a></div>';
+                        msgEl.style.display = '';
+                    }
+                    form.reset();
+                    if (logoPreview) logoPreview.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"%3E%3Crect fill="%23e5e7eb" width="96" height="96" rx="8"/%3E%3Ctext x="48" y="54" font-family="sans-serif" font-size="14" fill="%239ca3af" text-anchor="middle"%3ELogo%3C/text%3E%3C/svg%3E';
+                } else {
+                    if (msgEl) {
+                        msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">' + escapeHtml(data.error || 'Gabim gjatë krijimit.') + '</div>';
+                        msgEl.style.display = '';
+                    }
+                }
+            })
+            .catch(function() {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Krijo agjensi'; }
+                if (msgEl) {
+                    msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">Gabim rrjeti.</div>';
+                    msgEl.style.display = '';
+                }
+            });
+        });
+    }
+})();
+</script>
+{{end}}

@@ -589,7 +589,7 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
 		return
@@ -637,7 +637,7 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
 		return
@@ -649,6 +649,20 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "message": "Updated"})
+}
+
+// isUserAgencyManagerForListing checks if the user is the agency manager for the listing's agency.
+func (h *DashboardHandler) isUserAgencyManagerForListing(uid, listingID int) bool {
+	var exists int
+	err := h.UserModel.DB.QueryRow(
+		`SELECT 1 FROM agencies a
+		 JOIN "groups" g ON g.agency_id = a.id
+		 JOIN group_members gm ON gm.group_id = g.id AND gm.status = 'active'
+		 JOIN listings l ON l.responsable_id = gm.user_id
+		 WHERE a.agency_manager_id = $1 AND l.id = $2
+		 LIMIT 1`, uid, listingID,
+	).Scan(&exists)
+	return err == nil
 }
 
 // EditPostPage renders the edit post page.

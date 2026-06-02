@@ -41,6 +41,59 @@
             --radius-full: 9999px;
             --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
             --transition-fast: 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+            --badge-sale-bg: #E6F5EC;
+            --badge-sale-t: #1E7A3E;
+            --badge-rent-bg: #E8F1FB;
+            --badge-rent-t: #1558A0;
+            --badge-house-bg: #F5F0FF;
+            --badge-house-t: #5B34C4;
+            --badge-apt-bg: #FFF5E6;
+            --badge-apt-t: #9A5500;
+            --s-active-bg: #E6F5EC;
+            --s-active-t: #1E7A3E;
+            --s-pending-bg: #FFF8E1;
+            --s-pending-t: #9A6F00;
+            --s-rejected-bg: #FDECEC;
+            --s-rejected-t: #A32D2D;
+            --th-bg: #F0F2F5;
+            --tr-hover: #F7F9FC;
+        }
+        html.dark {
+            --navy: #0D1B2A;
+            --navy-80: rgba(255,255,255,0.12);
+            --navy-60: rgba(255,255,255,0.08);
+            --navy-10: rgba(255,255,255,0.04);
+            --brand: #FF6B35;
+            --brand-hover: #FF8F5E;
+            --brand-10: rgba(255,107,53,0.15);
+            --surface: #111114;
+            --bg: #0D0D0F;
+            --border: rgba(255,255,255,0.07);
+            --border-dark: rgba(255,255,255,0.15);
+            --text-primary: #F0F0F0;
+            --text-secondary: #999;
+            --text-muted: #555;
+            --success: #3DCC7E;
+            --warning: #FFAA00;
+            --danger: #FF5050;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.3);
+            --badge-sale-bg: rgba(30,200,100,0.12);
+            --badge-sale-t: #3DCC7E;
+            --badge-rent-bg: rgba(90,160,255,0.12);
+            --badge-rent-t: #5AA0FF;
+            --badge-house-bg: rgba(180,130,255,0.12);
+            --badge-house-t: #C49DFF;
+            --badge-apt-bg: rgba(255,190,80,0.12);
+            --badge-apt-t: #FFBE50;
+            --s-active-bg: rgba(30,200,100,0.1);
+            --s-active-t: #3DCC7E;
+            --s-pending-bg: rgba(255,190,0,0.1);
+            --s-pending-t: #FFAA00;
+            --s-rejected-bg: rgba(255,80,80,0.1);
+            --s-rejected-t: #FF5050;
+            --th-bg: rgba(255,255,255,0.03);
+            --tr-hover: rgba(255,255,255,0.025);
         }
         html { scroll-behavior: smooth; }
         body {
@@ -214,6 +267,79 @@
             cursor: pointer;
         }
         .lang-select:focus { border-color: var(--brand); }
+
+        .dash-theme-tog {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+        .dash-theme-tog:hover { border-color: var(--border-dark); color: var(--text-primary); }
+        .dash-theme-tog svg { transition: transform 0.3s; }
+        .dash-theme-tog:active svg { transform: rotate(30deg); }
+
+        /* ─── AGENCY POSTS ─── */
+        .agency-posts-stats { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px; }
+        .aps-stat { border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.06); }
+        .aps-stat { background:var(--stat-bg,#18181D); }
+        html.dark .aps-stat { background:var(--stat-bg,#18181D); }
+        .aps-lbl { font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;color:var(--stat-lbl,rgba(255,255,255,0.45)); }
+        .aps-val { font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:800;line-height:1;margin-bottom:8px;color:var(--stat-val,#fff); }
+        .aps-badge { display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px;background:var(--stat-badge-bg,rgba(90,160,255,0.18));color:var(--stat-badge-t,#5AA0FF); }
+        .ap-filters { display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap; }
+        .apf { padding:5px 11px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--text-secondary);background:transparent;font-family:inherit;transition:var(--transition-fast); }
+        .apf:hover { border-color:var(--border-dark);color:var(--text-primary); }
+        .apf.on { background:var(--brand-10);border-color:var(--brand);color:var(--brand);font-weight:500; }
+        .ap-tbl-wrap { overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);cursor:grab;user-select:none; }
+        .ap-tbl-wrap.dragging { cursor:grabbing; }
+        .ap-table { width:100%;border-collapse:collapse;font-size:12.5px;min-width:800px; }
+        .ap-table thead tr { border-bottom:1px solid var(--border);background:var(--th-bg); }
+        .ap-table th { padding:10px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.7px;white-space:nowrap;cursor:pointer;user-select:none;transition:color 0.12s; }
+        .ap-table th:hover { color:var(--text-secondary); }
+        .ap-table th.sorted { color:var(--brand); }
+        .ap-si { font-size:10px;margin-left:3px;opacity:0.5; }
+        .ap-table th.sorted .ap-si { opacity:1; }
+        .ap-table tbody tr { border-bottom:1px solid var(--border);transition:background 0.1s; }
+        .ap-table tbody tr:last-child { border-bottom:none; }
+        .ap-table tbody tr:hover { background:var(--tr-hover); }
+        .ap-table td { padding:10px 12px;color:var(--text-primary);vertical-align:top; }
+        .ap-num { color:var(--text-muted);font-size:11px;padding-top:13px; }
+        .ap-tt { font-weight:500;font-size:12.5px;line-height:1.35; }
+        .ap-tb { display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:500; }
+        .ap-t-sale { background:var(--badge-sale-bg);color:var(--badge-sale-t); }
+        .ap-t-rent { background:var(--badge-rent-bg);color:var(--badge-rent-t); }
+        .ap-pb { display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:11px;background:var(--surf2,var(--bg));color:var(--text-secondary);border:1px solid var(--border); }
+        html.dark .ap-pb { background:var(--surf2,transparent); }
+        .ap-pb svg { width:12px;height:12px;flex-shrink:0; }
+        .ap-sp { display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500; }
+        .ap-sp-dot { width:5px;height:5px;border-radius:50%;flex-shrink:0; }
+        .ap-s-act { background:var(--s-active-bg);color:var(--s-active-t); }
+        .ap-s-act .ap-sp-dot { background:var(--s-active-t); }
+        .ap-s-pen { background:var(--s-pending-bg);color:var(--s-pending-t); }
+        .ap-s-pen .ap-sp-dot { background:var(--s-pending-t); }
+        .ap-s-rej { background:var(--s-rejected-bg);color:var(--s-rejected-t); }
+        .ap-s-rej .ap-sp-dot { background:var(--s-rejected-t); }
+        .ap-pc { display:flex;align-items:center;gap:6px; }
+        .ap-mav { width:24px;height:24px;border-radius:50%;background:var(--brand-10);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;color:var(--brand);flex-shrink:0; }
+        .ap-dc { font-size:11px;color:var(--text-muted);white-space:nowrap;padding-top:13px; }
+        .ap-ac { display:flex;flex-direction:column;gap:4px;min-width:120px; }
+        .ap-ab { padding:5px 9px;border-radius:7px;font-size:11px;font-weight:500;border:1px solid transparent;cursor:pointer;font-family:inherit;transition:opacity 0.12s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;width:100%; }
+        .ap-ab:hover { opacity:0.75; }
+        .ap-ab-deact { background:var(--s-pending-bg);color:var(--s-pending-t);border-color:var(--s-pending-bg); }
+        .ap-ab-act { background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg); }
+        .ap-ab-del { background:var(--s-rejected-bg);color:var(--s-rejected-t);border-color:var(--s-rejected-bg); }
+        .ap-ab-edit { background:var(--th-bg);color:var(--text-secondary);border-color:var(--border); }
+        .ap-ab-view { background:var(--badge-rent-bg);color:var(--badge-rent-t);border-color:var(--badge-rent-bg); }
+        @media(max-width:640px){
+            .agency-posts-stats { grid-template-columns:repeat(2,1fr); }
+        }
         .dash-avatar {
             width: 32px;
             height: 32px;
@@ -603,33 +729,33 @@
                 <i data-lucide="circle-plus"></i> Krijo Postim
             </a>
             {{if .ShowCreateAgency}}
-            <a href="/profile#create-agency" class="sidebar-nav-link" data-view="create-agency">
+            <a href="/create-agency" class="sidebar-nav-link {{if eq $currentPath "/create-agency"}}active{{end}}">
                 <i data-lucide="building"></i> Krijo Agjenci
             </a>
             {{end}}
             {{if .ShowRequestAgency}}
-            <a href="/profile#request-agency" class="sidebar-nav-link" data-view="request-agency">
+            <a href="/request-agency" class="sidebar-nav-link {{if eq $currentPath "/request-agency"}}active{{end}}">
                 <i data-lucide="user-plus"></i> Kërko Anëtarësi
             </a>
             {{end}}
             {{if .ShowMyAgencyProfile}}
-            <a href="/profile#my-agency-profile" class="sidebar-nav-link" data-view="my-agency-profile">
+            <a href="/agency-profile" class="sidebar-nav-link {{if eq $currentPath "/agency-profile"}}active{{end}}">
                 <i data-lucide="briefcase"></i> Profili Agjencisë
             </a>
-            <a href="/profile#colleagues" class="sidebar-nav-link" data-view="colleagues">
+            <a href="/agency-members" class="sidebar-nav-link {{if eq $currentPath "/agency-members"}}active{{end}}">
                 <i data-lucide="users"></i> Anëtarët e Ekipit
             </a>
-            <a href="/profile#agency-posts" class="sidebar-nav-link" data-view="agency-posts">
+            <a href="/agency-posts" class="sidebar-nav-link {{if eq $currentPath "/agency-posts"}}active{{end}}">
                 <i data-lucide="newspaper"></i> Postimet e Agjencisë
             </a>
             {{end}}
             {{if .IsManager}}
-            <a href="/profile#membership-requests" class="sidebar-nav-link" data-view="membership-requests">
+            <a href="/agency-requests" class="sidebar-nav-link {{if eq $currentPath "/agency-requests"}}active{{end}}">
                 <i data-lucide="user-check"></i> Kërkesa Anëtarësimi
             </a>
             {{end}}
             {{if eq .UserType "agent"}}
-            <a href="/profile#agents-manual" class="sidebar-nav-link" data-view="agents-manual">
+            <a href="/manual" class="sidebar-nav-link {{if eq $currentPath "/manual"}}active{{end}}">
                 <i data-lucide="book-open"></i> Manuali i Agjentit
             </a>
             {{end}}
@@ -677,33 +803,33 @@
                 <i data-lucide="circle-plus"></i> Krijo Postim
             </a>
             {{if .ShowCreateAgency}}
-            <a href="/profile#create-agency" class="dash-mobile-nav-link" data-view="create-agency">
+            <a href="/create-agency" class="dash-mobile-nav-link {{if eq $currentPath "/create-agency"}}active{{end}}">
                 <i data-lucide="building"></i> Krijo Agjenci
             </a>
             {{end}}
             {{if .ShowRequestAgency}}
-            <a href="/profile#request-agency" class="dash-mobile-nav-link" data-view="request-agency">
+            <a href="/request-agency" class="dash-mobile-nav-link {{if eq $currentPath "/request-agency"}}active{{end}}">
                 <i data-lucide="user-plus"></i> Kërko Anëtarësi
             </a>
             {{end}}
             {{if .ShowMyAgencyProfile}}
-            <a href="/profile#my-agency-profile" class="dash-mobile-nav-link" data-view="my-agency-profile">
+            <a href="/agency-profile" class="dash-mobile-nav-link {{if eq $currentPath "/agency-profile"}}active{{end}}">
                 <i data-lucide="briefcase"></i> Profili Agjencisë
             </a>
-            <a href="/profile#colleagues" class="dash-mobile-nav-link" data-view="colleagues">
+            <a href="/agency-members" class="dash-mobile-nav-link {{if eq $currentPath "/agency-members"}}active{{end}}">
                 <i data-lucide="users"></i> Anëtarët e Ekipit
             </a>
-            <a href="/profile#agency-posts" class="dash-mobile-nav-link" data-view="agency-posts">
+            <a href="/agency-posts" class="dash-mobile-nav-link {{if eq $currentPath "/agency-posts"}}active{{end}}">
                 <i data-lucide="newspaper"></i> Postimet e Agjencisë
             </a>
             {{end}}
             {{if .IsManager}}
-            <a href="/profile#membership-requests" class="dash-mobile-nav-link" data-view="membership-requests">
+            <a href="/agency-requests" class="dash-mobile-nav-link {{if eq $currentPath "/agency-requests"}}active{{end}}">
                 <i data-lucide="user-check"></i> Kërkesa Anëtarësimi
             </a>
             {{end}}
             {{if eq .UserType "agent"}}
-            <a href="/profile#agents-manual" class="dash-mobile-nav-link" data-view="agents-manual">
+            <a href="/manual" class="dash-mobile-nav-link {{if eq $currentPath "/manual"}}active{{end}}">
                 <i data-lucide="book-open"></i> Manuali i Agjentit
             </a>
             {{end}}
@@ -729,6 +855,9 @@
                 Dashboard / <span>{{.PageTitle}}</span>
             </div>
             <div class="dash-header-right">
+                <div class="dash-theme-tog" id="dashThemeTog" onclick="toggleDashTheme()">
+                    <i data-lucide="moon" id="dashThemeIcon" width="15" height="15"></i>
+                </div>
                 <select class="lang-select" onchange="changeLang(this.value)">
                     <option value="sq" {{if eq .Lang "sq"}}selected{{end}}>AL</option>
                     <option value="en" {{if eq .Lang "en"}}selected{{end}}>EN</option>
@@ -757,6 +886,14 @@
     </div>
 
     <script>
+        // Theme init
+        (function() {
+            var theme = localStorage.getItem('pronal-theme');
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+
         lucide.createIcons();
 
         // CSRF: read token from meta tag (server-rendered, no cookie needed)
@@ -821,6 +958,18 @@
             document.getElementById('dashMobileNav').classList.toggle('open');
             document.getElementById('dashMobileNavOverlay').classList.toggle('open');
             document.body.style.overflow = document.getElementById('dashMobileNav').classList.contains('open') ? 'hidden' : '';
+        }
+
+        // Theme toggle
+        function toggleDashTheme() {
+            var html = document.documentElement;
+            var isDark = html.classList.toggle('dark');
+            localStorage.setItem('pronal-theme', isDark ? 'dark' : 'light');
+            var icon = document.getElementById('dashThemeIcon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
         }
     </script>
 </body>

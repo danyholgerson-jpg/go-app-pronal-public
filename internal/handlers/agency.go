@@ -390,7 +390,7 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	imagePath := mediaDir + "/original_img/" + filename
+	imagePath := "media/img/original_img/" + filename
 
 	// Update agency record
 	_, err = h.UserModel.DB.Exec(
@@ -756,6 +756,7 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 		"message": "Agency updated successfully",
 	})
 }
@@ -787,7 +788,7 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 	// Check if user has any pending request
 	if uid > 0 {
 		h.UserModel.DB.QueryRow(
-			`SELECT 1 FROM group_members WHERE user_id = $1 AND status = 'requested' LIMIT 1`,
+			`SELECT 1 FROM group_members WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
 			uid,
 		).Scan(&hasPending) // scans into hasPending — 0 rows = false, 1+ rows = true
 
@@ -838,7 +839,7 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 
 	rows, err := h.UserModel.DB.Query(
 		`SELECT u.id, u.first_name, u.last_name, u.email, COALESCE(u.avatar_link, '') as avatar,
-		        gm.status
+		        gm.status, gm.group_id
 		 FROM users u
 		 JOIN group_members gm ON gm.user_id = u.id
 		 JOIN "groups" g ON g.id = gm.group_id
@@ -860,11 +861,12 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 		Email     string `json:"email"`
 		Avatar    string `json:"avatar"`
 		Status    string `json:"status"`
+		GroupID   int    `json:"group_id"`
 	}
 	var members []member
 	for rows.Next() {
 		var m member
-		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status); err != nil {
+		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status, &m.GroupID); err != nil {
 			log.Printf("scan member error: %v", err)
 			continue
 		}
@@ -1042,13 +1044,18 @@ func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	rows, _ := result.RowsAffected()
+	w.Header().Set("Content-Type", "application/json")
 	if rows == 0 {
-		http.Error(w, "No pending request found", http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "No pending request found",
+		})
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 		"message": "Member " + input.Action + "d successfully",
 	})
 }
@@ -1226,6 +1233,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 		"message": "Responsable changed successfully",
 	})
 }
@@ -1243,7 +1251,7 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 	// Check current user type
 	var userType string
 	err := h.UserModel.DB.QueryRow(
-		`SELECT type FROM users WHERE id = $1`, uid,
+		`SELECT user_type FROM users WHERE id = $1`, uid,
 	).Scan(&userType)
 	if err != nil {
 		http.Error(w, "User not found", http.StatusNotFound)
@@ -1294,7 +1302,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	// Check user is an agent
 	var userType string
-	err := h.UserModel.DB.QueryRow(`SELECT type FROM users WHERE id = $1`, uid).Scan(&userType)
+	err := h.UserModel.DB.QueryRow(`SELECT user_type FROM users WHERE id = $1`, uid).Scan(&userType)
 	if err != nil || userType != "agent" {
 		http.Error(w, "Only agents can request agency membership", http.StatusForbidden)
 		return
@@ -1318,7 +1326,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 	err = h.UserModel.DB.QueryRow(
 		`SELECT 1 FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
-		 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'requested'
+		 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'pending'
 		 LIMIT 1`, uid,
 	).Scan(&existing)
 	if err == nil {
@@ -1344,7 +1352,8 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	_, err = h.UserModel.DB.Exec(
 		`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
-		 VALUES ($1, $2, $3, $4, 'requested')`,
+		 VALUES ($1, $2, $3, $4, 'pending')
+		 ON CONFLICT (group_id, user_id) DO UPDATE SET status = 'pending', user_name = $4, group_name = $3`,
 		groupID, uid, groupName, userName,
 	)
 	if err != nil {
@@ -1373,7 +1382,7 @@ func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request)
 		`DELETE FROM group_members
 		 WHERE user_id = $1
 		 AND group_id IN (SELECT id FROM "groups" WHERE is_agency = true)
-		 AND status = 'requested'`,
+		 AND status = 'pending'`,
 		uid,
 	)
 	if err != nil {

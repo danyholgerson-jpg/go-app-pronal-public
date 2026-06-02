@@ -146,8 +146,13 @@
   </div>
 </header>
 
-{{if .Listing}}
-<div class="content-wrap">
+{{if .Error}}
+<div style="text-align:center;padding:80px 20px">
+  <h2 style="color:var(--muted)">{{.Error}}</h2>
+  <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">Kthehu te lista</a>
+</div>
+{{else if .Listing}}
+{{/* ▼▼ START: full property detail ▼▼ */}}
   <main class="prop-left">
     <div class="carousel" id="carousel">
       <div class="gallery-badges">

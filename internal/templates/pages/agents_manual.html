@@ -1,0 +1,145 @@
+{{define "content"}}
+<section class="dashboard-view" data-view="agents-manual">
+    <div class="card">
+        <div class="card-header">
+            <h2>Manuali i Agjentit</h2>
+        </div>
+        <div class="card-body manual-content" style="line-height:1.7;font-size:14px;color:var(--text-secondary);">
+            <div class="manual-section" style="margin-bottom:24px;">
+                <p class="manual-lead" style="font-size:15px;margin-bottom:12px;">This comprehensive guide describes all functionalities available to agent users in the PronaAL backend dashboard. It focuses on real workflows and capabilities.</p>
+                <p><strong>Key differences from simple users:</strong></p>
+                <ul style="padding-left:20px;margin-top:6px;">
+                    <li>Agents can manage <strong>direct posts</strong> (personal listings)</li>
+                    <li>When part of an agency, agents can also manage <strong>agency posts</strong> (team listings)</li>
+                    <li>Agency managers have extended permissions for team and listing management</li>
+                </ul>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">1. Dashboard Overview</h3>
+                <p>After login, the agent dashboard consists of:</p>
+                <div style="overflow-x:auto;margin-top:8px;">
+                    <table class="manual-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Area</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Contents</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Left Sidebar</strong><br>(Applications Navigator)</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Profile, balance, post management, agency tools</td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Main Content Area</strong></td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Selected module (profile, posts, agency, etc.)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">2. User Profile</h3>
+                <p><strong>Location:</strong> Applications navigator → <strong>User profile</strong></p>
+                <p>Agents can:</p>
+                <ul style="padding-left:20px;margin-top:4px;">
+                    <li>View personal details, contact info, and avatar</li>
+                    <li>Update email, mobile phone, and bio/experience</li>
+                    <li>Change avatar photo (stored and resized by the system)</li>
+                    <li>Verify email address via OTP code (6-digit sent to email)</li>
+                </ul>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">3. Credits and Balance</h3>
+                <p><strong>Location:</strong> Applications navigator → <strong>My agency balance / Balance</strong></p>
+                <p>Credits can be tracked in two ways:</p>
+                <div style="overflow-x:auto;margin-top:8px;">
+                    <table class="manual-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Type</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Usage</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Personal Credits</strong></td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">For individual posts (outside any agency)</td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Agency Credits</strong></td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Shared pool for agency team listings</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p style="margin-top:10px;"><strong>Credit Costs:</strong></p>
+                <div style="overflow-x:auto;margin-top:4px;">
+                    <table class="manual-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Action</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Cost</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Create new post</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>1 credit</strong></td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Edit existing post</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>1 credit</strong></td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Featured listing</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>6 credits</strong> (1 base + 5 featured)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">4. Direct Posts</h3>
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">4.1 Create New Post</h4>
+                <p><strong>Location:</strong> Applications navigator → <strong>Create new post</strong></p>
+                <p>The form includes: Offer Type, Property Type, Price, Rooms, Bathrooms, Area, Year Built, Address + Map Location, Description (Albanian/English/Italian), Images (up to 10 photos), Featured flag (+5 credits).</p>
+
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">4.2 Post Lifecycle</h4>
+                <p>Status transitions: <strong>pending</strong> → <strong>accepted</strong> (live listing) or <strong>rejected</strong> → <strong>expired</strong> (valid_until passed).</p>
+                <ul style="padding-left:20px;margin-top:4px;">
+                    <li><strong>pending</strong> – Awaiting review</li>
+                    <li><strong>active</strong> – Approved and visible</li>
+                    <li><strong>expired</strong> – Auto-set when validity passes (Revive button = 1 credit, resets to active)</li>
+                </ul>
+
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">4.3 My Direct Posts</h4>
+                <p><strong>Location:</strong> Applications navigator → <strong>My direct posts</strong></p>
+                <p>Columns: # • Title • Description • Offer Type • Property Type • Status • Created date • Actions</p>
+                <p><strong>Available Actions:</strong> Edit (-1 credit), Activate/Deactivate (toggle visibility), Revive (expired only, -1 credit), Delete.</p>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">5. Agency Features</h3>
+                <p>Available when agent belongs to an agency.</p>
+
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">5.1 My Agency Profile</h4>
+                <p><strong>Viewable by all members:</strong> Agency name, manager, address, descriptions, map location.</p>
+                <p><strong>Manager-only edits:</strong> Agency name, descriptions, address, map location, transfer manager role.</p>
+
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">5.2 My Team Members</h4>
+                <p><strong>Member Info:</strong> Name • Email • Status.</p>
+                <p><strong>Manager Powers:</strong> Activate/deactivate members.</p>
+
+                <h4 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;margin-top:12px;">5.3 New Membership Requests</h4>
+                <p><strong>Manager only.</strong> Accept (user joins agency) or Reject (request removed).</p>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">6. Agency Lifecycle</h3>
+                <div style="overflow-x:auto;margin-top:4px;">
+                    <table class="manual-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Option</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Description</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Create New Agency</strong></td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Fill agency profile → Become manager automatically</td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);"><strong>Request Membership</strong></td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Browse agencies → Submit join request (one at a time) → Can cancel pending request</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">7. Agency Posts</h3>
+                <p><strong>Regular Agent:</strong> View own responsible listings and details.</p>
+                <p><strong>Manager:</strong> + Activate/deactivate any agency listing, Change responsible agent, Revive expired posts, Delete listings.</p>
+            </div>
+
+            <div class="manual-section" style="margin-bottom:24px;">
+                <h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">8. Capability Summary</h3>
+                <div style="overflow-x:auto;margin-top:4px;">
+                    <table class="manual-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead><tr><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Feature</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Independent Agent</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Agency Member</th><th style="text-align:left;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--border);font-weight:700;">Agency Manager</th></tr></thead>
+                        <tbody>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Personal Profile</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Personal Credits</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">—</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">—</td></tr>
+                            <tr><td style="padding:8px 12px;border-bottom:1px solid var(--border);">Agency Credits</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">—</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td><td style="padding:8px 12px;border-bottom:1px solid var(--border);">✅</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div style="padding:16px;background:var(--accent-10);border-radius:var(--radius);border-left:3px solid var(--accent);">
+                <strong style="color:var(--accent);font-size:14px;">💡 Need help?</strong>
+                <p style="margin-top:4px;font-size:13px;">Contact your agency manager or the PronaAL support team.</p>
+            </div>
+        </div>
+    </div>
+{{end}}

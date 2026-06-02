@@ -1,0 +1,147 @@
+{{define "content"}}
+<section class="dashboard-view" data-view="request-agency">
+    <div class="card">
+        <div class="card-header">
+            <h2>Kërko Anëtarësi në Agjenci</h2>
+        </div>
+        <div class="card-body">
+            <p style="margin-bottom:16px;font-size:13px;color:var(--text-muted);">
+                Zgjidh një agjenci dhe kliko <strong>Request</strong>. Mund të kesh vetëm një kërkesë në pritje njëherësh. Për të anuluar, kliko <strong>Cancel request</strong>.
+            </p>
+            <div id="request-agency-message" class="dashboard-message" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:var(--radius);font-size:13px;"></div>
+            <div id="request-agency-list" class="data-table-wrapper">
+                <div id="request-agency-loading" style="text-align:center;padding:40px;color:var(--text-muted);">Duke ngarkuar agjencitë...</div>
+                <table id="request-agency-table" class="data-table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">#</th>
+                            <th>Agjenci</th>
+                            <th style="width:200px;text-align:center;">Veprim</th>
+                        </tr>
+                    </thead>
+                    <tbody id="request-agency-tbody"></tbody>
+                </table>
+                <div id="request-agency-empty" style="display:none;text-align:center;padding:40px;color:var(--text-muted);">Nuk ka agjenci të disponueshme.</div>
+                <div class="load-more-wrap" id="loadMoreRequestAgency" data-list="request-agency" style="display:none;text-align:center;padding:16px 0;">
+                    <button type="button" class="btn btn-primary" data-load-more="request-agency">Ngarko më shumë</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<script>
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
+
+function showMsg(type, msg) {
+    var el = document.getElementById('msg-' + type);
+    if (el) { el.textContent = msg; el.style.display = 'block'; setTimeout(function() { el.style.display = 'none'; }, 5000); }
+}
+
+function loadRequestAgencyList(page) {
+    page = page || 0;
+    var loadingEl = document.getElementById('request-agency-loading');
+    var tableEl = document.getElementById('request-agency-table');
+    var tbodyEl = document.getElementById('request-agency-tbody');
+    var emptyEl = document.getElementById('request-agency-empty');
+    var loadMoreWrap = document.getElementById('loadMoreRequestAgency');
+
+    if (loadingEl) loadingEl.style.display = '';
+    if (tableEl) tableEl.style.display = 'none';
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+
+    var params = new URLSearchParams();
+    params.append('page', page);
+    fetch('/api/agency/list?' + params.toString())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (data.success) {
+                var agencies = data.agencies || [];
+                if (page === 0 && agencies.length === 0) {
+                    if (emptyEl) emptyEl.style.display = '';
+                    return;
+                }
+                if (tableEl) tableEl.style.display = '';
+                if (page === 0) {
+                    tbodyEl.innerHTML = '';
+                }
+                agencies.forEach(function(a) {
+                    var tr = document.createElement('tr');
+                    var name = escapeHtml(a.name || 'Pa emër');
+                    var aid = a.id || '';
+                    tr.innerHTML = '<td>' + escapeHtml('' + aid) + '</td><td>' + name + '</td><td style="text-align:center;"><button class="btn btn-sm" data-request-agency-id="' + escapeHtml('' + aid) + '" style="background:var(--brand);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;">Kërko</button></td>';
+                    tbodyEl.appendChild(tr);
+                });
+                bindRequestAgencyButtons();
+                if (data.has_more && loadMoreWrap) {
+                    loadMoreWrap.style.display = '';
+                    loadMoreWrap.setAttribute('data-page', page + 1);
+                }
+            } else {
+                if (emptyEl) { emptyEl.textContent = data.error || 'Gabim gjatë ngarkimit.'; emptyEl.style.display = ''; }
+            }
+        })
+        .catch(function() {
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (emptyEl) { emptyEl.textContent = 'Gabim rrjeti.'; emptyEl.style.display = ''; }
+        });
+}
+
+function bindRequestAgencyButtons() {
+    document.querySelectorAll('[data-request-agency-id]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var aid = this.getAttribute('data-request-agency-id');
+            if (!aid) return;
+            var originalText = this.textContent;
+            this.disabled = true;
+            this.textContent = 'Duke dërguar...';
+            var fd = new URLSearchParams();
+            fd.append('agency_id', aid);
+            fetch('/api/agency/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
+                body: fd.toString()
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                this.disabled = false;
+                this.textContent = originalText;
+                if (data.success) {
+                    var msgEl = document.getElementById('request-agency-message');
+                    if (msgEl) {
+                        msgEl.textContent = 'Kërkesa u dërgua me sukses!';
+                        msgEl.style.display = '';
+                        msgEl.style.background = 'rgba(16,185,129,0.1)';
+                        msgEl.style.color = 'var(--success)';
+                        msgEl.style.border = '1px solid rgba(16,185,129,0.2)';
+                        setTimeout(function() { msgEl.style.display = 'none'; }, 5000);
+                    }
+                    loadRequestAgencyList(0);
+                } else {
+                    alert(data.error || 'Gabim.');
+                }
+            }.bind(this))
+            .catch(function() {
+                this.disabled = false;
+                this.textContent = originalText;
+                alert('Gabim rrjeti.');
+            }.bind(this));
+        });
+    });
+}
+
+(function() {
+    loadRequestAgencyList(0);
+
+    var loadMoreBtn = document.querySelector('[data-load-more="request-agency"]');
+    if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', function() {
+            var wrap = document.getElementById('loadMoreRequestAgency');
+            var page = parseInt(wrap ? wrap.getAttribute('data-page') || '0' : '0');
+            loadRequestAgencyList(page);
+        });
+    }
+})();
+</script>
+{{end}}
