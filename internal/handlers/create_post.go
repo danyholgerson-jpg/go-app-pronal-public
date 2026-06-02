@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"io"
 	"log"
 	"mime/multipart"
@@ -798,7 +799,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"AgencyName":          flags["AgencyName"],
 		"AgencyID":            flags["AgencyID"],
 		"OwnerName":           ownerName,
-		"AgencyMembersJSON":   func() string { b, _ := json.Marshal(agencyMembers); return string(b) }(),
+		"AgencyMembersJSON":   template.JS(func() string { b, _ := json.Marshal(agencyMembers); return string(b) }()),
 		"CanChangeOwner":      isManager,
 	})
 }
