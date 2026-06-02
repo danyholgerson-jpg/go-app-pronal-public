@@ -1262,19 +1262,21 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 
 	uid := middleware.GetUserID(r)
 
-	// Verify user is agency manager for the listing's agency
+	// Verify user is agency manager OR the current owner of the listing
 	var agencyID int
 	err := h.UserModel.DB.QueryRow(
 		`SELECT a.id FROM agencies a
 		 JOIN "groups" g ON g.agency_id = a.id
 		 JOIN group_members gm ON gm.group_id = g.id
 		 JOIN listings l ON l.responsable_id = gm.user_id
-		 WHERE a.agency_manager_id = $1 AND l.id = $2
+		 WHERE (a.agency_manager_id = $1 OR l.responsable_id = $1) AND l.id = $2
 		 AND g.is_agency = true
 		 LIMIT 1`, uid, input.ListingID,
 	).Scan(&agencyID)
 	if err != nil {
-		http.Error(w, "Only the agency manager can change the responsible agent", http.StatusForbidden)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Nuk keni leje për të ndryshuar pronarin e këtij postimi."})
 		return
 	}
 
