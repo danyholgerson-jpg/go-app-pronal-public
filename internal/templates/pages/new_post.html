@@ -329,10 +329,9 @@ select.cp-fi{cursor:pointer}
       </div>
       <div class="cp-bd" style="padding:14px 16px">
         <div class="status-opts" style="display:flex;flex-direction:column;gap:7px;">
-          <div class="status-opt{{if .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if .Listing.Active}}background:var(--s-active-bg);border-color:var(--s-active-t);color:var(--s-active-t);{{end}}" onclick="cpSelStatus(this)" data-val="active"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#1E7A3E;"></span>Aktive</div>
-          <div class="status-opt{{if not .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if not .Listing.Active}}background:var(--s-pending-bg);border-color:var(--s-pending-t);color:var(--s-pending-t);{{end}}" onclick="cpSelStatus(this)" data-val="inactive"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#9A6F00;"></span>Çaktivizo</div>
+          <div class="status-opt{{if .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if .Listing.Active}}background:var(--s-active-bg);border-color:var(--s-active-t);color:var(--s-active-t);{{end}}" onclick="cpToggleActive()" data-val="active"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#1E7A3E;"></span>Aktive</div>
+          <div class="status-opt{{if not .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if not .Listing.Active}}background:var(--s-pending-bg);border-color:var(--s-pending-t);color:var(--s-pending-t);{{end}}" onclick="cpToggleActive()" data-val="inactive"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#9A6F00;"></span>Çaktivizo</div>
         </div>
-        <input type="hidden" name="status" id="cp-status" value="{{if .Listing.Active}}active{{else}}inactive{{end}}" />
       </div>
     </div>
     {{end}}
@@ -391,11 +390,28 @@ function cpPickTag(el, name) {
   document.getElementById('cp-' + name).value = el.getAttribute('data-val');
 }
 
-function cpSelStatus(el) {
-  document.querySelectorAll('.status-opt').forEach(function(s) { s.classList.remove('on'); s.style.background = ''; s.style.borderColor = ''; s.style.color = ''; });
-  el.classList.add('on');
-  el.style.background = 'var(--s-active-bg)'; el.style.borderColor = 'var(--s-active-t)'; el.style.color = 'var(--s-active-t)';
-  document.getElementById('cp-status').value = el.getAttribute('data-val');
+function cpToggleActive() {
+  var newActive = !{{.Listing.Active}};
+  var label = newActive ? 'aktivizua' : 'çaktivizua';
+  var fd = new URLSearchParams();
+  fd.append('id', {{.Listing.ID}});
+  fd.append('active', newActive ? '1' : '0');
+  fd.append('_csrf', getCSRF());
+  fetch('/api/posts/toggle-active', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+    body: fd.toString()
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success || data.message) {
+      cpShowToast('Postimi u ' + label + ' me sukses.');
+      setTimeout(function() { location.reload(); }, 1200);
+    } else {
+      alert(data.error || 'Gabim.');
+    }
+  })
+  .catch(function() { alert('Gabim rrjeti.'); });
 }
 
 function cpSwitchLang(el, lang) {
