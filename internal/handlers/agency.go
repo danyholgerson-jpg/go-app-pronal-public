@@ -1154,7 +1154,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		`SELECT l.id, l.title, COALESCE(l.title_english, ''), COALESCE(l.title_italian, ''),
 		        COALESCE(l.description, ''), l.offer_type, l.type, l.status, l.created_at, l.active,
 		        COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.username, ''),
-		        l.image
+		        COALESCE(l.price, 0), l.image
 		 FROM listings l
 		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
 		 LEFT JOIN users u ON u.id = l.responsable_id
@@ -1175,6 +1175,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		TitleEnglish    string  `json:"title_english"`
 		TitleItalian    string  `json:"title_italian"`
 		Description     string  `json:"description"`
+		Price           float64 `json:"price"`
 		OfferType       string  `json:"offer_type"`
 		Type            string  `json:"type"`
 		Status          string  `json:"status"`
@@ -1191,7 +1192,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		var createdAt sql.NullString
 		if err := rows.Scan(&p.ID, &p.Title, &p.TitleEnglish, &p.TitleItalian,
 			&p.Description, &p.OfferType, &p.Type, &p.Status, &createdAt, &p.Active,
-			&p.RespFirstName, &p.RespLastName, &p.RespUsername, &p.Image); err != nil {
+			&p.RespFirstName, &p.RespLastName, &p.RespUsername, &p.Price, &p.Image); err != nil {
 			log.Printf("scan agency post error: %v", err)
 			continue
 		}

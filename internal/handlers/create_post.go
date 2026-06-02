@@ -29,7 +29,9 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	flags, _ := h.getDashboardFlags(user)
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
 		return
 	}
 
@@ -288,32 +290,42 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
 		return
 	}
 
 	idStr := r.FormValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Invalid ID"})
 		return
 	}
 
 	// Verify ownership
 	listing, err := h.ListingModel.GetByID(id)
 	if err != nil {
-		http.Error(w, "Listing not found", http.StatusNotFound)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
 		return
 	}
 	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Forbidden"})
 		return
 	}
 
 	title := strings.TrimSpace(r.FormValue("title"))
 	content := strings.TrimSpace(r.FormValue("description"))
 	if title == "" || content == "" {
-		http.Error(w, "Title and description are required", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Title and description are required"})
 		return
 	}
 
@@ -531,16 +543,22 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	uid := user.ID
 	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
 		log.Printf("dashboard: update listing credit error: %v", err)
-		http.Error(w, "Insufficient credits or database error.", http.StatusPaymentRequired)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
 		return
 	} else if !ok {
-		http.Error(w, "Insufficient credits.", http.StatusPaymentRequired)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits."})
 		return
 	}
 
 	if err := h.ListingModel.Update(listing); err != nil {
 		log.Printf("dashboard: update listing error: %v", err)
-		http.Error(w, "Failed to update listing", http.StatusInternalServerError)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
 		return
 	}
 

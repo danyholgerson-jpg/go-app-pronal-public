@@ -126,7 +126,7 @@ function apRenderGridCards(posts) {
     html += '<span class="ap-gbadge" style="background:' + statusBg + '">' + statusLabel + '</span>';
     html += '<span style="font-size:11px;color:var(--text-muted);text-transform:capitalize">' + escapeHtml(propLabel) + '</span>';
     html += '</div>';
-    html += '<div class="ap-gprice">' + (p.price || '') + ' €</div>';
+    html += '<div class="ap-gprice">' + (p.price != null ? p.price : '') + ' €</div>';
     html += '<div class="ap-gsub">' + escapeHtml(ownerName) + ' &bull; ' + escapeHtml(created) + '</div>';
     html += '</div></div>';
   });
