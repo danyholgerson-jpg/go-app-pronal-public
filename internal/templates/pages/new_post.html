@@ -1,19 +1,5 @@
 {{define "content"}}
 <style>
-
-.cp-co-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:9999;align-items:center;justify-content:center}
-.cp-co-overlay.cp-co-open{display:flex}
-.cp-co-box{background:var(--surface);border-radius:14px;width:400px;max-width:92vw;box-shadow:0 8px 40px rgba(0,0,0,0.2);overflow:hidden}
-.cp-co-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
-.cp-co-title{font-size:15px;font-weight:700;color:var(--text-primary)}
-.cp-co-close{background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0;line-height:1}
-.cp-co-close:hover{color:var(--text-primary)}
-.cp-co-body{padding:18px}
-.cp-co-label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:6px}
-.cp-co-select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-primary);font-size:13px;font-family:inherit;outline:none}
-.cp-co-select:focus{border-color:var(--brand)}
-.cp-co-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
-
 /* ── Create Post ── */
 .cp-steps{display:flex;align-items:center;gap:0;padding:0 0 20px}
 .cp-step{display:flex;align-items:center;gap:8px;flex:1}
@@ -104,34 +90,23 @@ select.cp-fi{cursor:pointer}
   .cp-right{position:static}
   .cp-char-grid{grid-template-columns:repeat(2,1fr)}
 }
+/* ─── Change Owner Modal ─── */
+.cp-co-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:9999;align-items:center;justify-content:center}
+.cp-co-overlay.cp-co-open{display:flex}
+.cp-co-box{background:var(--surface);border-radius:14px;width:400px;max-width:92vw;box-shadow:0 8px 40px rgba(0,0,0,0.2);overflow:hidden}
+.cp-co-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.cp-co-title{font-size:15px;font-weight:700;color:var(--text-primary)}
+.cp-co-close{background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0;line-height:1}
+.cp-co-close:hover{color:var(--text-primary)}
+.cp-co-body{padding:18px}
+.cp-co-label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:6px}
+.cp-co-select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-primary);font-size:13px;font-family:inherit;outline:none}
+.cp-co-select:focus{border-color:var(--brand)}
+.cp-co-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
 </style>
 
-<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
-{{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
+{{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
 
 {{if .IsEdit}}
 <!-- Post identity banner -->
@@ -142,91 +117,19 @@ select.cp-fi{cursor:pointer}
     </div>
     <div class="post-meta" style="flex:1;min-width:0;">
       <div class="post-meta-title" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{.Listing.Title}}</div>
-      <div class="post-meta-sub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">ID #{{.Listing.ID}} &bull; {{if .Listing.City}}{{.Listing.City}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{if .Listing.County}}, {{.Listing.County}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</div>
+      <div class="post-meta-sub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">ID #{{.Listing.ID}} &bull; {{if .Listing.City}}{{.Listing.City}}{{end}}{{if .Listing.County}}, {{.Listing.County}}{{end}}</div>
       {{if and $.IsEdit (or (ne $.UserType "simple_user") $.IsManager)}}
       <div class="post-owner-row" style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--text-secondary);">
         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span>Pronari: <strong id="cp-owner-name">{{$.OwnerName}}</strong></span>
         {{if $.CanChangeOwner}}
         <button type="button" class="btn-outline btn-sm" style="margin-left:6px;padding:2px 8px;font-size:10.5px" onclick="cpShowChangeOwner()">Ndrysho pronarin</button>
-        
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+        {{end}}
       </div>
-      
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+      {{end}}
       <div class="post-badges" style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
-        <span class="pbadge pb-active" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--s-active-bg);color:var(--s-active-t);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block"></span>{{if .Listing.Active}}Aktive{{else}}Jo aktive
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span>
-        <span class="pbadge pb-orange" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--brand-10);color:var(--brand);">{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span>
+        <span class="pbadge pb-active" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--s-active-bg);color:var(--s-active-t);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block"></span>{{if .Listing.Active}}Aktive{{else}}Jo aktive{{end}}</span>
+        <span class="pbadge pb-orange" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--brand-10);color:var(--brand);">{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}{{end}}</span>
         <span class="pbadge pb-gray" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--bg);color:var(--text-muted);border:1px solid var(--border);">{{.Listing.Type}} &bull; {{.Listing.Price}} {{.Listing.Currency}}</span>
       </div>
     </div>
@@ -237,18 +140,6 @@ select.cp-fi{cursor:pointer}
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
   <span>Ndryshimet e ruajtura mund të kërkojnë miratim. Statusi mund të ndryshojë në <strong>Pending</strong> pas ruajtjes.</span>
 </div>
-
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
 {{end}}
 
 <div class="cp-layout">
@@ -262,82 +153,10 @@ select.cp-fi{cursor:pointer}
       </div>
       <div class="cp-bd">
         <div class="cp-tags">
-          <div class="cp-tag{{if not .IsEdit}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" data-val="sale" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
-          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" data-val="rent" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
+          <div class="cp-tag{{if not .IsEdit}} on{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on{{end}}{{end}}" data-val="sale" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
+          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on{{end}}{{end}}" data-val="rent" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
         </div>
-        <input type="hidden" name="offer_type" id="cp-offer-type" value="{{if .IsEdit}}{{.Listing.OfferType}}{{else}}sale
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" />
+        <input type="hidden" name="offer_type" id="cp-offer-type" value="{{if .IsEdit}}{{.Listing.OfferType}}{{else}}sale{{end}}" />
       </div>
     </div>
 
@@ -356,34 +175,10 @@ select.cp-fi{cursor:pointer}
 
         <div class="cp-lpanel on" id="cp-lp-sq">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label><input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label><input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" /></div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label><textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label><textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea></div>
           </div>
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button type="button" class="btn-outline btn-sm" id="cpSuggestBtn" onclick="cpSuggest()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Sugjero me AI</button>
@@ -397,58 +192,10 @@ select.cp-fi{cursor:pointer}
 
         <div class="cp-lpanel" id="cp-lp-en">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Title</label><input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Title</label><input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" /></div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Description</label><textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Description</label><textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea></div>
           </div>
           <div id="cpTransEnBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransEnErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
@@ -456,58 +203,10 @@ select.cp-fi{cursor:pointer}
 
         <div class="cp-lpanel" id="cp-lp-it">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Titolo</label><input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Titolo</label><input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" /></div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Descrizione</label><textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Descrizione</label><textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea></div>
           </div>
           <div id="cpTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransItErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
@@ -523,123 +222,70 @@ select.cp-fi{cursor:pointer}
       </div>
       <div class="cp-bd">
         <div class="cp-frow">
-          <div class="cp-fg"><label class="cp-fl">Çmimi <span class="req">*</span></label><div class="cp-price-row"><input type="number" name="price" id="cp-price" class="cp-fi" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" oninput="cpUpdateSummary()" /><input type="hidden" name="currency" value="€" /><span class="cp-fi" style="width:50px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 6px;font-size:13px;color:var(--text-muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;">€</span></div></div>
-          <div class="cp-fg"><label class="cp-fl">Sipërfaqja (m²) <span class="req">*</span></label><input type="number" name="area" id="cp-area" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Çmimi <span class="req">*</span></label><div class="cp-price-row"><input type="number" name="price" id="cp-price" class="cp-fi" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}{{end}}" oninput="cpUpdateSummary()" /><input type="hidden" name="currency" value="€" /><span class="cp-fi" style="width:50px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 6px;font-size:13px;color:var(--text-muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;">€</span></div></div>
+          <div class="cp-fg"><label class="cp-fl">Sipërfaqja (m²) <span class="req">*</span></label><input type="number" name="area" id="cp-area" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}{{end}}" /></div>
         </div>
         <div class="cp-frow three">
-          <div class="cp-fg"><label class="cp-fl">Dhoma gjumi <span class="req">*</span></label><input type="number" name="bedrooms" id="cp-bedrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
-          <div class="cp-fg"><label class="cp-fl">Banjo <span class="req">*</span></label><input type="number" name="bathrooms" id="cp-bathrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /></div>
-          <div class="cp-fg"><label class="cp-fl">Kati</label><input type="number" name="kati" id="cp-kati" class="cp-fi" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" /><span class="cp-fhint">Vetëm për apartamente</span></div>
+          <div class="cp-fg"><label class="cp-fl">Dhoma gjumi <span class="req">*</span></label><input type="number" name="bedrooms" id="cp-bedrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Banjo <span class="req">*</span></label><input type="number" name="bathrooms" id="cp-bathrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Kati</label><input type="number" name="kati" id="cp-kati" class="cp-fi" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" /><span class="cp-fhint">Vetëm për apartamente</span></div>
         </div>
         <div class="cp-frow">
-          <div class="cp-fg"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" valu
+          <div class="cp-fg"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Lloji i pronës <span class="req">*</span></label><select name="type" id="cp-type" class="cp-fi" required onchange="cpUpdateSummary()">
+            <option value="" selected disabled>Zgjidhni</option>
+            <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartament</option>
+            <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Shtëpi</option>
+            <option value="villa" {{if $.IsEdit}}{{if eq ($.Listing.Type) "villa"}}selected{{end}}{{end}}>Vilë</option>
+            <option value="office" {{if $.IsEdit}}{{if eq ($.Listing.Type) "office"}}selected{{end}}{{end}}>Zyrë</option>
+            <option value="warehouse" {{if $.IsEdit}}{{if eq ($.Listing.Type) "warehouse"}}selected{{end}}{{end}}>Magazinë</option>
+            <option value="land_plot" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_plot"}}selected{{end}}{{end}}>Truall</option>
+            <option value="land_agricultural" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_agricultural"}}selected{{end}}{{end}}>Tokë Bujqësore</option>
+          </select></div>
+        </div>
+      </div>
+    </div>
 
-... [OUTPUT TRUNCATED - 4053 chars omitted out of 54053 total] ...
+    <!-- Location -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="cp-ch-title">Vendndodhja</div>
+      </div>
+      <div class="cp-bd" style="overflow:visible;">
+        <div class="cp-frow three" style="margin-bottom:18px">
+          <div class="cp-fg" style="position:relative;"><label class="cp-fl">Qyteti <span class="req">*</span></label><input type="text" name="city" id="cp-city" class="cp-fi" required placeholder="p.sh. Tiranë" autocomplete="off" value="{{if $.IsEdit}}{{$.Listing.City}}{{end}}" />
+            <div id="cp-city-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:999;max-height:200px;overflow-y:auto;"></div>
+          </div>
+          <div class="cp-fg"><label class="cp-fl">Qarku <span class="req">*</span></label><input type="text" name="county" id="cp-county" class="cp-fi" required placeholder="p.sh. Tiranë" value="{{if $.IsEdit}}{{$.Listing.County}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Adresa <span class="req">*</span></label><input type="text" name="address" id="cp-address" class="cp-fi" required placeholder="Rruga dhe numri" value="{{if $.IsEdit}}{{$.Listing.Address}}{{end}}" /></div>
+        </div>
+        <div id="cp-map" class="cp-map"></div>
+        <span class="cp-fhint">Klikoni në hartë për të vendosur pikën.</span>
+        <input type="hidden" name="lat" id="cp-lat" value="{{if $.IsEdit}}{{$.EditLat}}{{end}}" />
+        <input type="hidden" name="lng" id="cp-lng" value="{{if $.IsEdit}}{{$.EditLng}}{{end}}" />
+      </div>
+    </div>
 
-         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    <!-- Characteristics -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+        <div class="cp-ch-title">Karakteristikat</div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-char-grid">
+          {{if .Features}}
+          {{range .Features}}
+          <div class="cp-char" data-fid="{{.ID}}" onclick="cpToggleChar(this)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
             {{.Name}}
             <span class="cp-char-check"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
           </div>
-          
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+          {{end}}
           {{else}}
           <div style="font-size:12px;color:var(--text-muted);padding:8px;grid-column:1/-1;">Nuk ka karakteristika të përcaktuara.</div>
-          
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+          {{end}}
         </div>
         <input type="hidden" name="feature_ids" id="cp-features" value="" />
       </div>
@@ -659,31 +305,7 @@ select.cp-fi{cursor:pointer}
         </div>
         <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
         <div class="cp-img-preview" id="cp-img-preview">
-          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /></div>
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /></div>{{end}}{{end}}
         </div>
         <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
       </div>
@@ -702,85 +324,13 @@ select.cp-fi{cursor:pointer}
       </div>
       <div class="cp-bd" style="padding:14px 16px">
         <div class="status-opts" style="display:flex;flex-direction:column;gap:7px;">
-          <div class="status-opt{{if .Listing.Active}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if .Listing.Active}}background:var(--s-active-bg);border-color:var(--s-active-t);color:var(--s-active-t);
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" onclick="cpSelStatus(this)" data-val="active"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#1E7A3E;"></span>Aktive</div>
-          <div class="status-opt{{if not .Listing.Active}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if not .Listing.Active}}background:var(--s-pending-bg);border-color:var(--s-pending-t);color:var(--s-pending-t);
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" onclick="cpSelStatus(this)" data-val="inactive"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#9A6F00;"></span>Çaktivizo</div>
+          <div class="status-opt{{if .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if .Listing.Active}}background:var(--s-active-bg);border-color:var(--s-active-t);color:var(--s-active-t);{{end}}" onclick="cpSelStatus(this)" data-val="active"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#1E7A3E;"></span>Aktive</div>
+          <div class="status-opt{{if not .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if not .Listing.Active}}background:var(--s-pending-bg);border-color:var(--s-pending-t);color:var(--s-pending-t);{{end}}" onclick="cpSelStatus(this)" data-val="inactive"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#9A6F00;"></span>Çaktivizo</div>
         </div>
-        <input type="hidden" name="status" id="cp-status" value="{{if .Listing.Active}}active{{else}}inactive
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" />
+        <input type="hidden" name="status" id="cp-status" value="{{if .Listing.Active}}active{{else}}inactive{{end}}" />
       </div>
     </div>
-    
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+    {{end}}
 
     <div class="cp-card">
       <div class="cp-ch">
@@ -790,229 +340,37 @@ select.cp-fi{cursor:pointer}
       <div class="cp-bd" style="padding:14px 16px">
         <div class="cp-sw-row">
           <div><div class="cp-sw-lbl">Shfaq numrin e telefonit</div><div class="cp-sw-sub">Dukshëm në postim</div></div>
-          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.ShowMobile}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.ShowMobile}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
         </div>
         <div class="cp-sw-row" style="border-bottom:none">
           <div><div class="cp-sw-lbl">Postim i spikatur</div><div class="cp-sw-sub">6 kredite</div></div>
-          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.IsFeatured}} on
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.IsFeatured}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
         </div>
-        <input type="hidden" name="show_mobile" id="cp-show-mobile" value="{{if $.IsEdit}}{{if $.Listing.ShowMobile}}1{{else}}0
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{else}}0
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" />
-        <input type="hidden" name="is_featured" id="cp-is-featured" value="{{if $.IsEdit}}{{if $.Listing.IsFeatured}}1{{else}}0
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{else}}0
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}" />
+        <input type="hidden" name="show_mobile" id="cp-show-mobile" value="{{if $.IsEdit}}{{if $.Listing.ShowMobile}}1{{else}}0{{end}}{{else}}0{{end}}" />
+        <input type="hidden" name="is_featured" id="cp-is-featured" value="{{if $.IsEdit}}{{if $.Listing.IsFeatured}}1{{else}}0{{end}}{{else}}0{{end}}" />
       </div>
     </div>
 
     <div class="cp-card">
       <div class="cp-ch">
         <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-        <div class="cp-ch-title">{{if .IsEdit}}Përmbledhja{{else}}Përmbledhja
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</div>
+        <div class="cp-ch-title">{{if .IsEdit}}Përmbledhja{{else}}Përmbledhja{{end}}</div>
       </div>
       <div class="cp-bd" style="padding:14px 16px">
-        <div class="cp-summary-item"><span class="cp-sum-lbl">Lloji</span><span class="cp-sum-val" id="cp-sum-type">{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{else}}Shitje
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span></div>
-        <div class="cp-summary-item"><span class="cp-sum-lbl">Prona</span><span class="cp-sum-val" id="cp-sum-prop">{{if .IsEdit}}{{.Listing.Type}}{{else}}—
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span></div>
-        <div class="cp-summary-item"><span class="cp-sum-lbl">Çmimi</span><span class="cp-sum-val" id="cp-sum-price">{{if .IsEdit}}{{.Listing.Price}} {{.Listing.Currency}}{{else}}—
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span></div>
-        <div class="cp-summary-item"><span class="cp-sum-lbl">Qyteti</span><span class="cp-sum-val" id="cp-sum-city">{{if .IsEdit}}{{.Listing.City}}{{else}}—
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Lloji</span><span class="cp-sum-val" id="cp-sum-type">{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}{{end}}{{else}}Shitje{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Prona</span><span class="cp-sum-val" id="cp-sum-prop">{{if .IsEdit}}{{.Listing.Type}}{{else}}—{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Çmimi</span><span class="cp-sum-val" id="cp-sum-price">{{if .IsEdit}}{{.Listing.Price}} {{.Listing.Currency}}{{else}}—{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Qyteti</span><span class="cp-sum-val" id="cp-sum-city">{{if .IsEdit}}{{.Listing.City}}{{else}}—{{end}}</span></div>
         <div class="cp-summary-item"><span class="cp-sum-lbl">Karakteristika</span><span class="cp-sum-val" id="cp-sum-chars">0</span></div>
       </div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px">
-      <button type="submit" class="btn-primary" style="width:100%;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>{{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo Postimin
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}</button>
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>{{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo Postimin{{end}}</button>
       <a href="/posts" class="btn-outline btn-sm" style="width:100%;justify-content:center">Anulo</a>
       {{if .IsEdit}}
       <button type="button" class="btn-outline btn-sm" style="width:100%;justify-content:center;background:var(--s-rejected-bg);color:var(--s-rejected-t);border-color:var(--s-rejected-bg);" onclick="if(confirm('Jeni i sigurt që doni ta fshini këtë postim?')){ var fd=new URLSearchParams();fd.append('id',{{.Listing.ID}});fd.append('_csrf',getCSRF());fetch('/api/posts/delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':getCSRF()},body:fd.toString()}).then(function(r){return r.json()}).then(function(d){if(d.success||d.message){window.location.href='/posts'}else{alert(d.error||'Gabim.')}}).catch(function(){alert('Gabim rrjeti.')}); }"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshi postimin</button>
-      
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
+      {{end}}
     </div>
   </div>
 </div>
@@ -1096,69 +454,9 @@ document.querySelectorAll('.cp-sw-track').forEach(function(sw) {
 
 // Language descriptions for suggest/translate
 var cpDescs = {
-  sq: '{{if $.IsEdit}}{{$.Listing.Description}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}',
-  en: '{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}',
-  it: '{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}'
+  sq: '{{if $.IsEdit}}{{$.Listing.Description}}{{end}}',
+  en: '{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}',
+  it: '{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}'
 };
 
 function cpSuggest() {
@@ -1289,7 +587,7 @@ var cpAgencyMembers = {{.AgencyMembersJSON}};
 function cpShowChangeOwner() {
   document.getElementById('cp-co-modal').classList.add('cp-co-open');
   var sel = document.getElementById('cp-co-select');
-  sel.innerHTML = '<option value="">Zgjedhni përdoruesin...</option>';
+  sel.innerHTML = '<option value="">Zgjidhni p\u00ebrdoruesin...</option>';
   var current = (document.getElementById('cp-owner-name') || {}).textContent || '';
   cpAgencyMembers.forEach(function(m) {
     var name = ((m.first_name || '') + ' ' + (m.last_name || '')).trim();
@@ -1306,7 +604,7 @@ function cpCloseChangeOwner() {
 function cpConfirmChangeOwner() {
   var sel = document.getElementById('cp-co-select');
   var newId = parseInt(sel.value);
-  if (!newId) { alert('Zgjedhni një përdorues.'); return; }
+  if (!newId) { alert('Zgjidhni nj\u00eb p\u00ebrdorues.'); return; }
   var btn = document.getElementById('cp-co-confirm');
   btn.disabled = true; btn.textContent = 'Duke ndryshuar...';
   fetch('/api/posts/change-responsable', {
@@ -1326,13 +624,13 @@ function cpConfirmChangeOwner() {
       }
       cpCloseChangeOwner();
     } else {
-      alert(data.error || 'Gabim gjatë ndryshimit të pronarit.');
+      alert(data.error || 'Gabim gjat\u00eb ndryshimit t\u00eb pronarit.');
     }
   })
   .catch(function() { btn.disabled = false; btn.textContent = 'Ruaj'; alert('Gabim rrjeti.'); });
 }
 
-function cpSubmitForm(form) {function cpSubmitForm(form) {
+function cpSubmitForm(form) {
   var fd = new FormData(form);
   // Append all accumulated files
   window.cpFiles.forEach(function(f) { fd.append('media[]', f); });
@@ -1433,56 +731,8 @@ function cpThumbRefreshBadges(preview) {
 (function() {
   var mapEl = document.getElementById('cp-map');
   if (!mapEl || typeof L === 'undefined') return;
-  var lat = {{if $.IsEdit}}{{if $.EditLat}}{{$.EditLat}}{{else}}41.3275
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{else}}41.3275
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}};
-  var lng = {{if $.IsEdit}}{{if $.EditLng}}{{$.EditLng}}{{else}}19.8187
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}{{else}}19.8187
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}};
+  var lat = {{if $.IsEdit}}{{if $.EditLat}}{{$.EditLat}}{{else}}41.3275{{end}}{{else}}41.3275{{end}};
+  var lng = {{if $.IsEdit}}{{if $.EditLng}}{{$.EditLng}}{{else}}19.8187{{end}}{{else}}19.8187{{end}};
   var map = L.map(mapEl).setView([lat, lng], 13);
   window.cpMap = map;
   window.cpMapMarker = null;
@@ -1607,31 +857,7 @@ cpUpdateSummary();
 
 // ─── Restore selected features on edit ───
 (function() {
-  var ids = '{{if $.IsEdit}}{{range $k, $v := $.SelectedFeatures}}{{$k}},
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-{{end}}'.split(',').filter(function(x) { return x; });
+  var ids = '{{if $.IsEdit}}{{range $k, $v := $.SelectedFeatures}}{{$k}},{{end}}{{end}}'.split(',').filter(function(x) { return x; });
   if (ids.length > 0) {
     document.querySelectorAll('.cp-char').forEach(function(el) {
       if (ids.indexOf(el.getAttribute('data-fid')) !== -1) {
@@ -1644,45 +870,6 @@ cpUpdateSummary();
 })();
 </script>
 
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-<div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-
-
-</div>
-
-
-    <div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
-      <select id="cp-co-select" class="cp-co-select"></select>
-    </div>
-    <div class="cp-co-footer">
-      <button type="button" class="btn-outline btn-sm" onclick="cpCloseChangeOwner()">Anulo</button>
-      <button type="button" id="cp-co-confirm" class="btn-primary btn-sm" onclick="cpConfirmChangeOwner()">Ruaj</button>
-    </div>
-  </div>
-</div>
-
-
 <!-- ─── Change Owner Modal ─── -->
 <div id="cp-co-modal" class="cp-co-overlay" onclick="if(event.target===this)cpCloseChangeOwner()">
   <div class="cp-co-box">
@@ -1691,7 +878,7 @@ cpUpdateSummary();
       <button type="button" class="cp-co-close" onclick="cpCloseChangeOwner()">&times;</button>
     </div>
     <div class="cp-co-body">
-      <label class="cp-co-label" for="cp-co-select">Zgjedhni përdoruesin e ri:</label>
+      <label class="cp-co-label" for="cp-co-select">Zgjidhni p\u00ebrdoruesin e ri:</label>
       <select id="cp-co-select" class="cp-co-select"></select>
     </div>
     <div class="cp-co-footer">
@@ -1700,5 +887,4 @@ cpUpdateSummary();
     </div>
   </div>
 </div>
-
 {{end}}
