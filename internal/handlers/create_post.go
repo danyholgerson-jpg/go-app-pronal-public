@@ -313,7 +313,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Forbidden"})
@@ -705,9 +705,56 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Listing not found", http.StatusNotFound)
 		return
 	}
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+
+	isManager := h.isUserAgencyManagerForListing(user.ID, id)
+	isOwner := listing.ResponsableID != nil && *listing.ResponsableID == user.ID
+
+	if !isOwner && !isManager {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
+	}
+
+	// Fetch owner name
+	var ownerName string
+	if listing.ResponsableID != nil {
+		h.UserModel.DB.QueryRow(
+			`SELECT COALESCE(first_name, '') || ' ' || COALESCE(last_name, '') FROM users WHERE id = $1`,
+			*listing.ResponsableID,
+		).Scan(&ownerName)
+	}
+	if ownerName == "" {
+		ownerName = "I panjohur"
+	}
+
+	// Fetch agency members for manager change-owner dropdown
+	type memberItem struct {
+		ID        int    `json:"id"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+	}
+	var agencyMembers []memberItem
+	if isManager {
+		rows, err := h.UserModel.DB.Query(
+			`SELECT u.id, COALESCE(u.first_name, ''), COALESCE(u.last_name, '')
+			 FROM group_members gm
+			 JOIN "groups" g ON g.id = gm.group_id AND g.is_agency = true
+			 JOIN users u ON u.id = gm.user_id
+			 JOIN agencies a ON a.id = g.agency_id AND a.agency_manager_id = $1
+			 WHERE gm.status = 'active'
+			 ORDER BY u.first_name, u.last_name`, user.ID,
+		)
+		if err == nil {
+			defer rows.Close()
+			for rows.Next() {
+				var m memberItem
+				if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName); err == nil {
+					agencyMembers = append(agencyMembers, m)
+				}
+			}
+		}
+	}
+	if agencyMembers == nil {
+		agencyMembers = []memberItem{}
 	}
 
 	features := h.loadFeatures()
@@ -750,5 +797,8 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
 		"AgencyName":          flags["AgencyName"],
 		"AgencyID":            flags["AgencyID"],
+		"OwnerName":           ownerName,
+		"AgencyMembersJSON":   func() string { b, _ := json.Marshal(agencyMembers); return string(b) }(),
+		"CanChangeOwner":      isManager,
 	})
 }

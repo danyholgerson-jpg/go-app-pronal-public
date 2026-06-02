@@ -125,6 +125,7 @@ func templateFuncs() template.FuncMap {
 		"add":        func(a, b int) int { return a + b },
 		"formatDate": func(t time.Time) string { return t.Format("02 Jan 2006") },
 		"toJSON":     func(v interface{}) string { b, _ := json.Marshal(v); return string(b) },
+		"ne":         func(a, b interface{}) bool { return a != b },
 	}
 }
 

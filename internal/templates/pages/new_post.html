@@ -105,6 +105,15 @@ select.cp-fi{cursor:pointer}
     <div class="post-meta" style="flex:1;min-width:0;">
       <div class="post-meta-title" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{.Listing.Title}}</div>
       <div class="post-meta-sub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">ID #{{.Listing.ID}} &bull; {{if .Listing.City}}{{.Listing.City}}{{end}}{{if .Listing.County}}, {{.Listing.County}}{{end}}</div>
+      {{if and $.IsEdit (or (ne $.UserType "simple_user") $.IsManager)}}
+      <div class="post-owner-row" style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--text-secondary);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Pronari: <strong id="cp-owner-name">{{$.OwnerName}}</strong></span>
+        {{if $.CanChangeOwner}}
+        <button type="button" class="btn-outline btn-sm" style="margin-left:6px;padding:2px 8px;font-size:10.5px" onclick="cpShowChangeOwner()">Ndrysho pronarin</button>
+        {{end}}
+      </div>
+      {{end}}
       <div class="post-badges" style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
         <span class="pbadge pb-active" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--s-active-bg);color:var(--s-active-t);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block"></span>{{if .Listing.Active}}Aktive{{else}}Jo aktive{{end}}</span>
         <span class="pbadge pb-orange" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--brand-10);color:var(--brand);">{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}{{end}}</span>
@@ -558,6 +567,44 @@ function cpPreviewImages(input) {
     reader.readAsDataURL(file);
   });
   input.value = '';
+}
+
+// ─── Change Owner (manager only) ───
+var cpAgencyMembers = {{.AgencyMembersJSON}};
+function cpShowChangeOwner() {
+  var current = (document.getElementById('cp-owner-name') || {}).textContent || '';
+  var opts = '<option value="">Zgjidhni përdoruesin...</option>';
+  cpAgencyMembers.forEach(function(m) {
+    var name = (m.first_name || '') + ' ' + (m.last_name || '');
+    var selected = (name.trim() === current.trim()) ? ' selected' : '';
+    opts += '<option value="' + m.id + '"' + selected + '>' + escapeHtml(name.trim() || ('ID ' + m.id)) + '</option>';
+  });
+  var newId = prompt('Ndrysho pronarin e postimit. Zgjidhni ID-në e përdoruesit:\n\nAnëtarët e agjencisë:\n' + cpAgencyMembers.map(function(m) { return '  ID ' + m.id + ' - ' + (m.first_name || '') + ' ' + (m.last_name || ''); }).join('\n'));
+  if (!newId) return;
+  newId = parseInt(newId);
+  if (!newId) { alert('ID jo e vlefshme.'); return; }
+  if (!confirm('A doni ta ndryshoni pronarin e këtij postimi te përdoruesi ID ' + newId + '?')) return;
+  fetch('/api/posts/change-responsable', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+    body: JSON.stringify({listing_id: {{.Listing.ID}}, new_user_id: newId})
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.success || data.message) {
+      // Update the owner name in the UI
+      var found = cpAgencyMembers.filter(function(m) { return m.id === newId; });
+      if (found.length > 0) {
+        document.getElementById('cp-owner-name').textContent = (found[0].first_name || '') + ' ' + (found[0].last_name || '');
+      } else {
+        location.reload();
+      }
+      alert('Pronari u ndryshua me sukses.');
+    } else {
+      alert(data.error || 'Gabim gjatë ndryshimit të pronarit.');
+    }
+  })
+  .catch(function() { alert('Gabim rrjeti.'); });
 }
 
 function cpSubmitForm(form) {
