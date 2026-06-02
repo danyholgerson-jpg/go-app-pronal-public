@@ -91,13 +91,13 @@
       <table class="mp-table">
         <thead>
           <tr>
-            <th style="width:40px">#</th>
-            <th>Titulli</th>
-            <th>Përshkrimi</th>
-            <th>Lloji</th>
-            <th>Prona</th>
-            <th>Statusi</th>
-            <th>Krijuar</th>
+            <th data-col="num" style="width:40px;cursor:pointer" onclick="mpSortTable('num')">#<span class="mp-si" id="msi-num"> ↕</span></th>
+            <th data-col="title" style="cursor:pointer" onclick="mpSortTable('title')">Titulli<span class="mp-si" id="msi-title"> ↕</span></th>
+            <th data-col="desc" style="cursor:pointer" onclick="mpSortTable('desc')">PÃ«rshkrimi<span class="mp-si" id="msi-desc"> ↕</span></th>
+            <th data-col="type" style="cursor:pointer" onclick="mpSortTable('type')">Lloji<span class="mp-si" id="msi-type"> ↕</span></th>
+            <th data-col="prop" style="cursor:pointer" onclick="mpSortTable('prop')">Prona<span class="mp-si" id="msi-prop"> ↕</span></th>
+            <th data-col="status" style="cursor:pointer" onclick="mpSortTable('status')">Statusi<span class="mp-si" id="msi-status"> ↕</span></th>
+            <th data-col="date" style="cursor:pointer" onclick="mpSortTable('date')">Krijuar<span class="mp-si" id="msi-date"> ↕</span></th>
             <th style="width:160px">Veprime</th>
           </tr>
         </thead>
@@ -110,7 +110,7 @@
             <td><span class="mp-card-status" style="background:var(--brand-10);color:var(--brand);padding:2px 8px;border-radius:10px">{{if eq $l.OfferType "sale"}}Shitje{{else if eq $l.OfferType "rent"}}Qira{{else}}{{$l.OfferType}}{{end}}</span></td>
             <td style="text-transform:capitalize;font-size:12.5px">{{$l.Type}}</td>
             <td><span class="mp-card-status" style="background:{{if not $l.Active}}var(--bg);color:var(--text-muted);border:1px solid var(--border){{else if eq $l.Status "active"}}var(--s-active-bg);color:var(--s-active-t){{else if eq $l.Status "pending"}}var(--s-pending-bg);color:var(--s-pending-t){{else}}var(--bg);color:var(--text-muted){{end}};padding:2px 8px;border-radius:10px">{{if not $l.Active}}Çaktivizuar{{else if eq $l.Status "active"}}Aktiv{{else if eq $l.Status "pending"}}Në pritje{{else if eq $l.Status "rejected"}}Refuzuar{{else if eq $l.Status "expired"}}Skaduar{{else}}{{$l.Status}}{{end}}</span></td>
-            <td style="font-size:12px;color:var(--text-muted);white-space:nowrap">{{formatDate $l.CreatedAt}}</td>
+            <td style="font-size:12px;color:var(--text-muted);white-space:nowrap" data-date="{{$l.CreatedAt}}">{{formatDate $l.CreatedAt}}</td>
             <td>
               <div style="display:flex;flex-direction:column;gap:3px">
                 <a href="/edit-post/{{$l.ID}}" class="mp-card-btn" style="justify-content:center;font-size:11px">Ndrysho</a>
@@ -152,6 +152,44 @@ function mpSwitchView(view) {
     if (saved === 'table' || saved === 'grid') mpSwitchView(saved);
   } catch(e) {}
 })();
+
+// ─── Table Sorting ───
+var mpSortCol = '';
+var mpSortDir = 'asc';
+function mpSortTable(col) {
+  if (mpSortCol === col) {
+    mpSortDir = mpSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    mpSortCol = col;
+    mpSortDir = 'asc';
+  }
+  // Update sort icons
+  document.querySelectorAll('.mp-si').forEach(function(el) { el.textContent = ' â†•'; });
+  var si = document.getElementById('msi-' + col);
+  if (si) si.textContent = mpSortDir === 'asc' ? ' â†‘' : ' â†“';
+
+  var tbody = document.querySelector('#mp-table-view tbody');
+  if (!tbody) return;
+  var rows = Array.from(tbody.querySelectorAll('tr'));
+  var sortDir = mpSortDir === 'desc' ? -1 : 1;
+  rows.sort(function(a, b) {
+    var va, vb;
+    var cols = ['num','title','desc','type','prop','status','date'];
+    var idx = cols.indexOf(col);
+    if (idx === -1) idx = 1;
+    // +1 because first td is # (index 0), so col index maps to td index
+    var tda = a.querySelectorAll('td')[idx];
+    var tdb = b.querySelectorAll('td')[idx];
+    va = tda ? (tda.textContent || '').trim().toLowerCase() : '';
+    vb = tdb ? (tdb.textContent || '').trim().toLowerCase() : '';
+    if (col === 'num') { va = parseInt(va) || 0; vb = parseInt(vb) || 0; }
+    if (col === 'date') { va = a.getAttribute('data-date') || va; vb = b.getAttribute('data-date') || vb; }
+    if (va < vb) return -1 * sortDir;
+    if (va > vb) return 1 * sortDir;
+    return 0;
+  });
+  rows.forEach(function(r) { tbody.appendChild(r); });
+}
 </script>
 
 <script>
