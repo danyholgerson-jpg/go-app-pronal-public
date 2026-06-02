@@ -727,20 +727,21 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		ownerName = "I panjohur"
 	}
 
-	// Fetch agency members for manager change-owner dropdown
+	// Fetch agency members for change-owner dropdown (manager or owner in agency)
 	type memberItem struct {
 		ID        int    `json:"id"`
 		FirstName string `json:"first_name"`
 		LastName  string `json:"last_name"`
 	}
 	var agencyMembers []memberItem
-	if isManager {
+	if isManager || isOwner {
+		// Find the agency this user belongs to
 		rows, err := h.UserModel.DB.Query(
 			`SELECT u.id, COALESCE(u.first_name, ''), COALESCE(u.last_name, '')
 			 FROM group_members gm
 			 JOIN "groups" g ON g.id = gm.group_id AND g.is_agency = true
 			 JOIN users u ON u.id = gm.user_id
-			 JOIN agencies a ON a.id = g.agency_id AND a.agency_manager_id = $1
+			 JOIN group_members gm2 ON gm2.group_id = g.id AND gm2.user_id = $1 AND gm2.status = 'active'
 			 WHERE gm.status = 'active'
 			 ORDER BY u.first_name, u.last_name`, user.ID,
 		)
@@ -757,6 +758,8 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 	if agencyMembers == nil {
 		agencyMembers = []memberItem{}
 	}
+
+	canChangeOwner := isManager || isOwner
 
 	features := h.loadFeatures()
 
@@ -800,6 +803,6 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"AgencyID":            flags["AgencyID"],
 		"OwnerName":           ownerName,
 		"AgencyMembersJSON":   template.JS(func() string { b, _ := json.Marshal(agencyMembers); return string(b) }()),
-		"CanChangeOwner":      isManager,
+		"CanChangeOwner":      canChangeOwner,
 	})
 }
