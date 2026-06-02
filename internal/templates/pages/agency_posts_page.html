@@ -223,6 +223,7 @@ function loadAgencyPosts() {
                 html += '</tr>';
             });
             tbody.innerHTML = html;
+            apUpdateSortIcons();
 
             // Update stats
             var all = posts;
