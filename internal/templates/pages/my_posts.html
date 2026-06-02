@@ -93,7 +93,7 @@
           <tr>
             <th data-col="num" style="width:40px;cursor:pointer" onclick="mpSortTable('num')">#<span class="mp-si" id="msi-num"> ↕</span></th>
             <th data-col="title" style="cursor:pointer" onclick="mpSortTable('title')">Titulli<span class="mp-si" id="msi-title"> ↕</span></th>
-            <th data-col="desc" style="cursor:pointer" onclick="mpSortTable('desc')">PÃ«rshkrimi<span class="mp-si" id="msi-desc"> ↕</span></th>
+            <th data-col="desc" style="cursor:pointer" onclick="mpSortTable('desc')">Përshkrimi<span class="mp-si" id="msi-desc"> ↕</span></th>
             <th data-col="type" style="cursor:pointer" onclick="mpSortTable('type')">Lloji<span class="mp-si" id="msi-type"> ↕</span></th>
             <th data-col="prop" style="cursor:pointer" onclick="mpSortTable('prop')">Prona<span class="mp-si" id="msi-prop"> ↕</span></th>
             <th data-col="status" style="cursor:pointer" onclick="mpSortTable('status')">Statusi<span class="mp-si" id="msi-status"> ↕</span></th>
@@ -164,9 +164,9 @@ function mpSortTable(col) {
     mpSortDir = 'asc';
   }
   // Update sort icons
-  document.querySelectorAll('.mp-si').forEach(function(el) { el.textContent = ' â†•'; });
+  document.querySelectorAll('.mp-si').forEach(function(el) { el.textContent = ' ↕'; });
   var si = document.getElementById('msi-' + col);
-  if (si) si.textContent = mpSortDir === 'asc' ? ' â†‘' : ' â†“';
+  if (si) si.textContent = mpSortDir === 'asc' ? ' ↑' : ' ↓';
 
   var tbody = document.querySelector('#mp-table-view tbody');
   if (!tbody) return;
