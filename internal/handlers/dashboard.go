@@ -273,6 +273,7 @@ func (h *DashboardHandler) ColleaguesPage(w http.ResponseWriter, r *http.Request
 		"User": user, "PageTitle": "Anëtarët e Ekipit",
 		"IsManager": flags["IsManager"],
 		"UserType": flags["UserType"],
+		"AgencyID": flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -288,6 +289,7 @@ func (h *DashboardHandler) AgencyRequestsPage(w http.ResponseWriter, r *http.Req
 		"User": user, "PageTitle": "Kërkesa Anëtarësimi",
 		"IsManager": flags["IsManager"],
 		"UserType": flags["UserType"],
+		"AgencyID": flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -303,6 +305,7 @@ func (h *DashboardHandler) AgencyPostsPage(w http.ResponseWriter, r *http.Reques
 		"User": user, "PageTitle": "Postimet e Agjencisë",
 		"IsManager": flags["IsManager"],
 		"UserType": flags["UserType"],
+		"AgencyID": flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})

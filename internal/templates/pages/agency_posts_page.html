@@ -29,13 +29,19 @@
                 </div>
             </div>
 
-            <!-- Filters -->
-            <div class="ap-filters" id="ap-filters">
+            <!-- View toggle + Filters -->
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:space-between">
+              <div class="ap-filters" id="ap-filters" style="display:flex;gap:5px">
                 <button class="apf on" data-f="all">Të gjitha</button>
                 <button class="apf" data-f="sale">Shitje</button>
                 <button class="apf" data-f="rent">Qira</button>
                 <button class="apf" data-f="house">Shtëpi</button>
                 <button class="apf" data-f="apartment">Apartament</button>
+              </div>
+              <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0">
+                <button class="ap-view-btn on" data-v="grid" onclick="apSwitchView('grid')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid</button>
+                <button class="ap-view-btn" data-v="table" onclick="apSwitchView('table')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>Listë</button>
+              </div>
             </div>
 
             <!-- Draggable table wrapper -->
@@ -50,18 +56,83 @@
                             <th data-col="status" style="width:85px">Statusi<span class="ap-si" id="si-status"> ↕</span></th>
                             <th data-col="owner" style="width:90px">Përgjegjësi<span class="ap-si" id="si-owner"> ↕</span></th>
                             <th data-col="aktiv" style="width:48px">Aktiv<span class="ap-si" id="si-aktiv"> ↕</span></th>
-                            <th data-col="date" style="width:78px">Krijuar<span class="ap-si" id="si-date"> ↕</span></th>
-                            {{if .IsManager}}<th style="width:130px;cursor:default">Veprime</th>{{end}}
+                            <th data-col="date" style="width:82px">Krijuar<span class="ap-si" id="si-date"> ↕</span></th>
                         </tr>
                     </thead>
                     <tbody id="agency-posts-tbody">
-                        <tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
+                        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
                     </tbody>
                 </table>
             </div>
+            <!-- Grid container (shown by default) -->
+            <div class="ap-grid" id="apGrid"></div>
         </div>
     </div>
+<style>
+.ap-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.ap-gcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.15s}
+.ap-gcard:hover{border-color:var(--border-dark)}
+.ap-gimg{width:100%;aspect-ratio:16/9;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;overflow:hidden}
+.ap-gimg img{width:100%;height:100%;object-fit:cover}
+.ap-gbody{padding:10px 12px}
+.ap-gtitle{font-size:12.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.ap-gmeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.ap-gbadge{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:500}
+.ap-gprice{font-size:13px;font-weight:700;color:var(--text-primary)}
+.ap-gsub{font-size:11px;color:var(--text-muted);margin-top:3px}
+@media(max-width:900px){.ap-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.ap-grid{grid-template-columns:1fr}}
+</style>
 <script>
+function apSwitchView(v) {
+  document.querySelectorAll('.ap-view-btn').forEach(function(b) { b.classList.remove('on'); b.style.background='transparent'; b.style.color='var(--text-muted)'; });
+  document.querySelector('.ap-view-btn[data-v="' + v + '"]').classList.add('on');
+  document.querySelector('.ap-view-btn[data-v="' + v + '"]').style.background='var(--brand-10)';
+  document.querySelector('.ap-view-btn[data-v="' + v + '"]').style.color='var(--brand)';
+  document.getElementById('apTblWrap').style.display = v === 'table' ? '' : 'none';
+  document.getElementById('apGrid').style.display = v === 'grid' ? 'grid' : 'none';
+  try { localStorage.setItem('ap-view', v); } catch(e) {}
+}
+(function() { try { var saved = localStorage.getItem('ap-view'); if (saved) apSwitchView(saved); else apSwitchView('grid'); } catch(e) { apSwitchView('grid'); } })();
+
+function apRenderGridCards(posts) {
+  var grid = document.getElementById('apGrid');
+  if (!grid) return;
+  var isManager = {{.IsManager}};
+  var html = '';
+  posts.forEach(function(p) {
+    var id = p.id || 0;
+    var title = escapeHtml(p.title || '');
+    var offerType = p.offer_type || '';
+    var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : offerType);
+    var propType = p.type || '';
+    var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : propType);
+    var status = p.status || '';
+    var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : status));
+    var fn = p.resp_first_name || '';
+    var ln = p.resp_last_name || '';
+    var ownerName = (fn + ' ' + ln).trim() || '-';
+    var isActive = !!(p.active);
+    var created = p.created_at || '';
+    if (created && created.indexOf('T') > 0) created = created.split('T')[0];
+    var statusBg = isActive ? 'var(--s-active-bg);color:var(--s-active-t)' : 'var(--bg);color:var(--text-muted)';
+
+    html += '<div class="ap-gcard" onclick="window.location.href=\'/edit-post/' + id + '\'">';
+    html += '<div class="ap-gimg">' + (p.image ? '<img src="/media/img/thumb/' + p.image + '">' : '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>') + '</div>';
+    html += '<div class="ap-gbody">';
+    html += '<div class="ap-gtitle" title="' + title + '">' + title + '</div>';
+    html += '<div class="ap-gmeta">';
+    html += '<span class="ap-gbadge" style="background:var(--brand-10);color:var(--brand)">' + typeLabel + '</span>';
+    html += '<span class="ap-gbadge" style="background:' + statusBg + '">' + statusLabel + '</span>';
+    html += '<span style="font-size:11px;color:var(--text-muted);text-transform:capitalize">' + escapeHtml(propLabel) + '</span>';
+    html += '</div>';
+    html += '<div class="ap-gprice">' + (p.price || '') + ' €</div>';
+    html += '<div class="ap-gsub">' + escapeHtml(ownerName) + ' &bull; ' + escapeHtml(created) + '</div>';
+    html += '</div></div>';
+  });
+  grid.innerHTML = html;
+}
+
 function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 
@@ -78,55 +149,61 @@ function loadAgencyPosts() {
     if (apLoading) return;
     apLoading = true;
     var tbody = document.getElementById('agency-posts-tbody');
-    if (!tbody) return;
-    if (apPage === 0) {
-        tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
-    }
-    var params = new URLSearchParams();
-    params.append('page', apPage);
-    params.append('sort', apSortCol);
-    params.append('dir', apSortDir);
-    if (apFilter !== 'all') params.append('filter', apFilter);
-    fetch('/api/agency/posts?' + params.toString())
+    if (!tbody) { apLoading = false; return; }
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    fetch('/api/agency/{{.AgencyID}}/posts?offset=0&limit=100')
         .then(function(r) { return r.json(); })
         .then(function(data) {
             apLoading = false;
-            if (data.success) {
-                if (apPage === 0) {
-                    tbody.innerHTML = '';
-                }
-                if (data.posts && data.posts.length > 0) {
-                    apRenderPosts(tbody, data.posts);
-                    apPage++;
-                }
-                if (data.stats) {
-                    if (document.getElementById('aps-total')) document.getElementById('aps-total').textContent = data.stats.total || 0;
-                    if (document.getElementById('aps-active')) document.getElementById('aps-active').textContent = data.stats.active || 0;
-                    if (document.getElementById('aps-pending')) document.getElementById('aps-pending').textContent = data.stats.pending || 0;
-                    if (document.getElementById('aps-rejected')) document.getElementById('aps-rejected').textContent = data.stats.rejected || 0;
-                }
-                apUpdateSortIcons();
-                var wrap = document.getElementById('apTblWrap');
-                if (wrap) wrap.scrollLeft = apScrollX;
-                // check if more pages
-                if (!data.posts || data.posts.length < 20) {
-                    var wrapEl = document.getElementById('apTblWrap');
-                    if (wrapEl) {
-                        var existing = wrapEl.querySelector('.ap-load-more-row');
-                        if (!existing) {
-                            var row = document.createElement('div');
-                            row.className = 'ap-load-more-row';
-                            row.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:var(--text-muted);';
-                            row.textContent = 'Nuk ka më postime.';
-                            wrapEl.parentNode.appendChild(row);
-                        }
-                    }
-                }
-            } else {
-                if (apPage === 0) {
-                    tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--danger);padding:30px 12px;">' + escapeHtml(data.error || 'Gabim gjatë ngarkimit.') + '</td></tr>';
-                }
+            var posts = data && data.items ? data.items : [];
+            if (!Array.isArray(posts)) posts = [];
+            if (posts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka postime.</td></tr>';
+                return;
             }
+            var html = '';
+            var isManager = {{.IsManager}};
+            posts.forEach(function(p, i) {
+                var listingId = p.id || 0;
+                var title = escapeHtml(p.title || '');
+                var offerType = p.offer_type || '';
+                var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : offerType);
+                var typeCls = offerType === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
+                var propType = p.type || '';
+                var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : propType);
+                var status = p.status || '';
+                var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : status));
+                var statusCls = status === 'active' ? 'ap-s-act' : (status === 'pending' ? 'ap-s-pen' : 'ap-s-rej');
+                var fn = p.resp_first_name || '';
+                var ln = p.resp_last_name || '';
+                var ownerName = (fn + ' ' + ln).trim() || '-';
+                var initials = (fn.charAt(0) || '') + (ln.charAt(0) || '');
+                if (initials === '') initials = '?';
+                var isActive = !!(p.active);
+                var created = p.created_at || '';
+                if (created && created.indexOf('T') > 0) created = created.split('T')[0];
+
+                html += '<tr>';
+                html += '<td class="ap-num">' + (i + 1) + '</td>';
+                html += '<td><div class="ap-tt">' + escapeHtml(title) + '</div></td>';
+                html += '<td><span class="ap-tb ' + typeCls + '">' + typeLabel + '</span></td>';
+                html += '<td><span class="ap-pb"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' + escapeHtml(propLabel) + '</span></td>';
+                html += '<td><span class="ap-sp ' + statusCls + '"><span class="ap-sp-dot"></span>' + statusLabel + '</span></td>';
+                html += '<td><div class="ap-pc"><div class="ap-mav">' + escapeHtml(initials) + '</div><span style="font-size:12px;color:var(--text-secondary)">' + escapeHtml(ownerName) + '</span></div></td>';
+                html += '<td style="font-size:12px;color:var(--text-muted);padding-top:13px">' + (isActive ? 'Po' : 'Jo') + '</td>';
+                html += '<td class="ap-dc">' + escapeHtml(created) + '</td>';
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
+
+            // Update stats
+            var all = posts;
+            function s(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+            s('aps-total', all.length);
+            s('aps-active', all.filter(function(x) { return x.status === 'active'; }).length);
+            s('aps-pending', all.filter(function(x) { return x.status === 'pending'; }).length);
+            s('aps-rejected', all.filter(function(x) { return x.status === 'rejected'; }).length);
+            apRenderGridCards(posts);
         })
         .catch(function() {
             apLoading = false;
@@ -143,45 +220,47 @@ function apRenderPosts(tbody, posts) {
     posts.forEach(function(p) {
         var id = p.id || '';
         var title = escapeHtml(p.title || 'Pa titull');
-        var type = p.type || '';
-        var typeLabel = type === 'sale' ? 'Shitje' : (type === 'rent' ? 'Qira' : escapeHtml(type));
-        var typeCls = type === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
-        var prop = p.property_type || '';
-        var propLabel = prop === 'house' ? 'Shtëpi' : (prop === 'apartment' ? 'Apartament' : escapeHtml(prop));
-        var status = p.status || '';
-        var statusLabel = status === 'active' ? 'Aktiv' : (status === 'pending' ? 'Në pritje' : (status === 'rejected' ? 'Refuzuar' : escapeHtml(status)));
+        var offerType = p.offer_type || p.OfferType || '';
+        var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : escapeHtml(offerType));
+        var typeCls = offerType === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
+        var propType = p.type || p.Type || '';
+        var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : escapeHtml(propType));
+        var status = p.status || p.Status || '';
+        var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : escapeHtml(status)));
         var statusCls = status === 'active' ? 'ap-s-act' : (status === 'pending' ? 'ap-s-pen' : 'ap-s-rej');
-        var ownerName = escapeHtml(p.owner_name || '-');
-        var isActive = p.is_active;
-        var created = p.created_at || '';
+        var fn = p.resp_first_name || p.RespFirstName || '';
+        var ln = p.resp_last_name || p.RespLastName || '';
+        var ownerName = escapeHtml((fn + ' ' + ln).trim() || '-');
+        var initials = (fn.charAt(0) || '') + (ln.charAt(0) || '');
+        if (initials === '') initials = '?';
+        var isActive = !!(p.active || p.Active);
+        var created = p.created_at || p.CreatedAt || '';
+        if (created && created.indexOf('T') > 0) created = created.split('T')[0];
         var activeLabel = isActive ? 'Po' : 'Jo';
+        var listingId = id;
 
         html += '<tr>';
-        html += '<td class="ap-num">' + escapeHtml('' + id) + '</td>';
+        html += '<td class="ap-num">' + id + '</td>';
         html += '<td><div class="ap-tt">' + title + '</div></td>';
         html += '<td><span class="ap-tb ' + typeCls + '">' + typeLabel + '</span></td>';
         html += '<td><span class="ap-pb">' + propLabel + '</span></td>';
         html += '<td><span class="ap-sp ' + statusCls + '"><span class="ap-sp-dot"></span>' + statusLabel + '</span></td>';
-        html += '<td><div class="ap-pc"><div class="ap-mav">' + ownerName.charAt(0).toUpperCase() + '</div>' + ownerName + '</div></td>';
-        html += '<td>' + activeLabel + '</td>';
+        html += '<td><div class="ap-pc"><div class="ap-mav">' + escapeHtml(initials) + '</div><span style="font-size:12px;color:var(--text-secondary)">' + escapeHtml(ownerName) + '</span></div></td>';
+        html += '<td style="font-size:12px;color:var(--text-muted);padding-top:13px">' + activeLabel + '</td>';
         html += '<td class="ap-dc">' + escapeHtml(created) + '</td>';
         if (isManager) {
             html += '<td><div class="ap-ac">';
-            html += '<button class="ap-ab ap-ab-view" onclick="window.open(\'/post/' + id + '\',\'_blank\')">Shiko</button>';
-            if (status === 'pending') {
-                html += '<button class="ap-ab ap-ab-act" onclick="agencyAskReview(\'' + id + '\')">Kërko review</button>';
+            html += '<button class="ap-ab ap-ab-view" onclick="window.open(\'/property/' + listingId + '\',\'_blank\')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Shiko</button>';
+            html += '<button class="ap-ab ap-ab-edit" onclick="window.location.href=\'/edit-post/' + listingId + '\'"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</button>';
+            html += '<button class="ap-ab ' + (isActive ? 'ap-ab-deact' : 'ap-ab-act') + '" onclick="agencyToggleActive(' + listingId + ',' + (isActive ? 1 : 0) + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' + (isActive ? 'Çaktivizo' : 'Aktivizo') + '</button>';
+            html += '<button class="ap-ab ap-ab-edit" onclick="agencyChangeResp(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>Ndrysho Resp</button>';
+            if (status !== 'to_be_deleted') {
+                html += '<button class="ap-ab ap-ab-del" onclick="agencyDelete(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>';
             }
-            if (status === 'rejected') {
-                html += '<button class="ap-ab ap-ab-act" onclick="agencyRevive(\'' + id + '\')">Ringjall</button>';
-            }
-            html += '<button class="ap-ab ' + (isActive ? 'ap-ab-deact' : 'ap-ab-act') + '" onclick="agencyToggleActive(\'' + id + '\')">' + (isActive ? 'Çaktivizo' : 'Aktivizo') + '</button>';
-            html += '<button class="ap-ab ap-ab-edit" onclick="agencyChangeResp(\'' + id + '\')">Ndrysho përgjegjës</button>';
-            html += '<button class="ap-ab ap-ab-del" onclick="agencyDelete(\'' + id + '\')">Fshij</button>';
             html += '</div></td>';
         }
         html += '</tr>';
     });
-    // Use insertAdjacentHTML to append if not first page
     if (apPage > 0) {
         tbody.insertAdjacentHTML('beforeend', html);
     } else {
@@ -255,14 +334,17 @@ function apInitDragScroll() {
 // ─── Action: Ask Review ───
 function agencyAskReview(postID) {
     if (!confirm('Dërgoni këtë postim për review?')) return;
-    fetch('/api/agency/post/ask-review', {
+    var fd = new URLSearchParams();
+    fd.append('listing_id', postID);
+    fd.append('_csrf', getCSRF());
+    fetch('/api/posts/ask-review', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: 'post_id=' + encodeURIComponent(postID)
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+        body: fd.toString()
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
@@ -271,30 +353,38 @@ function agencyAskReview(postID) {
 // ─── Action: Revive ───
 function agencyRevive(postID) {
     if (!confirm('Ringjallni këtë postim?')) return;
-    fetch('/api/agency/post/revive', {
+    var fd = new URLSearchParams();
+    fd.append('id', postID);
+    fd.append('_csrf', getCSRF());
+    fetch('/api/posts/revive', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: 'post_id=' + encodeURIComponent(postID)
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+        body: fd.toString()
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
 }
 
 // ─── Action: Toggle Active ───
-function agencyToggleActive(postID) {
-    if (!confirm('Ndrysho statusin aktiv të këtij postimi?')) return;
-    fetch('/api/agency/post/toggle-active', {
+function agencyToggleActive(postID, currentActive) {
+    var label = currentActive ? 'çaktivizoni' : 'aktivizoni';
+    if (!confirm('A doni të ' + label + ' këtë postim?')) return;
+    var fd = new URLSearchParams();
+    fd.append('id', postID);
+    fd.append('active', currentActive ? '0' : '1');
+    fd.append('_csrf', getCSRF());
+    fetch('/api/posts/toggle-active', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: 'post_id=' + encodeURIComponent(postID)
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+        body: fd.toString()
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
@@ -302,19 +392,18 @@ function agencyToggleActive(postID) {
 
 // ─── Action: Change Responsible ───
 function agencyChangeResp(postID) {
-    var newOwner = prompt('Email i anëtarit që do të bëhet përgjegjës për këtë postim:');
-    if (!newOwner || !newOwner.trim()) return;
-    var fd = new URLSearchParams();
-    fd.append('post_id', postID);
-    fd.append('email', newOwner.trim());
-    fetch('/api/agency/post/change-responsible', {
+    var newUserId = prompt('Shkruaj ID e përdoruesit (anëtar i agjencisë):');
+    if (!newUserId) return;
+    newUserId = parseInt(newUserId);
+    if (!newUserId) return;
+    fetch('/api/posts/change-responsable', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: fd.toString()
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+        body: JSON.stringify({listing_id: postID, new_user_id: newUserId})
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
@@ -323,14 +412,17 @@ function agencyChangeResp(postID) {
 // ─── Action: Delete ───
 function agencyDelete(postID) {
     if (!confirm('Jeni i sigurt që doni ta fshini këtë postim?')) return;
-    fetch('/api/agency/post/delete', {
+    var fd = new URLSearchParams();
+    fd.append('id', postID);
+    fd.append('_csrf', getCSRF());
+    fetch('/api/posts/delete', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: 'post_id=' + encodeURIComponent(postID)
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+        body: fd.toString()
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { apPage = 0; loadAgencyPosts(); }
+        if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
@@ -341,29 +433,14 @@ function agencyDelete(postID) {
     apInitDragScroll();
     loadAgencyPosts();
 
-    // Sort click handlers
-    document.querySelectorAll('#ap-table th[data-col]').forEach(function(th) {
-        th.addEventListener('click', function() {
-            apHandleSort(this.getAttribute('data-col'));
-        });
-    });
-
     // Filter click handlers
     document.querySelectorAll('.apf').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            apHandleFilter(this.getAttribute('data-f'));
+            document.querySelectorAll('.apf').forEach(function(b) { b.classList.remove('on'); });
+            btn.classList.add('on');
+            loadAgencyPosts();
         });
     });
-
-    // Infinite scroll: detect scroll to bottom of table
-    var wrap = document.getElementById('apTblWrap');
-    if (wrap) {
-        wrap.addEventListener('scroll', function() {
-            if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 100) {
-                loadAgencyPosts();
-            }
-        });
-    }
 })();
 </script>
 {{end}}

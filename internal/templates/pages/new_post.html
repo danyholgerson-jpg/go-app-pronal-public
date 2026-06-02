@@ -1,692 +1,802 @@
 {{define "content"}}
-<h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">{{if .IsEdit}}Redakto Postim{{else}}Krijo Postim të Ri{{end}}</h1>
+<style>
+/* ── Create Post ── */
+.cp-steps{display:flex;align-items:center;gap:0;padding:0 0 20px}
+.cp-step{display:flex;align-items:center;gap:8px;flex:1}
+.cp-snum{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;transition:all 0.2s}
+.cp-snum.done{background:var(--brand);color:#fff}
+.cp-snum.active{background:var(--brand-10);color:var(--brand);border:2px solid var(--brand)}
+.cp-snum.idle{background:var(--bg);color:var(--text-muted);border:1px solid var(--border)}
+.cp-slbl{font-size:12px;font-weight:500}
+.cp-slbl.active{color:var(--brand)}
+.cp-slbl.idle{color:var(--text-muted)}
+.cp-slbl.done{color:var(--text-secondary)}
+.cp-sline{flex:1;height:1px;background:var(--border);margin:0 6px;max-width:40px}
+.cp-sline.done{background:var(--brand)}
 
-<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="new-post-form">
+.cp-layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.cp-left{display:flex;flex-direction:column;gap:14px}
+.cp-right{display:flex;flex-direction:column;gap:14px;position:sticky;top:20px}
+
+.cp-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cp-ch{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.cp-ch-ico{width:26px;height:26px;border-radius:8px;background:var(--brand-10);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:13px;flex-shrink:0}
+.cp-ch-title{font-size:13.5px;font-weight:700;color:var(--text-primary)}
+.cp-bd{padding:18px}
+
+.cp-tags{display:flex;gap:8px;flex-wrap:wrap}
+.cp-tag{padding:9px 18px;border-radius:10px;border:1.5px solid var(--border);font-size:13px;font-weight:500;cursor:pointer;color:var(--text-secondary);background:var(--bg);transition:all 0.15s;display:flex;align-items:center;gap:7px}
+.cp-tag:hover{border-color:var(--border-dark);color:var(--text-primary)}
+.cp-tag.on{background:var(--brand-10);border-color:var(--brand);color:var(--brand)}
+
+.cp-ltabs{display:flex;gap:0;margin-bottom:14px;border-bottom:1px solid var(--border);margin-top:-4px}
+.cp-ltab{padding:9px 14px;font-size:12px;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s}
+.cp-ltab:hover{color:var(--text-secondary)}
+.cp-ltab.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:500}
+.cp-lpanel{display:none}
+.cp-lpanel.on{display:block}
+
+.cp-frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.cp-frow.full{grid-template-columns:1fr}
+.cp-frow.three{grid-template-columns:1fr 1fr 1fr}
+.cp-fg{display:flex;flex-direction:column;gap:5px}
+.cp-fl{font-size:11.5px;font-weight:500;color:var(--text-secondary)}
+.cp-fl .req{color:var(--brand);margin-left:2px}
+.cp-fi{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--text-primary);font-family:inherit;outline:none;transition:border-color 0.15s;width:100%}
+.cp-fi:focus{border-color:var(--brand)}
+.cp-fi::placeholder{color:var(--text-muted)}
+textarea.cp-fi{resize:vertical;min-height:80px;line-height:1.6}
+select.cp-fi{cursor:pointer}
+.cp-fhint{font-size:11px;color:var(--text-muted);margin-top:3px}
+.cp-price-row{display:flex;gap:6px}
+.cp-price-row .cp-fi{flex:1}
+.cp-price-row select.cp-fi{width:68px;flex:initial}
+
+.cp-char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cp-char{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);cursor:pointer;transition:all 0.15s;font-size:12px;color:var(--text-secondary);user-select:none}
+.cp-char:hover{border-color:var(--border-dark);color:var(--text-primary)}
+.cp-char.on{background:var(--brand-10);border-color:var(--brand);color:var(--brand)}
+.cp-char svg{width:14px;height:14px;flex-shrink:0}
+.cp-char-check{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-left:auto;color:transparent}
+.cp-char.on .cp-char-check{background:var(--brand);border-color:var(--brand);color:#fff}
+
+.cp-upload-zone{border:2px dashed var(--border-dark);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:border-color 0.15s}
+.cp-upload-zone:hover{border-color:var(--brand)}
+.cp-upload-zone svg{display:block;margin:0 auto 6px;color:var(--text-muted)}
+.cp-uz-title{font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:3px}
+.cp-uz-sub{font-size:11px;color:var(--text-muted)}
+.cp-img-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cp-img-thumb{width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--border);position:relative}
+.cp-img-thumb img{width:100%;height:100%;object-fit:cover}
+
+.cp-map{height:360px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px}
+
+.cp-sw-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)}
+.cp-sw-row:last-child{border-bottom:none}
+.cp-sw-lbl{font-size:13px;color:var(--text-secondary)}
+.cp-sw-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.cp-sw-track{width:36px;height:20px;border-radius:10px;background:var(--border-dark);position:relative;cursor:pointer;flex-shrink:0;transition:background 0.2s}
+.cp-sw-track.on{background:var(--brand)}
+.cp-sw-knob{width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.cp-sw-track.on .cp-sw-knob{transform:translateX(16px)}
+
+.cp-summary-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.cp-summary-item:last-child{border-bottom:none}
+.cp-sum-lbl{color:var(--text-muted);font-size:12px}
+.cp-sum-val{color:var(--text-primary);font-weight:500}
+
+@media(max-width:900px){
+  .cp-layout{grid-template-columns:1fr}
+  .cp-right{position:static}
+  .cp-char-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+
+<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
 {{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
-    <!-- 1. Offer type -->
-    <div class="form-group">
-        <label for="offer_type">Lloji i ofertës <span style="color:#E85D26;">*</span></label>
-        <select id="offer_type" name="offer_type" class="form-control" required>
-            <option value="" selected disabled>Zgjidh llojin e ofertës</option>
-            <option value="" selected disabled>Zgjidh llojin e ofertës</option>
-            <option value="sale" {{if $.IsEdit}}{{if eq ($.Listing.OfferType) "sale"}}selected{{end}}{{end}}>Shitje</option>
-            <option value="rent" {{if $.IsEdit}}{{if eq ($.Listing.OfferType) "rent"}}selected{{end}}{{end}}>Qera</option>
-        </select>
-    </div>
 
-    <!-- 2. Title (Albanian) -->
-    <div class="form-group">
-        <label for="title">Titulli <span style="color:#E85D26;">*</span></label>
-        <input type="text" id="create-title" name="title" class="form-control" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
-        <div id="create-title-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-        <div id="create-title-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+{{if .IsEdit}}
+<!-- Post identity banner -->
+<div class="post-banner" style="margin:0 0 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+  <div class="post-banner-inner" style="display:flex;align-items:center;gap:14px;padding:12px 16px;">
+    <div class="post-thumb" style="width:56px;height:56px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     </div>
-
-    <!-- 3. Description (Albanian) -->
-    <div class="form-group">
-        <label for="description">Përshkrimi <span style="color:#E85D26;">*</span></label>
-        <textarea id="create-content" name="description" class="form-control" rows="5" required placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>></textarea>
-        <div id="create-content-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-        <div id="create-content-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
+    <div class="post-meta" style="flex:1;min-width:0;">
+      <div class="post-meta-title" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{.Listing.Title}}</div>
+      <div class="post-meta-sub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">ID #{{.Listing.ID}} &bull; {{if .Listing.City}}{{.Listing.City}}{{end}}{{if .Listing.County}}, {{.Listing.County}}{{end}}</div>
+      <div class="post-badges" style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
+        <span class="pbadge pb-active" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--s-active-bg);color:var(--s-active-t);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block"></span>{{if .Listing.Active}}Aktive{{else}}Jo aktive{{end}}</span>
+        <span class="pbadge pb-orange" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--brand-10);color:var(--brand);">{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}{{end}}</span>
+        <span class="pbadge pb-gray" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;background:var(--bg);color:var(--text-muted);border:1px solid var(--border);">{{.Listing.Type}} &bull; {{.Listing.Price}} {{.Listing.Currency}}</span>
+      </div>
     </div>
+  </div>
+</div>
 
-    <!-- 4. AI Suggest button -->
-    <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn btn-outline btn-sm" id="create-suggest-btn" disabled style="font-size:12px;">Suggest a better version</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-apply-suggest-create" style="display:none;font-size:12px;">Apply new suggestions</button>
-    </div>
+<div class="warn-bar" style="margin:0 0 14px;background:var(--s-pending-bg);border:1px solid var(--s-pending-bg);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--s-pending-t);">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+  <span>Ndryshimet e ruajtura mund të kërkojnë miratim. Statusi mund të ndryshojë në <strong>Pending</strong> pas ruajtjes.</span>
+</div>
+{{end}}
 
-    <!-- 5. AI Translate buttons -->
-    <div style="display:flex;gap:8px;margin-bottom:16px;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-translate-en" style="font-size:12px;">Perkthe</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-apply-translate-create" style="display:none;font-size:12px;">Apliko përkthimin</button>
-    </div>
+<div class="cp-layout">
+  <div class="cp-left">
 
-    <!-- 6. Title (English) -->
-    <div class="form-group">
-        <label for="title_english">Titulli (Anglisht)</label>
-        <input type="text" id="create-title_english" name="title_english" class="form-control" maxlength="255" placeholder="Lëreni bosh për përkthim automatik" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" />
-        <div id="create-title_english-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-        <div id="create-title_english-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
-    </div>
-
-    <!-- 7. Description (English) -->
-    <div class="form-group">
-        <label for="description_english">Përshkrimi (Anglisht)</label>
-        <textarea id="create-description_english" name="description_english" class="form-control" rows="4" placeholder="Lëreni bosh për përkthim automatik.">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea>></textarea>
-        <div id="create-description_english-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-        <div id="create-description_english-error" class="suggestion-error" style="display:none;font-size:12px;color:#E85D26;margin-top:4px;"></div>
-    </div>
-
-    <!-- 8. Title (Italian) -->
-    <div class="form-group">
-        <label for="title_italian">Titulli (Italisht)</label>
-        <input type="text" id="create-title_italian" name="title_italian" class="form-control" maxlength="255" placeholder="Lëreni bosh për përkthim automatik" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" />
-        <div id="create-title_italian-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-    </div>
-
-    <!-- 9. Description (Italian) -->
-    <div class="form-group">
-        <label for="description_italian">Përshkrimi (Italisht)</label>
-        <textarea id="create-description_italian" name="description_italian" class="form-control" rows="4" placeholder="Lëreni bosh për përkthim automatik.">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea>></textarea>
-        <div id="create-description_italian-suggestion" class="suggestion-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
-    </div>
-
-    <!-- 10. Price + Currency -->
-    <div style="display:grid;grid-template-columns:1fr 120px;gap:12px;">
-        <div class="form-group">
-            <label for="price">Çmimi <span style="color:#E85D26;">*</span></label>
-            <input type="number" id="create-price" name="price" class="form-control" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}{{end}}" />
+    <!-- Offer type -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+        <div class="cp-ch-title">Lloji i ofertës</div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-tags">
+          <div class="cp-tag{{if not .IsEdit}} on{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on{{end}}{{end}}" data-val="sale" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
+          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on{{end}}{{end}}" data-val="rent" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
         </div>
-        <div class="form-group">
-            <label for="currency">Monedha</label>
-            <input type="text" id="create-currency" name="currency" class="form-control" value="{{if $.IsEdit}}{{$.Listing.Currency}}{{else}}€{{end}}" readonly style="background:var(--bg);color:var(--text-muted);" />
+        <input type="hidden" name="offer_type" id="cp-offer-type" value="{{if .IsEdit}}{{.Listing.OfferType}}{{else}}sale{{end}}" />
+      </div>
+    </div>
+
+    <!-- Title & Description -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+        <div class="cp-ch-title">Titulli &amp; Përshkrimi</div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-ltabs">
+          <div class="cp-ltab on" onclick="cpSwitchLang(this,'sq')">Shqip</div>
+          <div class="cp-ltab" onclick="cpSwitchLang(this,'en')">English</div>
+          <div class="cp-ltab" onclick="cpSwitchLang(this,'it')">Italiano</div>
         </div>
-    </div>
 
-    <!-- 11. Bedrooms -->
-    <div class="form-group">
-        <label for="bedrooms">Dhoma gjumi <span style="color:#E85D26;">*</span></label>
-        <input type="number" id="create-bedrooms" name="bedrooms" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}{{end}}" />
-    </div>
-
-    <!-- 12. Bathrooms -->
-    <div class="form-group">
-        <label for="bathrooms">Banjo <span style="color:#E85D26;">*</span></label>
-        <input type="number" id="create-bathrooms" name="bathrooms" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}{{end}}" />
-    </div>
-
-    <!-- 13. Area -->
-    <div class="form-group">
-        <label for="area">Sipërfaqja (m²) <span style="color:#E85D26;">*</span></label>
-        <input type="number" id="create-area" name="area" class="form-control" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}{{end}}" />
-    </div>
-
-    <!-- 14. Year built -->
-    <div class="form-group">
-        <label for="year_built">Viti i ndërtimit <span style="color:#E85D26;">*</span></label>
-        <input type="number" id="create-year" name="year_built" class="form-control" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" />
-    </div>
-
-    <!-- 15. Floor (kati) -->
-    <div class="form-group">
-        <label for="kati">Kati</label>
-        <input type="number" id="create-kati" name="kati" class="form-control" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" />
-        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">I nevojshëm vetëm për apartamente.</div>
-    </div>
-
-    <!-- 16. Address -->
-    <div class="form-group">
-        <label for="address">Adresa <span style="color:#E85D26;">*</span></label>
-        <input type="text" id="create-address" name="address" class="form-control" required placeholder="Rruga dhe numri" value="{{if $.IsEdit}}{{$.Listing.Address}}{{end}}" />
-    </div>
-
-    <!-- 17. City + autocomplete -->
-    <div class="form-group" style="position:relative;">
-        <label for="city">Qyteti <span style="color:#E85D26;">*</span></label>
-        <input type="text" id="create-city" name="city" class="form-control" required placeholder="p.sh. Tiranë" autocomplete="off" value="{{if $.IsEdit}}{{$.Listing.City}}{{end}}" />
-        <div id="create-city-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:50;max-height:220px;overflow-y:auto;"></div>
-    </div>
-
-    <!-- 18. County -->
-    <div class="form-group">
-        <label for="county">Qarku <span style="color:#E85D26;">*</span></label>
-        <input type="text" id="create-county" name="county" class="form-control" required placeholder="p.sh. Tiranë" value="{{if $.IsEdit}}{{$.Listing.County}}{{end}}" />
-    </div>
-
-    <!-- 19. Map -->
-    <div class="form-group">
-        <label>Vendndodhja <span style="color:#E85D26;">*</span></label>
-        <div id="create-map-container" style="height:250px;border-radius:8px;border:1px solid var(--border);margin-bottom:4px;"></div>
-        <input type="hidden" id="create-lat" name="lat" value="{{if $.IsEdit}}{{$.EditLat}}{{end}}" />
-        <input type="hidden" id="create-lng" name="lng" value="{{if $.IsEdit}}{{$.EditLng}}{{end}}" />
-        <div style="font-size:11px;color:var(--text-muted);">Klikoni në hartë për të vendosur pikën.</div>
-    </div>
-
-    <!-- 20. Features -->
-    <div class="form-group">
-        <label>Karakteristikat</label>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
-            {{if .Features}}
-            {{range .Features}}
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;padding:4px 6px;border-radius:4px;transition:background 0.15s;">
-                <input type="checkbox" name="feature_ids[]" value="{{.ID}}" style="width:15px;height:15px;accent-color:#E85D26;" {{if $.IsEdit}}{{if index $.SelectedFeatures .ID}}checked{{end}}{{end}} />
-                <span>{{.Name}}</span>
-            </label>
-            {{end}}
-            {{else}}
-            <div style="font-size:12px;color:var(--text-muted);padding:8px;">Nuk ka karakteristika të përcaktuara.</div>
-            {{end}}
+        <div class="cp-lpanel on" id="cp-lp-sq">
+          <div class="cp-frow full" style="margin-bottom:10px">
+            <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label><input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" /></div>
+          </div>
+          <div class="cp-frow full">
+            <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label><textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-outline btn-sm" id="cpSuggestBtn" onclick="cpSuggest()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Sugjero me AI</button>
+            <button type="button" class="btn-outline btn-sm" id="cpTransBtn" onclick="cpTranslate()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Përkthe</button>
+            <button type="button" class="btn-outline btn-sm" id="cpApplySuggestBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplySuggest()">Apliko sugjerimin</button>
+            <button type="button" class="btn-outline btn-sm" id="cpApplyTransBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplyTrans()">Apliko përkthimin</button>
+          </div>
+          <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
-    </div>
 
-    <!-- 21. Property type -->
-    <div class="form-group">
-        <label for="type">Lloji i pronës <span style="color:#E85D26;">*</span></label>
-        <select id="create-type" name="type" class="form-control" required>
-            <option value="" selected disabled>Zgjidh llojin e pronës</option>
-            <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartment</option>
-            <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Detached House</option>
-            <option value="villa" {{if $.IsEdit}}{{if eq ($.Listing.Type) "villa"}}selected{{end}}{{end}}>Villa</option>
-            <option value="office" {{if $.IsEdit}}{{if eq ($.Listing.Type) "office"}}selected{{end}}{{end}}>Office</option>
-            <option value="warehouse" {{if $.IsEdit}}{{if eq ($.Listing.Type) "warehouse"}}selected{{end}}{{end}}>Warehouse</option>
-            <option value="land_plot" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_plot"}}selected{{end}}{{end}}>Plot of Land</option>
-            <option value="land_agricultural" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_agricultural"}}selected{{end}}{{end}}>Agricultural Land</option>
-        </select>
-    </div>
-
-    <!-- 22. Options -->
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
-            <input type="checkbox" name="show_mobile" value="1" {{if $.IsEdit}}{{if $.Listing.ShowMobile}}checked{{end}}{{end}} style="width:16px;height:16px;accent-color:#E85D26;" />
-            Shfaq numrin e telefonit në postim
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
-            <input type="checkbox" name="is_featured" value="1" {{if $.IsEdit}}{{if $.Listing.IsFeatured}}checked{{end}}{{end}} style="width:16px;height:16px;accent-color:#E85D26;" />
-            Postim i spikatur (6 kredite)
-        </label>
-    </div>
-
-    <!-- 23. Images -->
-    <div class="form-group">
-        <label for="create-media">Imazhe (max 10)</label>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <input type="file" id="create-media" name="media[]" class="form-control" multiple accept="image/jpeg,image/png,image/gif" style="flex:1;min-width:200px;" />
-            <button type="button" id="create-media-clear" class="btn btn-outline btn-sm" style="display:none;font-size:12px;">Pastro imazhet</button>
+        <div class="cp-lpanel" id="cp-lp-en">
+          <div class="cp-frow full" style="margin-bottom:10px">
+            <div class="cp-fg"><label class="cp-fl">Title</label><input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" /></div>
+          </div>
+          <div class="cp-frow full">
+            <div class="cp-fg"><label class="cp-fl">Description</label><textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea></div>
+          </div>
+          <div id="cpTransEnBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpTransEnErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Mund të zgjidhni më shumë se një imazh. Maksimumi 10 imazhe.</div>
-        <div id="create-media-previews" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
-            {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="edit-image-item" data-filename="{{$img}}" style="position:relative;width:80px;flex-shrink:0;"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" /><button type="button" class="edit-image-remove" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#E85D26;color:white;border:none;font-size:12px;line-height:20px;text-align:center;cursor:pointer;padding:0;">×</button></div>{{end}}{{end}}
+
+        <div class="cp-lpanel" id="cp-lp-it">
+          <div class="cp-frow full" style="margin-bottom:10px">
+            <div class="cp-fg"><label class="cp-fl">Titolo</label><input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" /></div>
+          </div>
+          <div class="cp-frow full">
+            <div class="cp-fg"><label class="cp-fl">Descrizione</label><textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea></div>
+          </div>
+          <div id="cpTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpTransItErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
-        <input type="hidden" id="removed-images" name="removed_images" value="" />
+      </div>
     </div>
 
-    <!-- 24. Submit -->
-    <div class="form-group" style="margin-top:20px;">
-        <button type="submit" class="btn btn-primary btn-lg" style="min-width:160px;">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:6px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> {{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo postim{{end}}
-        </button>
-        <a href="/posts" class="btn btn-secondary btn-lg" style="margin-left:8px;">Anulo</a>
+    <!-- Property details -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></div>
+        <div class="cp-ch-title">Detajet e pronës</div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-frow">
+          <div class="cp-fg"><label class="cp-fl">Çmimi <span class="req">*</span></label><div class="cp-price-row"><input type="number" name="price" id="cp-price" class="cp-fi" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}{{end}}" oninput="cpUpdateSummary()" /><input type="hidden" name="currency" value="€" /><span class="cp-fi" style="width:50px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 6px;font-size:13px;color:var(--text-muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;">€</span></div></div>
+          <div class="cp-fg"><label class="cp-fl">Sipërfaqja (m²) <span class="req">*</span></label><input type="number" name="area" id="cp-area" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}{{end}}" /></div>
+        </div>
+        <div class="cp-frow three">
+          <div class="cp-fg"><label class="cp-fl">Dhoma gjumi <span class="req">*</span></label><input type="number" name="bedrooms" id="cp-bedrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Banjo <span class="req">*</span></label><input type="number" name="bathrooms" id="cp-bathrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Kati</label><input type="number" name="kati" id="cp-kati" class="cp-fi" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" /><span class="cp-fhint">Vetëm për apartamente</span></div>
+        </div>
+        <div class="cp-frow">
+          <div class="cp-fg"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Lloji i pronës <span class="req">*</span></label><select name="type" id="cp-type" class="cp-fi" required onchange="cpUpdateSummary()">
+            <option value="" selected disabled>Zgjidhni</option>
+            <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartament</option>
+            <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Shtëpi</option>
+            <option value="villa" {{if $.IsEdit}}{{if eq ($.Listing.Type) "villa"}}selected{{end}}{{end}}>Vilë</option>
+            <option value="office" {{if $.IsEdit}}{{if eq ($.Listing.Type) "office"}}selected{{end}}{{end}}>Zyrë</option>
+            <option value="warehouse" {{if $.IsEdit}}{{if eq ($.Listing.Type) "warehouse"}}selected{{end}}{{end}}>Magazinë</option>
+            <option value="land_plot" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_plot"}}selected{{end}}{{end}}>Truall</option>
+            <option value="land_agricultural" {{if $.IsEdit}}{{if eq ($.Listing.Type) "land_agricultural"}}selected{{end}}{{end}}>Tokë Bujqësore</option>
+          </select></div>
+        </div>
+      </div>
     </div>
+
+    <!-- Location -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="cp-ch-title">Vendndodhja</div>
+      </div>
+      <div class="cp-bd" style="overflow:visible;">
+        <div class="cp-frow three" style="margin-bottom:18px">
+          <div class="cp-fg" style="position:relative;"><label class="cp-fl">Qyteti <span class="req">*</span></label><input type="text" name="city" id="cp-city" class="cp-fi" required placeholder="p.sh. Tiranë" autocomplete="off" value="{{if $.IsEdit}}{{$.Listing.City}}{{end}}" />
+            <div id="cp-city-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:999;max-height:200px;overflow-y:auto;"></div>
+          </div>
+          <div class="cp-fg"><label class="cp-fl">Qarku <span class="req">*</span></label><input type="text" name="county" id="cp-county" class="cp-fi" required placeholder="p.sh. Tiranë" value="{{if $.IsEdit}}{{$.Listing.County}}{{end}}" /></div>
+          <div class="cp-fg"><label class="cp-fl">Adresa <span class="req">*</span></label><input type="text" name="address" id="cp-address" class="cp-fi" required placeholder="Rruga dhe numri" value="{{if $.IsEdit}}{{$.Listing.Address}}{{end}}" /></div>
+        </div>
+        <div id="cp-map" class="cp-map"></div>
+        <span class="cp-fhint">Klikoni në hartë për të vendosur pikën.</span>
+        <input type="hidden" name="lat" id="cp-lat" value="{{if $.IsEdit}}{{$.EditLat}}{{end}}" />
+        <input type="hidden" name="lng" id="cp-lng" value="{{if $.IsEdit}}{{$.EditLng}}{{end}}" />
+      </div>
+    </div>
+
+    <!-- Characteristics -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+        <div class="cp-ch-title">Karakteristikat</div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-char-grid">
+          {{if .Features}}
+          {{range .Features}}
+          <div class="cp-char" data-fid="{{.ID}}" onclick="cpToggleChar(this)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            {{.Name}}
+            <span class="cp-char-check"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </div>
+          {{end}}
+          {{else}}
+          <div style="font-size:12px;color:var(--text-muted);padding:8px;grid-column:1/-1;">Nuk ka karakteristika të përcaktuara.</div>
+          {{end}}
+        </div>
+        <input type="hidden" name="feature_ids" id="cp-features" value="" />
+      </div>
+    </div>
+
+    <!-- Images -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+        <div class="cp-ch-title">Imazhe <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(max 10)</span></div>
+      </div>
+      <div class="cp-bd">
+        <div class="cp-upload-zone" onclick="document.getElementById('cp-media').click()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="cp-uz-title">Tërhiqni fotot këtu ose klikoni</div>
+          <div class="cp-uz-sub">PNG, JPG &bull; max 5MB secila &bull; deri në 10 foto</div>
+        </div>
+        <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
+        <div class="cp-img-preview" id="cp-img-preview">
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /></div>{{end}}{{end}}
+        </div>
+        <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right column -->
+  <div class="cp-right">
+    {{if .IsEdit}}
+    <!-- Status card (edit only) -->
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+        <div class="cp-ch-title">Statusi i postimit</div>
+      </div>
+      <div class="cp-bd" style="padding:14px 16px">
+        <div class="status-opts" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="status-opt{{if .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if .Listing.Active}}background:var(--s-active-bg);border-color:var(--s-active-t);color:var(--s-active-t);{{end}}" onclick="cpSelStatus(this)" data-val="active"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#1E7A3E;"></span>Aktive</div>
+          <div class="status-opt{{if not .Listing.Active}} on{{end}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);cursor:pointer;background:var(--bg);font-size:13px;color:var(--text-secondary);{{if not .Listing.Active}}background:var(--s-pending-bg);border-color:var(--s-pending-t);color:var(--s-pending-t);{{end}}" onclick="cpSelStatus(this)" data-val="inactive"><span class="status-dot" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#9A6F00;"></span>Çaktivizo</div>
+        </div>
+        <input type="hidden" name="status" id="cp-status" value="{{if .Listing.Active}}active{{else}}inactive{{end}}" />
+      </div>
+    </div>
+    {{end}}
+
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+        <div class="cp-ch-title">Opsionet</div>
+      </div>
+      <div class="cp-bd" style="padding:14px 16px">
+        <div class="cp-sw-row">
+          <div><div class="cp-sw-lbl">Shfaq numrin e telefonit</div><div class="cp-sw-sub">Dukshëm në postim</div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.ShowMobile}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+        </div>
+        <div class="cp-sw-row" style="border-bottom:none">
+          <div><div class="cp-sw-lbl">Postim i spikatur</div><div class="cp-sw-sub">6 kredite</div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.IsFeatured}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+        </div>
+        <input type="hidden" name="show_mobile" id="cp-show-mobile" value="{{if $.IsEdit}}{{if $.Listing.ShowMobile}}1{{else}}0{{end}}{{else}}0{{end}}" />
+        <input type="hidden" name="is_featured" id="cp-is-featured" value="{{if $.IsEdit}}{{if $.Listing.IsFeatured}}1{{else}}0{{end}}{{else}}0{{end}}" />
+      </div>
+    </div>
+
+    <div class="cp-card">
+      <div class="cp-ch">
+        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="cp-ch-title">{{if .IsEdit}}Përmbledhja{{else}}Përmbledhja{{end}}</div>
+      </div>
+      <div class="cp-bd" style="padding:14px 16px">
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Lloji</span><span class="cp-sum-val" id="cp-sum-type">{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}}Shitje{{else if eq .Listing.OfferType "rent"}}Qira{{else}}{{.Listing.OfferType}}{{end}}{{else}}Shitje{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Prona</span><span class="cp-sum-val" id="cp-sum-prop">{{if .IsEdit}}{{.Listing.Type}}{{else}}—{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Çmimi</span><span class="cp-sum-val" id="cp-sum-price">{{if .IsEdit}}{{.Listing.Price}} {{.Listing.Currency}}{{else}}—{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Qyteti</span><span class="cp-sum-val" id="cp-sum-city">{{if .IsEdit}}{{.Listing.City}}{{else}}—{{end}}</span></div>
+        <div class="cp-summary-item"><span class="cp-sum-lbl">Karakteristika</span><span class="cp-sum-val" id="cp-sum-chars">0</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button type="submit" class="btn-primary" style="width:100%;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>{{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo Postimin{{end}}</button>
+      <a href="/posts" class="btn-outline btn-sm" style="width:100%;justify-content:center">Anulo</a>
+      {{if .IsEdit}}
+      <button type="button" class="btn-outline btn-sm" style="width:100%;justify-content:center;background:var(--s-rejected-bg);color:var(--s-rejected-t);border-color:var(--s-rejected-bg);" onclick="if(confirm('Jeni i sigurt që doni ta fshini këtë postim?')){ var fd=new URLSearchParams();fd.append('id',{{.Listing.ID}});fd.append('_csrf',getCSRF());fetch('/api/posts/delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':getCSRF()},body:fd.toString()}).then(function(r){return r.json()}).then(function(d){if(d.success||d.message){window.location.href='/posts'}else{alert(d.error||'Gabim.')}}).catch(function(){alert('Gabim rrjeti.')}); }"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshi postimin</button>
+      {{end}}
+    </div>
+  </div>
+</div>
 </form>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    var createMap = null;
-    var createMapMarker = null;
+function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
+function escapeHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-    // Leaflet map
-    if (typeof L !== 'undefined') {
-        createMap = L.map('create-map-container', {
-            zoomControl: true,
-            attributionControl: true
-        }).setView([41.3275, 19.8187], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(createMap);
+function cpPickTag(el, name) {
+  document.querySelectorAll('.' + el.parentNode.className.replace(/ /g,'.') + ' .cp-tag').forEach(function(t) { t.classList.remove('on'); });
+  el.classList.add('on');
+  document.getElementById('cp-' + name).value = el.getAttribute('data-val');
+}
 
-        createMap.on('click', function(e) {
-            var lat = e.latlng.lat;
-            var lng = e.latlng.lng;
-            if (createMapMarker) {
-                createMapMarker.setLatLng(e.latlng);
-            } else {
-                createMapMarker = L.marker(e.latlng, {draggable:true}).addTo(createMap);
-                createMapMarker.on('dragend', function() {
-                    var ll = createMapMarker.getLatLng();
-                    document.getElementById('create-lat').value = ll.lat.toFixed(7);
-                    document.getElementById('create-lng').value = ll.lng.toFixed(7);
-                    document.getElementById('create-map-container').classList.remove('required-empty');
-                });
-            }
-            document.getElementById('create-lat').value = lat.toFixed(7);
-            document.getElementById('create-lng').value = lng.toFixed(7);
-            document.getElementById('create-map-container').classList.remove('required-empty');
-        });
-        setTimeout(function() {
-            if (createMap) createMap.invalidateSize();
-        }, 150);
+function cpSelStatus(el) {
+  document.querySelectorAll('.status-opt').forEach(function(s) { s.classList.remove('on'); s.style.background = ''; s.style.borderColor = ''; s.style.color = ''; });
+  el.classList.add('on');
+  el.style.background = 'var(--s-active-bg)'; el.style.borderColor = 'var(--s-active-t)'; el.style.color = 'var(--s-active-t)';
+  document.getElementById('cp-status').value = el.getAttribute('data-val');
+}
 
-        // If editing, place marker at existing coordinates
-        var editLat = document.getElementById('create-lat').value;
-        var editLng = document.getElementById('create-lng').value;
-        if (editLat && editLng) {
-            var lat = parseFloat(editLat);
-            var lng = parseFloat(editLng);
-            if (!isNaN(lat) && !isNaN(lng)) {
-                createMap.setView([lat, lng], 15);
-                createMapMarker = L.marker([lat, lng], {draggable:true}).addTo(createMap);
-                createMapMarker.on('dragend', function() {
-                    var ll = createMapMarker.getLatLng();
-                    document.getElementById('create-lat').value = ll.lat.toFixed(7);
-                    document.getElementById('create-lng').value = ll.lng.toFixed(7);
-                    document.getElementById('create-map-container').classList.remove('required-empty');
-                });
-            }
-        }
-    }
+function cpSwitchLang(el, lang) {
+  document.querySelectorAll('.cp-ltab').forEach(function(t) { t.classList.remove('on'); });
+  el.classList.add('on');
+  document.querySelectorAll('.cp-lpanel').forEach(function(p) { p.classList.remove('on'); });
+  document.getElementById('cp-lp-' + lang).classList.add('on');
+}
 
-    // ─── City autocomplete ────────────────────────────
-    (function() {
-        var citySearchDebounce = null;
-        var cityInput = document.getElementById('create-city');
-        var citySuggestions = document.getElementById('create-city-suggestions');
-        var countyInput = document.getElementById('create-county');
-        if (!cityInput || !citySuggestions) return;
+function cpToggleChar(el) {
+  el.classList.toggle('on');
+  var ids = [];
+  document.querySelectorAll('.cp-char.on').forEach(function(c) { ids.push(c.getAttribute('data-fid')); });
+  document.getElementById('cp-features').value = ids.join(',');
+  cpUpdateSummary();
+}
 
-        function getAddressPart(addr, keys) {
-            if (!addr) return '';
-            for (var i = 0; i < keys.length; i++) {
-                var v = addr[keys[i]];
-                if (v && typeof v === 'string' && v.trim() !== '') return v.trim();
-            }
-            return '';
-        }
+function cpUpdateSummary() {
+  var offerType = document.getElementById('cp-offer-type').value;
+  document.getElementById('cp-sum-type').textContent = offerType === 'sale' ? 'Shitje' : 'Qira';
+  var typeEl = document.getElementById('cp-type');
+  document.getElementById('cp-sum-prop').textContent = typeEl.options[typeEl.selectedIndex] ? typeEl.options[typeEl.selectedIndex].text : '—';
+  var price = document.getElementById('cp-price').value;
+  document.getElementById('cp-sum-price').textContent = price ? price + ' €' : '—';
+  var city = document.getElementById('cp-city').value;
+  document.getElementById('cp-sum-city').textContent = city || '—';
+  var ch = document.querySelectorAll('.cp-char.on').length;
+  document.getElementById('cp-sum-chars').textContent = ch;
+}
 
-        function cityNameFromResult(r) {
-            var addr = r.address || {};
-            return getAddressPart(addr, ['city', 'town', 'village', 'municipality', 'state_district']) || (r.display_name ? r.display_name.split(',')[0].trim() : '');
-        }
+function cpToggleChar(el) {
+  el.classList.toggle('on');
+  cpUpdateFeaturesInput();
+  cpUpdateSummary();
+}
 
-        function countyFromResult(r) {
-            var addr = r.address || {};
-            return getAddressPart(addr, ['county', 'state', 'municipality', 'state_district']) || '';
-        }
+function cpUpdateFeaturesInput() {
+  // Remove old feature_ids[] inputs
+  document.querySelectorAll('input[name="feature_ids[]"]').forEach(function(i) { i.remove(); });
+  // Add new ones from selected chars
+  document.querySelectorAll('.cp-char.on').forEach(function(c) {
+    var inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'feature_ids[]';
+    inp.value = c.getAttribute('data-fid');
+    document.getElementById('cpForm').appendChild(inp);
+  });
+}
 
-        function hideSuggestions() {
-            citySuggestions.classList.remove('show');
-            citySuggestions.style.display = 'none';
-        }
-
-        function showSuggestions(results) {
-            citySuggestions.innerHTML = '';
-            if (!results || results.length === 0) { hideSuggestions(); return; }
-            results.forEach(function(r) {
-                var lat = parseFloat(r.lat);
-                var lon = parseFloat(r.lon);
-                if (isNaN(lat) || isNaN(lon)) return;
-                var label = r.display_name || (cityNameFromResult(r) + ', ' + countyFromResult(r)) || 'Location';
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.style.cssText = 'display:block;width:100%;padding:8px 12px;text-align:left;font-size:13px;color:var(--text-primary);background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-family:inherit;';
-                btn.onmouseover = function() { this.style.background = 'var(--bg)'; };
-                btn.onmouseout = function() { this.style.background = 'none'; };
-                btn.textContent = label.length > 80 ? label.slice(0, 77) + '...' : label;
-                btn.dataset.lat = r.lat;
-                btn.dataset.lon = r.lon;
-                btn.dataset.city = cityNameFromResult(r);
-                btn.dataset.county = countyFromResult(r);
-                citySuggestions.appendChild(btn);
-            });
-            citySuggestions.style.display = 'block';
-            citySuggestions.classList.add('show');
-        }
-
-        function runSearch() {
-            var q = (cityInput.value || '').trim();
-            if (q.length < 2) { hideSuggestions(); return; }
-            var xhr = new XMLHttpRequest();
-            xhr.open('GET', '/api/geocode?q=' + encodeURIComponent(q) + '&limit=5&addressdetails=1', true);
-            xhr.onload = function() {
-                var data = [];
-                try { data = JSON.parse(xhr.responseText); } catch(e) {}
-                if (!Array.isArray(data)) data = [];
-                showSuggestions(data);
-            };
-            xhr.onerror = function() { hideSuggestions(); };
-            xhr.send();
-        }
-
-        cityInput.addEventListener('input', function() {
-            if (citySearchDebounce) clearTimeout(citySearchDebounce);
-            citySearchDebounce = setTimeout(runSearch, 300);
-        });
-        cityInput.addEventListener('focus', function() {
-            var q = (cityInput.value || '').trim();
-            if (q.length >= 2) runSearch();
-        });
-
-        citySuggestions.addEventListener('click', function(e) {
-            var btn = e.target;
-            if (!btn || !btn.dataset || !btn.dataset.city) return;
-            var cityVal = btn.dataset.city || cityInput.value;
-            var countyVal = btn.dataset.county || '';
-            var lat = btn.dataset.lat;
-            var lon = btn.dataset.lon;
-            cityInput.value = cityVal;
-            if (countyInput) countyInput.value = countyVal;
-            hideSuggestions();
-            // Move map to selected location
-            var latN = parseFloat(lat);
-            var lngN = parseFloat(lon);
-            if (!isNaN(latN) && !isNaN(lngN) && createMap) {
-                createMap.setView([latN, lngN], 13);
-                document.getElementById('create-map-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        });
-
-        document.addEventListener('click', function(e) {
-            if (!e.target || !e.target.closest) return;
-            if (e.target.closest('#create-city') || e.target.closest('#create-city-suggestions')) return;
-            hideSuggestions();
-        });
-    })();
-
-    // ─── Form submit validation (map pin required) ─────
-    document.getElementById('new-post-form').addEventListener('submit', function(e) {
-        var latInput = document.getElementById('create-lat');
-        var lngInput = document.getElementById('create-lng');
-        var mapContainer = document.getElementById('create-map-container');
-        var lat = (latInput && latInput.value) ? latInput.value.trim() : '';
-        var lng = (lngInput && lngInput.value) ? lngInput.value.trim() : '';
-        if (!lat || !lng) {
-            e.preventDefault();
-            if (mapContainer) { mapContainer.style.borderColor = '#E85D26'; mapContainer.style.boxShadow = '0 0 0 2px rgba(232,93,38,0.2)'; }
-            mapContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            alert('Ju lutem vendosni lokacionin në hartë.');
-            return;
-        }
-        mapContainer.style.borderColor = '';
-        mapContainer.style.boxShadow = '';
-
-        // AJAX submit with files from preview
-        e.preventDefault();
-        var form = this;
-        var fd = new FormData(form);
-        fd.delete('media[]');
-        mediaFiles.forEach(function(item) {
-            fd.append('media[]', item.file);
-        });
-        if (typeof getCSRFToken === 'function') {
-            fd.set('_csrf', getCSRFToken());
-        }
-        var btn = form.querySelector('button[type="submit"]');
-        if (btn) { btn.disabled = true; btn.textContent = 'Duke krijuar...'; }
-        fetch(form.action, { method: 'POST', body: fd, redirect: 'follow' })
-            .then(function(res) {
-                if (res.redirected) { window.location.href = res.url; }
-                else if (res.ok) { window.location.href = '/posts?created=1'; }
-                else { return res.text().then(function(t){ throw new Error(t); }); }
-            })
-            .catch(function(err) {
-                alert('Gabim gjatë dërgimit: ' + err.message);
-                if (btn) { btn.disabled = false; btn.textContent = 'Krijo postim'; }
-            });
-    });
-
-    var mediaFiles = [];
-    // ─── Media preview with thumbnails ────────────────
-    (function() {
-        var MAX_IMAGES = 10;
-        var mediaInput = document.getElementById('create-media');
-        var mediaPreviews = document.getElementById('create-media-previews');
-        var mediaClearBtn = document.getElementById('create-media-clear');
-        if (!mediaInput || !mediaPreviews) return;
-
-        function revokeAll() {
-            mediaFiles.forEach(function(item) { if (item.dataUrl) URL.revokeObjectURL(item.dataUrl); });
-            mediaFiles = [];
-        }
-
-        function renderPreviews() {
-            // Keep existing edit images (non-removed), remove any that are marked removed
-            var existing = document.querySelectorAll('.edit-image-item');
-            var removedList = [];
-            try { var r = JSON.parse(document.getElementById('removed-images').value || '[]'); removedList = r; } catch(e) {}
-            existing.forEach(function(el) {
-                var fn = el.getAttribute('data-filename');
-                el.style.display = removedList.indexOf(fn) !== -1 ? 'none' : '';
-            });
-            // Render new file previews
-            var newPreviews = mediaPreviews.querySelectorAll('.new-file-preview');
-            newPreviews.forEach(function(el) { el.remove(); });
-            mediaFiles.forEach(function(item, index) {
-                var wrap = document.createElement('div');
-                wrap.className = 'new-file-preview';
-                wrap.style.cssText = 'width:80px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;';
-                var img = document.createElement('img');
-                img.src = item.dataUrl;
-                img.alt = item.file.name || '';
-                img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;';
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.style.cssText = 'width:28px;height:28px;border-radius:50%;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
-                btn.innerHTML = '×';
-                btn.setAttribute('aria-label', 'Remove image');
-                btn.addEventListener('click', function() {
-                    URL.revokeObjectURL(item.dataUrl);
-                    mediaFiles.splice(index, 1);
-                    mediaInput.value = '';
-                    renderPreviews();
-                    if (mediaClearBtn) mediaClearBtn.style.display = mediaFiles.length ? '' : 'none';
-                });
-                wrap.appendChild(img);
-                wrap.appendChild(btn);
-                mediaPreviews.appendChild(wrap);
-            });
-            if (mediaClearBtn) mediaClearBtn.style.display = mediaFiles.length ? '' : 'none';
-        }
-
-        mediaInput.addEventListener('change', function() {
-            var files = this.files;
-            if (!files || !files.length) return;
-            var totalAfter = mediaFiles.length + files.length;
-            if (files.length > MAX_IMAGES || totalAfter > MAX_IMAGES) {
-                this.value = '';
-                alert('Maksimumi ' + MAX_IMAGES + ' imazhe lejohen. Ju zgjodhët ' + files.length + ' imazhe.');
-                return;
-            }
-            for (var i = 0; i < files.length; i++) {
-                var file = files[i];
-                if (!file.type || file.type.indexOf('image/') !== 0) continue;
-                var dataUrl = URL.createObjectURL(file);
-                mediaFiles.push({ file: file, dataUrl: dataUrl });
-            }
-            this.value = '';
-            renderPreviews();
-        });
-
-        if (mediaClearBtn) {
-            mediaClearBtn.addEventListener('click', function() {
-                revokeAll();
-                mediaInput.value = '';
-                renderPreviews();
-                mediaClearBtn.style.display = 'none';
-            });
-        }
-    })();
-
-    // ─── Edit mode: remove individual existing images ───
-    (function() {
-        var removedInput = document.getElementById('removed-images');
-        var removed = [];
-
-        function updateRemoved() {
-            if (removedInput) removedInput.value = JSON.stringify(removed);
-            document.querySelectorAll('.edit-image-item').forEach(function(el) {
-                var fn = el.getAttribute('data-filename');
-                var isRemoved = removed.indexOf(fn) !== -1;
-                el.style.opacity = isRemoved ? '0.3' : '1';
-                var label = el.querySelector('.edit-image-removed-label');
-                if (isRemoved && !label) {
-                    label = document.createElement('div');
-                    label.className = 'edit-image-removed-label';
-                    label.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;color:#E85D26;font-weight:700;text-align:center;background:rgba(255,255,255,0.9);padding:4px 6px;border-radius:4px;pointer-events:none;';
-                    label.textContent = 'U hoq';
-                    el.appendChild(label);
-                } else if (!isRemoved && label) {
-                    label.remove();
-                }
-            });
-        }
-
-        document.querySelectorAll('.edit-image-remove').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                var item = this.closest('.edit-image-item');
-                var fn = item.getAttribute('data-filename');
-                if (removed.indexOf(fn) === -1) {
-                    removed.push(fn);
-                    updateRemoved();
-                }
-            });
-        });
-    })();
-
-    // ─── Suggest button logic ─────────────────────────
-    var suggestBtn = document.getElementById('create-suggest-btn');
-    var titleEl = document.getElementById('create-title');
-    var descEl = document.getElementById('create-content');
-    
-    function updateSuggestBtn() {
-        suggestBtn.disabled = !((titleEl.value || '').trim()) && !((descEl.value || '').trim());
-    }
-    updateSuggestBtn();
-    titleEl.addEventListener('input', updateSuggestBtn);
-    descEl.addEventListener('input', updateSuggestBtn);
-
-    suggestBtn.addEventListener('click', function() {
-        var titleText = (titleEl.value || '').trim();
-        var descText = (descEl.value || '').trim();
-        if (!titleText && !descText) return;
-
-        suggestBtn.disabled = true;
-        suggestBtn.textContent = 'Duke sugjeruar...';
-
-        var fd = new FormData();
-        fd.append('_csrf', getCSRFToken());
-        fd.append('title', titleText);
-        fd.append('description', descText);
-
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/ai/suggest');
-        xhr.onload = function() {
-            suggestBtn.disabled = false;
-            suggestBtn.textContent = 'Suggest a better version';
-            try {
-                var res = JSON.parse(xhr.responseText);
-                if (res.status === 'success' && (res.title || res.description)) {
-                    var titleSugg = document.getElementById('create-title-suggestion');
-                    var descSugg = document.getElementById('create-content-suggestion');
-                    if (res.title && titleSugg) { titleSugg.textContent = res.title; titleSugg.style.display = 'block'; }
-                    if (res.description && descSugg) { descSugg.textContent = res.description; descSugg.style.display = 'block'; }
-                    document.getElementById('btn-apply-suggest-create').style.display = 'inline-flex';
-                } else {
-                    var errEl = document.getElementById('create-content-error');
-                    if (errEl) { errEl.textContent = res.message || 'Nuk u arrit të merret një sugjerim.'; errEl.style.display = 'block'; }
-                }
-            } catch(e) {
-                var errEl = document.getElementById('create-content-error');
-                if (errEl) { errEl.textContent = 'Gabim në përpunimin e përgjigjes.'; errEl.style.display = 'block'; }
-            }
-        };
-        xhr.onerror = function() {
-            suggestBtn.disabled = false;
-            suggestBtn.textContent = 'Suggest a better version';
-        };
-        xhr.send(fd);
-    });
-
-    // Apply suggest
-    document.getElementById('btn-apply-suggest-create').addEventListener('click', function() {
-        var titleSugg = document.getElementById('create-title-suggestion');
-        var descSugg = document.getElementById('create-content-suggestion');
-        if (titleSugg && titleSugg.textContent && titleEl) titleEl.value = titleSugg.textContent;
-        if (descSugg && descSugg.textContent && descEl) descEl.value = descSugg.textContent;
-    });
-
-    // ─── Translate button logic ─────────────────────
-    document.getElementById('btn-translate-en').addEventListener('click', function() {
-        var btn = this;
-        var titleText = (titleEl.value || '').trim();
-        var descText = (descEl.value || '').trim();
-        if (!titleText && !descText) return;
-
-        btn.disabled = true;
-        btn.textContent = 'Duke përkthyer...';
-
-        var fd = new FormData();
-        fd.append('_csrf', getCSRFToken());
-        fd.append('title', titleText);
-        fd.append('description', descText);
-
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/ai/translate');
-        xhr.onload = function() {
-            btn.disabled = false;
-            btn.textContent = 'Perkthe';
-            try {
-                var res = JSON.parse(xhr.responseText);
-                if (res.status === 'success') {
-                    var enTitleSugg = document.getElementById('create-title_english-suggestion');
-                    var enDescSugg = document.getElementById('create-description_english-suggestion');
-                    var itTitleSugg = document.getElementById('create-title_italian-suggestion');
-                    var itDescSugg = document.getElementById('create-description_italian-suggestion');
-                        
-                    if (res.title_english && enTitleSugg) { enTitleSugg.textContent = res.title_english; enTitleSugg.style.display = 'block'; }
-                    if (res.description_english && enDescSugg) { enDescSugg.textContent = res.description_english; enDescSugg.style.display = 'block'; }
-                    if (res.title_italian && itTitleSugg) { itTitleSugg.textContent = res.title_italian; itTitleSugg.style.display = 'block'; }
-                    if (res.description_italian && itDescSugg) { itDescSugg.textContent = res.description_italian; itDescSugg.style.display = 'block'; }
-                    document.getElementById('btn-apply-translate-create').style.display = 'inline-flex';
-                }
-            } catch(e) {}
-        };
-        xhr.onerror = function() {
-            btn.disabled = false;
-            btn.textContent = 'Perkthe';
-        };
-        xhr.send(fd);
-    });
-
-    // Apply translate
-    document.getElementById('btn-apply-translate-create').addEventListener('click', function() {
-        var enTitleSugg = document.getElementById('create-title_english-suggestion');
-        var enDescSugg = document.getElementById('create-description_english-suggestion');
-        var itTitleSugg = document.getElementById('create-title_italian-suggestion');
-        var itDescSugg = document.getElementById('create-description_italian-suggestion');
-        if (enTitleSugg && enTitleSugg.textContent) document.getElementById('create-title_english').value = enTitleSugg.textContent;
-        if (enDescSugg && enDescSugg.textContent) document.getElementById('create-description_english').value = enDescSugg.textContent;
-        if (itTitleSugg && itTitleSugg.textContent) document.getElementById('create-title_italian').value = itTitleSugg.textContent;
-        if (itDescSugg && itDescSugg.textContent) document.getElementById('create-description_italian').value = itDescSugg.textContent;
-    });
+// Toggle switches → hidden inputs
+document.querySelectorAll('.cp-sw-track').forEach(function(sw) {
+  sw.addEventListener('click', function() {
+    var target = this;
+    setTimeout(function() {
+      var inputs = target.parentNode.parentNode.querySelectorAll('input[type="hidden"]');
+      var siblings = target.parentNode.parentNode.querySelectorAll('.cp-sw-track');
+      siblings.forEach(function(s, i) { if (inputs[i]) inputs[i].value = s.classList.contains('on') ? '1' : '0'; });
+    }, 10);
+  });
 });
-</script>
 
-<style>
-.suggestion-hint {
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-size: 13px;
-    line-height: 1.5;
-    margin-top: 4px;
+// Language descriptions for suggest/translate
+var cpDescs = {
+  sq: '{{if $.IsEdit}}{{$.Listing.Description}}{{end}}',
+  en: '{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}',
+  it: '{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}'
+};
+
+function cpSuggest() {
+  var title = document.getElementById('cp-title').value.trim();
+  var desc = document.getElementById('cp-desc').value.trim();
+  var box = document.getElementById('cpSuggestBox');
+  var err = document.getElementById('cpSuggestErr');
+  var appBtn = document.getElementById('cpApplySuggestBtn');
+  box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none';
+  if (!title && !desc) { err.textContent = 'Shkruaj titullin ose përshkrimin fillimisht.'; err.style.display = 'block'; return; }
+  var btn = document.getElementById('cpSuggestBtn');
+  btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
+  var fd = new URLSearchParams();
+  fd.append('title', title);
+  fd.append('description', desc);
+  fetch('/api/ai/suggest', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+    body: fd.toString()
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    btn.disabled = false; btn.textContent = 'Sugjero me AI';
+    if (resp.status === 'success' && (resp.title || resp.description || resp.improved_title || resp.improved_description)) {
+      var improvedDesc = resp.description || resp.improved_description || desc;
+      var improvedTitle = resp.title || resp.improved_title || '';
+      box.textContent = improvedDesc + (improvedTitle ? '\n\n[Suggested title: ' + improvedTitle + ']' : '');
+      box.style.display = 'block';
+      appBtn.style.display = 'inline-flex';
+    } else {
+      err.textContent = resp.message || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
+    }
+  })
+  .catch(function() { btn.disabled = false; btn.textContent = 'Sugjero me AI'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
 }
-.suggestion-error {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-size: 13px;
-    margin-top: 4px;
+
+function cpApplySuggest() {
+  var box = document.getElementById('cpSuggestBox');
+  if (box && box.textContent) {
+    var txt = box.textContent;
+    var titleMatch = txt.match(/\[Suggested title: ([^\]]+)\]/);
+    if (titleMatch) {
+      document.getElementById('cp-title').value = titleMatch[1];
+      document.getElementById('cp-desc').value = txt.replace(/\n\n\[Suggested title: [^\]]+\]/, '');
+    } else {
+      document.getElementById('cp-desc').value = txt;
+    }
+  }
+  document.getElementById('cpApplySuggestBtn').style.display = 'none';
+  box.style.display = 'none';
 }
-.btn-outline {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
+
+function cpTranslate() {
+  var title = document.getElementById('cp-title').value.trim();
+  var desc = document.getElementById('cp-desc').value.trim();
+  var enBox = document.getElementById('cpTransEnBox');
+  var itBox = document.getElementById('cpTransItBox');
+  var enErr = document.getElementById('cpTransEnErr');
+  var itErr = document.getElementById('cpTransItErr');
+  var appBtn = document.getElementById('cpApplyTransBtn');
+  enBox.style.display = 'none'; itBox.style.display = 'none';
+  enErr.style.display = 'none'; itErr.style.display = 'none';
+  appBtn.style.display = 'none';
+  if (!title && !desc) { enErr.textContent = 'Shkruaj titullin ose përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
+  var btn = document.getElementById('cpTransBtn');
+  btn.disabled = true; btn.textContent = 'Duke përkthyer...';
+  var fd = new URLSearchParams();
+  fd.append('title', title);
+  fd.append('description', desc);
+  fetch('/api/ai/translate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
+    body: fd.toString()
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    btn.disabled = false; btn.textContent = 'Përkthe';
+    if (resp.title_english || resp.description_english || resp.title_italian) {
+      var txt = '';
+      if (resp.title_english) txt += 'EN Title: ' + resp.title_english + '\n';
+      if (resp.description_english) txt += 'EN: ' + resp.description_english + '\n\n';
+      if (resp.title_italian) txt += 'IT Title: ' + resp.title_italian + '\n';
+      if (resp.description_italian) txt += 'IT: ' + resp.description_italian;
+      enBox.textContent = resp.description_english || ''; enBox.style.display = resp.description_english ? 'block' : 'none';
+      itBox.textContent = resp.description_italian || ''; itBox.style.display = resp.description_italian ? 'block' : 'none';
+      // Store titles for apply
+      enBox.setAttribute('data-title', resp.title_english || '');
+      itBox.setAttribute('data-title', resp.title_italian || '');
+      appBtn.style.display = 'inline-flex';
+    } else {
+      enErr.textContent = resp.message || 'Përkthimi nuk u mor.'; enErr.style.display = 'block';
+    }
+  })
+  .catch(function() { btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
 }
-.btn-outline:hover:not(:disabled) {
-    background: var(--bg);
-    border-color: var(--brand);
+
+function cpApplyTrans() {
+  var enB = document.getElementById('cpTransEnBox');
+  var itB = document.getElementById('cpTransItBox');
+  if (enB.textContent) { document.getElementById('cp-desc-en').value = enB.textContent; }
+  if (enB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = enB.getAttribute('data-title'); }
+  if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
+  if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
+  document.getElementById('cpApplyTransBtn').style.display = 'none';
+  enB.style.display = 'none'; itB.style.display = 'none';
 }
-.btn-outline:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+
+// Accumulate files for submission
+window.cpFiles = [];
+
+function cpPreviewImages(input) {
+  if (!input.files || !input.files.length) return;
+  Array.from(input.files).forEach(function(file) {
+    window.cpFiles.push(file);
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var div = cpCreateThumb(e.target.result, file.name);
+      document.getElementById('cp-img-preview').appendChild(div);
+      cpThumbRefreshBadges(document.getElementById('cp-img-preview'));
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
 }
-</style>
+
+function cpSubmitForm(form) {
+  var fd = new FormData(form);
+  // Append all accumulated files
+  window.cpFiles.forEach(function(f) { fd.append('media[]', f); });
+  // Submit via fetch
+  var btn = form.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Duke ruajtur...'; }
+  fetch(form.action, { method: 'POST', headers: {'X-CSRF-Token': getCSRF()}, body: fd })
+    .then(function(r) {
+      if (r.redirected) { window.location.href = r.url; return; }
+      return r.json().then(function(d) {
+        if (d.success || d.message || d.id) {
+          window.location.href = '/posts';
+        } else {
+          alert(d.error || 'Gabim gjatë ruajtjes.');
+          if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || 'Ruaj'; }
+        }
+      });
+    })
+    .catch(function() {
+      alert('Gabim rrjeti.');
+      if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || 'Ruaj'; }
+    });
+  return false;
+}
+
+// Edit mode: existing images from server
+(function() {
+  var preview = document.getElementById('cp-img-preview');
+  if (!preview) return;
+  preview.querySelectorAll('.cp-img-thumb[data-filename]').forEach(function(el) {
+    el.draggable = true;
+    cpAddDragListeners(el);
+    cpAddDeleteBtn(el);
+  });
+  cpThumbRefreshBadges(preview);
+})();
+
+function cpCreateThumb(src, filename) {
+  var div = document.createElement('div');
+  div.className = 'cp-img-thumb';
+  div.setAttribute('draggable', 'true');
+  div.style.cssText = 'position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
+  div.innerHTML = '<img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" />';
+  cpAddDeleteBtn(div);
+  cpAddDragListeners(div);
+  return div;
+}
+
+function cpAddDeleteBtn(div) {
+  var del = document.createElement('button');
+  del.type = 'button';
+  del.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  del.style.cssText = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2;';
+  del.onclick = function(e) {
+    e.stopPropagation();
+    var parent = this.parentNode;
+    parent.parentNode.removeChild(parent);
+    cpThumbRefreshBadges(document.getElementById('cp-img-preview'));
+  };
+  div.appendChild(del);
+}
+
+function cpAddDragListeners(el) {
+  el.addEventListener('dragstart', function(e) {
+    e.dataTransfer.setData('text/plain', '');
+    this.classList.add('cp-dragging');
+  });
+  el.addEventListener('dragend', function() {
+    this.classList.remove('cp-dragging');
+  });
+  el.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    var preview = this.parentNode;
+    var after = Array.from(preview.children).indexOf(this);
+    var dragged = preview.querySelector('.cp-dragging');
+    if (dragged && dragged !== this) {
+      preview.insertBefore(dragged, after > Array.from(preview.children).indexOf(dragged) ? this.nextSibling : this);
+    }
+  });
+}
+
+function cpThumbRefreshBadges(preview) {
+  if (!preview) return;
+  // Remove all badges
+  preview.querySelectorAll('.cp-img-thumb .cp-primary-badge').forEach(function(b) { b.remove(); });
+  // Add badge to first
+  var first = preview.querySelector('.cp-img-thumb');
+  if (first) {
+    var badge = document.createElement('span');
+    badge.className = 'cp-primary-badge';
+    badge.textContent = 'Kryesor';
+    badge.style.cssText = 'position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,0.55);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;z-index:2;';
+    first.appendChild(badge);
+  }
+}
+
+// ─── Map ───
+(function() {
+  var mapEl = document.getElementById('cp-map');
+  if (!mapEl || typeof L === 'undefined') return;
+  var lat = {{if $.IsEdit}}{{if $.EditLat}}{{$.EditLat}}{{else}}41.3275{{end}}{{else}}41.3275{{end}};
+  var lng = {{if $.IsEdit}}{{if $.EditLng}}{{$.EditLng}}{{else}}19.8187{{end}}{{else}}19.8187{{end}};
+  var map = L.map(mapEl).setView([lat, lng], 13);
+  window.cpMap = map;
+  window.cpMapMarker = null;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18}).addTo(map);
+  var marker = null;
+  if (document.getElementById('cp-lat').value && document.getElementById('cp-lng').value) {
+    marker = L.marker([lat, lng], {draggable:true}).addTo(map);
+    marker.on('dragend', function() {
+      var ll = marker.getLatLng();
+      document.getElementById('cp-lat').value = ll.lat.toFixed(7);
+      document.getElementById('cp-lng').value = ll.lng.toFixed(7);
+    });
+  }
+  map.on('click', function(e) {
+    if (marker) map.removeLayer(marker);
+    marker = L.marker(e.latlng, {draggable:true}).addTo(map);
+    document.getElementById('cp-lat').value = e.latlng.lat.toFixed(7);
+    document.getElementById('cp-lng').value = e.latlng.lng.toFixed(7);
+    marker.on('dragend', function() {
+      var ll = marker.getLatLng();
+      document.getElementById('cp-lat').value = ll.lat.toFixed(7);
+      document.getElementById('cp-lng').value = ll.lng.toFixed(7);
+    });
+  });
+  setTimeout(function() { map.invalidateSize(); }, 150);
+  // Update summary when city changes
+  document.getElementById('cp-city').addEventListener('input', cpUpdateSummary);
+})();
+
+// ─── City Autocomplete ───
+(function() {
+  var debounce = null;
+  var cityInput = document.getElementById('cp-city');
+  var citySugg = document.getElementById('cp-city-suggestions');
+  var countyInput = document.getElementById('cp-county');
+  if (!cityInput || !citySugg) return;
+
+  function addrPart(addr, keys) {
+    if (!addr) return '';
+    for (var i = 0; i < keys.length; i++) {
+      var v = addr[keys[i]];
+      if (v && typeof v === 'string' && v.trim() !== '') return v.trim();
+    }
+    return '';
+  }
+
+  function cityName(r) { return addrPart(r.address || {}, ['city','town','village','municipality','state_district']) || (r.display_name ? r.display_name.split(',')[0].trim() : ''); }
+  function countyName(r) { return addrPart(r.address || {}, ['county','state','municipality','state_district']) || ''; }
+
+  function hideS() { citySugg.style.display = 'none'; }
+  function showS(results) {
+    citySugg.innerHTML = '';
+    if (!results || results.length === 0) { hideS(); return; }
+    results.forEach(function(r) {
+      var lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+      if (isNaN(lat) || isNaN(lon)) return;
+      var label = r.display_name || (cityName(r) + ', ' + countyName(r)) || 'Location';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = 'display:block;width:100%;padding:8px 12px;text-align:left;font-size:13px;color:var(--text-primary);background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-family:inherit;';
+      btn.onmouseover = function() { this.style.background = 'var(--bg)'; };
+      btn.onmouseout = function() { this.style.background = 'none'; };
+      btn.textContent = label.length > 80 ? label.slice(0, 77) + '...' : label;
+      btn.dataset.lat = r.lat;
+      btn.dataset.lon = r.lon;
+      btn.dataset.city = cityName(r);
+      btn.dataset.county = countyName(r);
+      citySugg.appendChild(btn);
+    });
+    citySugg.style.display = 'block';
+  }
+
+  function doSearch() {
+    var q = (cityInput.value || '').trim();
+    if (q.length < 2) { hideS(); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/geocode?q=' + encodeURIComponent(q) + '&limit=5&addressdetails=1', true);
+    xhr.onload = function() {
+      var data = [];
+      try { data = JSON.parse(xhr.responseText); } catch(e) {}
+      if (!Array.isArray(data)) data = [];
+      showS(data);
+    };
+    xhr.onerror = function() { hideS(); };
+    xhr.send();
+  }
+
+  cityInput.addEventListener('input', function() {
+    if (debounce) clearTimeout(debounce);
+    debounce = setTimeout(doSearch, 300);
+  });
+  cityInput.addEventListener('focus', function() {
+    var q = (cityInput.value || '').trim();
+    if (q.length >= 2) doSearch();
+  });
+
+  citySugg.addEventListener('click', function(e) {
+    var btn = e.target;
+    if (!btn || !btn.dataset || !btn.dataset.city) return;
+    cityInput.value = btn.dataset.city || cityInput.value;
+    if (countyInput) countyInput.value = btn.dataset.county || '';
+    hideS();
+    // Move map
+    var lat = parseFloat(btn.dataset.lat);
+    var lng = parseFloat(btn.dataset.lon);
+    if (!isNaN(lat) && !isNaN(lng) && typeof window.cpMap !== 'undefined' && window.cpMap) {
+      window.cpMap.setView([lat, lng], 13);
+      document.getElementById('cp-lat').value = '';
+      document.getElementById('cp-lng').value = '';
+    }
+    cpUpdateSummary();
+  });
+
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest && (e.target.closest('#cp-city') || e.target.closest('#cp-city-suggestions'))) return;
+    hideS();
+  });
+})();
+
+// ─── Init summary ───
+cpUpdateSummary();
+
+// ─── Restore selected features on edit ───
+(function() {
+  var ids = '{{if $.IsEdit}}{{range $k, $v := $.SelectedFeatures}}{{$k}},{{end}}{{end}}'.split(',').filter(function(x) { return x; });
+  if (ids.length > 0) {
+    document.querySelectorAll('.cp-char').forEach(function(el) {
+      if (ids.indexOf(el.getAttribute('data-fid')) !== -1) {
+        el.classList.add('on');
+      }
+    });
+    cpUpdateFeaturesInput();
+    cpUpdateSummary();
+  }
+})();
+</script>
 {{end}}

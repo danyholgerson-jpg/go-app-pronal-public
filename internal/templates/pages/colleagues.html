@@ -18,19 +18,23 @@
                 <div id="invite-msg" style="margin-top:6px;font-size:12px;display:none;"></div>
             </div>
             {{end}}
-            <table class="data-table" id="members-table">
+            <div class="ap-tbl-wrap" id="memTblWrap">
+            <table class="ap-table" id="members-table">
                 <thead>
                     <tr>
+                        <th style="width:36px">#</th>
                         <th>Emri</th>
                         <th>Email</th>
+                        <th>Roli</th>
                         <th>Statusi</th>
-                        {{if .IsManager}}<th>Veprime</th>{{end}}
+                        {{if .IsManager}}<th style="width:90px">Veprime</th>{{end}}
                     </tr>
                 </thead>
                 <tbody id="members-tbody">
-                    <tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>
+                    <tr><td colspan="{{if .IsManager}}6{{else}}5{{end}}" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 <script>
@@ -40,49 +44,58 @@ function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() 
 function loadTeamMembers() {
     var tbody = document.getElementById('members-tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>';
-    fetch('/api/agency/members')
+    var cols = {{if .IsManager}}6{{else}}5{{end}};
+    tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    fetch('/api/agency/{{.AgencyID}}/members')
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            if (data.success && data.members && data.members.length > 0) {
-                var html = '';
-                data.members.forEach(function(m) {
+            if (!data || !Array.isArray(data)) {
+                tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka anëtarë.</td></tr>';
+                return;
+            }
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka anëtarë.</td></tr>';
+                return;
+            }
+            var html = '';
+            data.forEach(function(m, i) {
                     var name = escapeHtml(m.first_name && m.last_name ? m.first_name + ' ' + m.last_name : (m.email || 'Anonim'));
                     var email = escapeHtml(m.email || '');
-                    var status = m.status === 'active' ? '<span class="badge badge-green">Aktiv</span>' :
-                                 m.status === 'pending' ? '<span class="badge badge-amber">Në pritje</span>' :
-                                 '<span class="badge badge-gray">' + escapeHtml(m.status || '-') + '</span>';
+                    var status = m.status === 'active' ? '<span class="ap-sp ap-s-act"><span class="ap-sp-dot"></span>Aktiv</span>' :
+                                 m.status === 'pending' ? '<span class="ap-sp ap-s-pen"><span class="ap-sp-dot"></span>Në pritje</span>' :
+                                 '<span class="ap-sp ap-s-rej"><span class="ap-sp-dot"></span>' + escapeHtml(m.status || '-') + '</span>';
+                    var role = m.is_manager ? '<span class="ap-tb" style="background:var(--brand-10);color:var(--brand);">Menaxher</span>' : '<span class="ap-tb" style="background:var(--bg);color:var(--text-muted);">Agjent</span>';
                     html += '<tr>';
-                    html += '<td>' + name + '</td>';
-                    html += '<td>' + email + '</td>';
+                    html += '<td class="ap-num">' + (i + 1) + '</td>';
+                    html += '<td><div class="ap-tt">' + name + '</div></td>';
+                    html += '<td style="font-size:12px;color:var(--text-secondary);">' + email + '</td>';
+                    html += '<td>' + role + '</td>';
                     html += '<td>' + status + '</td>';
                     {{if .IsManager}}
                     html += '<td>';
-                    if (m.status === 'active' || m.status === 'pending') {
-                        html += '<button class="btn btn-sm btn-danger" onclick="removeMember(\'' + escapeHtml(m.email) + '\')">Hiq</button>';
+                    if (m.is_manager) {
+                        html += '<span style="font-size:11px;color:var(--text-muted);">—</span>';
+                    } else if (m.status === 'active' || m.status === 'pending') {
+                        html += '<button class="ap-ab ap-ab-del" onclick="removeMember(' + m.id + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hiq</button>';
+                    } else {
+                        html += '<span style="font-size:11px;color:var(--text-muted);">—</span>';
                     }
                     html += '</td>';
                     {{end}}
                     html += '</tr>';
                 });
                 tbody.innerHTML = html;
-            } else {
-                tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--text-muted);">Nuk ka anëtarë.</td></tr>';
-            }
         })
         .catch(function() {
-            tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}4{{else}}3{{end}}" style="text-align:center;color:var(--danger);">Gabim gjatë ngarkimit.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim gjatë ngarkimit.</td></tr>';
         });
 }
 
-function removeMember(email) {
+function removeMember(userId) {
     if (!confirm('Jeni i sigurt që doni ta hiqni këtë anëtar?')) return;
-    var fd = new URLSearchParams();
-    fd.append('email', email);
-    fetch('/api/agency/remove-member', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: fd.toString()
+    fetch('/api/agency/{{.AgencyID}}/members/' + userId, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': getCSRF() }
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
@@ -91,6 +104,25 @@ function removeMember(email) {
     })
     .catch(function() { alert('Gabim rrjeti.'); });
 }
+
+// Draggable scroll
+(function() {
+    var wrap = document.getElementById('memTblWrap');
+    if (!wrap) return;
+    var isDown = false, startX = 0, scrollLeft = 0;
+    wrap.addEventListener('mousedown', function(e) {
+        if (e.target.closest('button') || e.target.closest('th')) return;
+        isDown = true; wrap.classList.add('dragging');
+        startX = e.pageX - wrap.offsetLeft; scrollLeft = wrap.scrollLeft;
+    });
+    wrap.addEventListener('mouseleave', function() { isDown = false; wrap.classList.remove('dragging'); });
+    wrap.addEventListener('mouseup', function() { isDown = false; wrap.classList.remove('dragging'); });
+    wrap.addEventListener('mousemove', function(e) {
+        if (!isDown) return; e.preventDefault();
+        var x = e.pageX - wrap.offsetLeft;
+        wrap.scrollLeft = scrollLeft - (x - startX);
+    });
+})();
 
 (function() {
     loadTeamMembers();

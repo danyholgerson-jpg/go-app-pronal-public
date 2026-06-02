@@ -32,49 +32,53 @@ function getAgencyID() {
 function loadMembershipRequests() {
     var tbody = document.getElementById('requests-tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Duke ngarkuar...</td></tr>';
-    fetch('/api/agency/requests')
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    fetch('/api/agency/{{.AgencyID}}/members')
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            if (data.success && data.requests && data.requests.length > 0) {
-                var html = '';
-                data.requests.forEach(function(req) {
-                    var name = escapeHtml(req.first_name && req.last_name ? req.first_name + ' ' + req.last_name : (req.email || 'Anonim'));
-                    var email = escapeHtml(req.email || '');
-                    var date = req.created_at ? req.created_at : '-';
-                    var uid = req.user_id || '';
-                    html += '<tr>';
-                    html += '<td>' + name + '</td>';
-                    html += '<td>' + email + '</td>';
-                    html += '<td>' + escapeHtml(date) + '</td>';
-                    html += '<td>';
-                    html += '<button class="btn btn-sm btn-success" onclick="approveMember(\'' + escapeHtml(uid) + '\')">Prano</button> ';
-                    html += '<button class="btn btn-sm btn-danger" onclick="rejectMember(\'' + escapeHtml(uid) + '\')">Refuzo</button>';
-                    html += '</td>';
-                    html += '</tr>';
-                });
-                tbody.innerHTML = html;
-            } else {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Nuk ka kërkesa.</td></tr>';
+            if (!data || !Array.isArray(data)) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka kërkesa.</td></tr>';
+                return;
             }
+            // Filter only pending requests
+            var pending = data.filter(function(m) { return m.status === 'pending'; });
+            if (pending.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka kërkesa.</td></tr>';
+                return;
+            }
+            var html = '';
+            pending.forEach(function(req) {
+                var name = escapeHtml(req.first_name && req.last_name ? req.first_name + ' ' + req.last_name : (req.email || 'Anonim'));
+                var email = escapeHtml(req.email || '');
+                var date = req.created_at ? req.created_at.split('T')[0] : '-';
+                var uid = req.id || '';
+                html += '<tr>';
+                html += '<td>' + name + '</td>';
+                html += '<td>' + email + '</td>';
+                html += '<td>' + escapeHtml(date) + '</td>';
+                html += '<td>';
+                html += '<button class="btn btn-sm" style="background:var(--s-active-bg);color:var(--s-active-t);border:1px solid var(--s-active-bg);border-radius:8px;margin-right:4px;padding:4px 12px;cursor:pointer;font-size:12px;" onclick="approveMember(' + uid + ')">Prano</button> ';
+                html += '<button class="btn btn-sm" style="background:var(--s-rejected-bg);color:var(--s-rejected-t);border:1px solid var(--s-rejected-bg);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:12px;" onclick="rejectMember(' + uid + ')">Refuzo</button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
         })
         .catch(function() {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);">Gabim gjatë ngarkimit.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim gjatë ngarkimit.</td></tr>';
         });
 }
 
 function approveMember(userID) {
     if (!confirm('A jeni i sigurt që doni ta pranoni këtë anëtar?')) return;
-    var fd = new URLSearchParams();
-    fd.append('user_id', userID);
-    fetch('/api/agency/approve-request', {
+    fetch('/api/agency/approve-member', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: fd.toString()
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+        body: JSON.stringify({user_id: userID, group_id: 1, action: 'approve'})
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { loadMembershipRequests(); }
+        if (data.success || data.message) { loadMembershipRequests(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });
@@ -82,16 +86,14 @@ function approveMember(userID) {
 
 function rejectMember(userID) {
     if (!confirm('A jeni i sigurt që doni ta refuzoni këtë anëtar?')) return;
-    var fd = new URLSearchParams();
-    fd.append('user_id', userID);
-    fetch('/api/agency/reject-request', {
+    fetch('/api/agency/approve-member', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-        body: fd.toString()
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+        body: JSON.stringify({user_id: userID, group_id: 1, action: 'reject'})
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        if (data.success) { loadMembershipRequests(); }
+        if (data.success || data.message) { loadMembershipRequests(); }
         else { alert(data.error || 'Gabim.'); }
     })
     .catch(function() { alert('Gabim rrjeti.'); });

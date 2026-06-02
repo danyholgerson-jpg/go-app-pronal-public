@@ -696,16 +696,32 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		addField("lng", *input.Lng)
 	}
 	if input.Facebook != nil {
-		addField("facebook", *input.Facebook)
+		if *input.Facebook == "" {
+			addField("facebook", nil)
+		} else {
+			addField("facebook", *input.Facebook)
+		}
 	}
 	if input.Instagram != nil {
-		addField("instagram", *input.Instagram)
+		if *input.Instagram == "" {
+			addField("instagram", nil)
+		} else {
+			addField("instagram", *input.Instagram)
+		}
 	}
 	if input.Twitter != nil {
-		addField("twitter", *input.Twitter)
+		if *input.Twitter == "" {
+			addField("twitter", nil)
+		} else {
+			addField("twitter", *input.Twitter)
+		}
 	}
 	if input.Linkedin != nil {
-		addField("linkedin", *input.Linkedin)
+		if *input.Linkedin == "" {
+			addField("linkedin", nil)
+		} else {
+			addField("linkedin", *input.Linkedin)
+		}
 	}
 	if input.Active != nil {
 		addField("is_active", *input.Active)
@@ -724,13 +740,25 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		addField("description_it", *input.DescriptionIt)
 	}
 	if input.Youtube != nil {
-		addField("youtube", *input.Youtube)
+		if *input.Youtube == "" {
+			addField("youtube", nil)
+		} else {
+			addField("youtube", *input.Youtube)
+		}
 	}
 	if input.Tiktok != nil {
-		addField("tiktok", *input.Tiktok)
+		if *input.Tiktok == "" {
+			addField("tiktok", nil)
+		} else {
+			addField("tiktok", *input.Tiktok)
+		}
 	}
 	if input.Whatsapp != nil {
-		addField("whatsapp", *input.Whatsapp)
+		if *input.Whatsapp == "" {
+			addField("whatsapp", nil)
+		} else {
+			addField("whatsapp", *input.Whatsapp)
+		}
 	}
 	if input.YearCreated != nil {
 		addField("year_created", *input.YearCreated)
@@ -839,12 +867,14 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 
 	rows, err := h.UserModel.DB.Query(
 		`SELECT u.id, u.first_name, u.last_name, u.email, COALESCE(u.avatar_link, '') as avatar,
-		        gm.status, gm.group_id
+		        gm.status, gm.group_id,
+		        (a.agency_manager_id = u.id) as is_manager
 		 FROM users u
 		 JOIN group_members gm ON gm.user_id = u.id
 		 JOIN "groups" g ON g.id = gm.group_id
+		 JOIN agencies a ON a.id = g.agency_id
 		 WHERE g.agency_id = $1
-		 ORDER BY gm.status ASC, u.first_name ASC`,
+		 ORDER BY is_manager DESC, gm.status ASC, u.first_name ASC`,
 		id,
 	)
 	if err != nil {
@@ -862,11 +892,12 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 		Avatar    string `json:"avatar"`
 		Status    string `json:"status"`
 		GroupID   int    `json:"group_id"`
+		IsManager bool   `json:"is_manager"`
 	}
 	var members []member
 	for rows.Next() {
 		var m member
-		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status, &m.GroupID); err != nil {
+		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status, &m.GroupID, &m.IsManager); err != nil {
 			log.Printf("scan member error: %v", err)
 			continue
 		}
@@ -974,6 +1005,16 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+	if userID == uid {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Menaxheri nuk mund të heqë veten nga ekipi.",
+		})
 		return
 	}
 
@@ -1112,7 +1153,8 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 	rows, err := h.UserModel.DB.Query(
 		`SELECT l.id, l.title, COALESCE(l.title_english, ''), COALESCE(l.title_italian, ''),
 		        COALESCE(l.description, ''), l.offer_type, l.type, l.status, l.created_at, l.active,
-		        COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.username, '')
+		        COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.username, ''),
+		        l.image
 		 FROM listings l
 		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
 		 LEFT JOIN users u ON u.id = l.responsable_id
@@ -1128,19 +1170,20 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 	defer rows.Close()
 
 	type agencyPost struct {
-		ID              int    `json:"id"`
-		Title           string `json:"title"`
-		TitleEnglish    string `json:"title_english"`
-		TitleItalian    string `json:"title_italian"`
-		Description     string `json:"description"`
-		OfferType       string `json:"offer_type"`
-		Type            string `json:"type"`
-		Status          string `json:"status"`
-		CreatedAt       string `json:"created_at"`
-		Active          bool   `json:"active"`
-		RespFirstName   string `json:"resp_first_name"`
-		RespLastName    string `json:"resp_last_name"`
-		RespUsername    string `json:"resp_username"`
+		ID              int     `json:"id"`
+		Title           string  `json:"title"`
+		TitleEnglish    string  `json:"title_english"`
+		TitleItalian    string  `json:"title_italian"`
+		Description     string  `json:"description"`
+		OfferType       string  `json:"offer_type"`
+		Type            string  `json:"type"`
+		Status          string  `json:"status"`
+		CreatedAt       string  `json:"created_at"`
+		Active          bool    `json:"active"`
+		RespFirstName   string  `json:"resp_first_name"`
+		RespLastName    string  `json:"resp_last_name"`
+		RespUsername    string  `json:"resp_username"`
+		Image           *string `json:"image"`
 	}
 	var posts []agencyPost
 	for rows.Next() {
@@ -1148,7 +1191,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		var createdAt sql.NullString
 		if err := rows.Scan(&p.ID, &p.Title, &p.TitleEnglish, &p.TitleItalian,
 			&p.Description, &p.OfferType, &p.Type, &p.Status, &createdAt, &p.Active,
-			&p.RespFirstName, &p.RespLastName, &p.RespUsername); err != nil {
+			&p.RespFirstName, &p.RespLastName, &p.RespUsername, &p.Image); err != nil {
 			log.Printf("scan agency post error: %v", err)
 			continue
 		}
