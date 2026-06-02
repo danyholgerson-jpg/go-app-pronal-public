@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -174,6 +175,14 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 }
 
 // ─── AUTH CHECK ──────────────────────────────────────────
+
+// derefStr safely dereferences a *string, returning "" if nil.
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
 
 func (h *DashboardHandler) requireAuth(w http.ResponseWriter, r *http.Request) bool {
 	if !middleware.IsAuthenticated(r) {
@@ -377,6 +386,41 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		total = 0
 	}
 
+	// Server-side sorting
+	sortCol := r.URL.Query().Get("sort")
+	sortDir := r.URL.Query().Get("dir")
+	if sortDir != "asc" && sortDir != "desc" {
+		sortDir = "desc"
+	}
+	if sortCol == "" {
+		sortCol = "date"
+		sortDir = "desc"
+	}
+	sort.Slice(listings, func(i, j int) bool {
+		var less bool
+		a, b := listings[i], listings[j]
+		switch sortCol {
+		case "title":
+			less = strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		case "desc":
+			less = strings.ToLower(derefStr(a.Description)) < strings.ToLower(derefStr(b.Description))
+		case "type":
+			less = a.OfferType < b.OfferType
+		case "prop":
+			less = a.Type < b.Type
+		case "status":
+			less = a.Status < b.Status
+		case "num":
+			less = a.ID < b.ID
+		default:
+			less = a.CreatedAt.Before(b.CreatedAt)
+		}
+		if sortDir == "desc" {
+			return !less
+		}
+		return less
+	})
+
 	success := ""
 	if r.URL.Query().Get("created") == "1" {
 		success = "Postimi u krijua me sukses."
@@ -390,6 +434,8 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		"Total":               total,
 		"PageTitle":           "Postimet",
 		"Success":             success,
+		"SortCol":             sortCol,
+		"SortDir":             sortDir,
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],

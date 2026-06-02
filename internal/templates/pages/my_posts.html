@@ -91,13 +91,13 @@
       <table class="mp-table">
         <thead>
           <tr>
-            <th data-col="num" style="width:40px;cursor:pointer" onclick="mpSortTable('num')">#<span class="mp-si" id="msi-num"> ↕</span></th>
-            <th data-col="title" style="cursor:pointer" onclick="mpSortTable('title')">Titulli<span class="mp-si" id="msi-title"> ↕</span></th>
-            <th data-col="desc" style="cursor:pointer" onclick="mpSortTable('desc')">Përshkrimi<span class="mp-si" id="msi-desc"> ↕</span></th>
-            <th data-col="type" style="cursor:pointer" onclick="mpSortTable('type')">Lloji<span class="mp-si" id="msi-type"> ↕</span></th>
-            <th data-col="prop" style="cursor:pointer" onclick="mpSortTable('prop')">Prona<span class="mp-si" id="msi-prop"> ↕</span></th>
-            <th data-col="status" style="cursor:pointer" onclick="mpSortTable('status')">Statusi<span class="mp-si" id="msi-status"> ↕</span></th>
-            <th data-col="date" style="cursor:pointer" onclick="mpSortTable('date')">Krijuar<span class="mp-si" id="msi-date"> ↕</span></th>
+            <th data-col="num" style="width:40px;cursor:pointer" onclick="window.location.href='/posts?sort=num&dir={{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">#<span class="mp-si" id="msi-num"> {{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="title" style="cursor:pointer" onclick="window.location.href='/posts?sort=title&dir={{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Titulli<span class="mp-si" id="msi-title"> {{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="desc" style="cursor:pointer" onclick="window.location.href='/posts?sort=desc&dir={{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Përshkrimi<span class="mp-si" id="msi-desc"> {{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="type" style="cursor:pointer" onclick="window.location.href='/posts?sort=type&dir={{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Lloji<span class="mp-si" id="msi-type"> {{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="prop" style="cursor:pointer" onclick="window.location.href='/posts?sort=prop&dir={{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Prona<span class="mp-si" id="msi-prop"> {{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="status" style="cursor:pointer" onclick="window.location.href='/posts?sort=status&dir={{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Statusi<span class="mp-si" id="msi-status"> {{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+            <th data-col="date" style="cursor:pointer" onclick="window.location.href='/posts?sort=date&dir={{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Krijuar<span class="mp-si" id="msi-date"> {{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
             <th style="width:160px">Veprime</th>
           </tr>
         </thead>
@@ -152,44 +152,6 @@ function mpSwitchView(view) {
     if (saved === 'table' || saved === 'grid') mpSwitchView(saved);
   } catch(e) {}
 })();
-
-// ─── Table Sorting ───
-var mpSortCol = '';
-var mpSortDir = 'asc';
-function mpSortTable(col) {
-  if (mpSortCol === col) {
-    mpSortDir = mpSortDir === 'asc' ? 'desc' : 'asc';
-  } else {
-    mpSortCol = col;
-    mpSortDir = 'asc';
-  }
-  // Update sort icons
-  document.querySelectorAll('.mp-si').forEach(function(el) { el.textContent = ' ↕'; });
-  var si = document.getElementById('msi-' + col);
-  if (si) si.textContent = mpSortDir === 'asc' ? ' ↑' : ' ↓';
-
-  var tbody = document.querySelector('#mp-table-view tbody');
-  if (!tbody) return;
-  var rows = Array.from(tbody.querySelectorAll('tr'));
-  var sortDir = mpSortDir === 'desc' ? -1 : 1;
-  rows.sort(function(a, b) {
-    var va, vb;
-    var cols = ['num','title','desc','type','prop','status','date'];
-    var idx = cols.indexOf(col);
-    if (idx === -1) idx = 1;
-    // +1 because first td is # (index 0), so col index maps to td index
-    var tda = a.querySelectorAll('td')[idx];
-    var tdb = b.querySelectorAll('td')[idx];
-    va = tda ? (tda.textContent || '').trim().toLowerCase() : '';
-    vb = tdb ? (tdb.textContent || '').trim().toLowerCase() : '';
-    if (col === 'num') { va = parseInt(va) || 0; vb = parseInt(vb) || 0; }
-    if (col === 'date') { va = a.getAttribute('data-date') || va; vb = b.getAttribute('data-date') || vb; }
-    if (va < vb) return -1 * sortDir;
-    if (va > vb) return 1 * sortDir;
-    return 0;
-  });
-  rows.forEach(function(r) { tbody.appendChild(r); });
-}
 </script>
 
 <script>

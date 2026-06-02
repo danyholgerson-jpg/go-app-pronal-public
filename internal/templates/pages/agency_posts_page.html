@@ -161,7 +161,7 @@ function loadAgencyPosts() {
     var tbody = document.getElementById('agency-posts-tbody');
     if (!tbody) { apLoading = false; return; }
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
-    fetch('/api/agency/{{.AgencyID}}/posts?offset=0&limit=100')
+    fetch('/api/agency/{{.AgencyID}}/posts?offset=0&limit=100&sort_col=' + apSortCol + '&sort_dir=' + apSortDir)
         .then(function(r) { return r.json(); })
         .then(function(data) {
             apLoading = false;
@@ -172,23 +172,6 @@ function loadAgencyPosts() {
                 return;
             }
 
-            // Apply client-side sorting
-            var sortField = apSortCol;
-            var sortDir = apSortDir === 'desc' ? -1 : 1;
-            posts.sort(function(a, b) {
-                var va, vb;
-                if (sortField === 'id') { va = a.id || 0; vb = b.id || 0; }
-                else if (sortField === 'type') { va = (a.offer_type || '').toLowerCase(); vb = (b.offer_type || '').toLowerCase(); }
-                else if (sortField === 'prop') { va = (a.type || '').toLowerCase(); vb = (b.type || '').toLowerCase(); }
-                else if (sortField === 'status') { va = (a.status || '').toLowerCase(); vb = (b.status || '').toLowerCase(); }
-                else if (sortField === 'owner') { va = ((a.resp_first_name||'') + ' ' + (a.resp_last_name||'')).toLowerCase(); vb = ((b.resp_first_name||'') + ' ' + (b.resp_last_name||'')).toLowerCase(); }
-                else if (sortField === 'aktiv') { va = (a.active ? 1 : 0); vb = (b.active ? 1 : 0); }
-                else if (sortField === 'date') { va = a.created_at || ''; vb = b.created_at || ''; }
-                else { va = (a.title || '').toLowerCase(); vb = (b.title || '').toLowerCase(); }
-                if (va < vb) return -1 * sortDir;
-                if (va > vb) return 1 * sortDir;
-                return 0;
-            });
             var html = '';
             var isManager = {{.IsManager}};
             posts.forEach(function(p, i) {

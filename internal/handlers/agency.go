@@ -1127,6 +1127,32 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 			limit = 100
 		}
 	}
+	sortCol := r.URL.Query().Get("sort_col")
+	sortDir := r.URL.Query().Get("sort_dir")
+	if sortDir != "asc" && sortDir != "desc" {
+		sortDir = "desc"
+	}
+	// Whitelist for safe ORDER BY
+	sortField := "l.created_at"
+	switch sortCol {
+	case "id":
+		sortField = "l.id"
+	case "title":
+		sortField = "l.title"
+	case "type":
+		sortField = "l.offer_type"
+	case "prop":
+		sortField = "l.type"
+	case "status":
+		sortField = "l.status"
+	case "owner":
+		sortField = "u.first_name"
+	case "aktiv":
+		sortField = "l.active"
+	case "date":
+		sortField = "l.created_at"
+	}
+	orderClause := fmt.Sprintf("ORDER BY %s %s", sortField, sortDir)
 
 	// Get agency group ID
 	var groupID int
@@ -1150,7 +1176,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 	}
 
 	// Fetch posts
-	rows, err := h.UserModel.DB.Query(
+	query := fmt.Sprintf(
 		`SELECT l.id, l.title, COALESCE(l.title_english, ''), COALESCE(l.title_italian, ''),
 		        COALESCE(l.description, ''), l.offer_type, l.type, l.status, l.created_at, l.active,
 		        COALESCE(u.first_name, ''), COALESCE(u.last_name, ''), COALESCE(u.username, ''),
@@ -1159,9 +1185,10 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
 		 LEFT JOIN users u ON u.id = l.responsable_id
 		 WHERE (gm.status = 'active' OR gm.status IS NULL)
-		 ORDER BY l.created_at DESC
-		 LIMIT $2 OFFSET $3`, groupID, limit, offset,
+		 %s
+		 LIMIT $2 OFFSET $3`, orderClause,
 	)
+	rows, err := h.UserModel.DB.Query(query, groupID, limit, offset)
 	if err != nil {
 		log.Printf("list agency posts error: %v", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
