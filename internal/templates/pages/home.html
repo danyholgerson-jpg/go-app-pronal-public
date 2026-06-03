@@ -1369,7 +1369,7 @@ function renderListings(){
     var listedByLabel = '';
     if(l.listed_by === 'agent') listedByLabel = '<span class="badge-sep"></span><span class="badge" style="background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:4px;"><span class="badge-dot" style="background:rgba(255,255,255,0.5);box-shadow:none;width:5px;height:5px;"></span>Agent</span>';
 
-    html += '<a href="/property/'+l.id+'" class="prop-card" data-prop-id="'+l.id+'" onmouseenter="highlightPin('+l.id+')" onmouseleave="unhighlightPin('+l.id+')">'+
+    html += '<a href="/property/'+l.id+'" class="prop-card" data-prop-id="'+l.id+'" onmouseenter="delayedHighlight('+l.id+')" onmouseleave="cancelDelayedHighlight('+l.id+')">'+
       '<div class="card-image-wrap">'+
         (imgSrc ? '<img class="card-image" src="'+imgSrc+'" onerror="this.onerror=null;this.src=\''+imgFallback+'\'" alt="'+l.title+'" loading="lazy">' : '<div class="card-image card-image-placeholder"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--sand-dark)" stroke-width="1.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>')+
         '<div class="card-image-gradient"></div>'+
@@ -1554,6 +1554,24 @@ function updateMapPins(){
 // ─── CARD HOVER → MAP PIN ───
 var activeHighlightedId = null;
 var defaultIconCache = {};
+var _hoverTimer = null;
+var _hoverPendingId = null;
+function delayedHighlight(id) {
+  if (_hoverPendingId === id) return;
+  cancelDelayedHighlight();
+  _hoverPendingId = id;
+  _hoverTimer = setTimeout(function() {
+    _hoverPendingId = null;
+    highlightPin(id);
+  }, 200);
+}
+function cancelDelayedHighlight(id) {
+  if (_hoverTimer) {
+    clearTimeout(_hoverTimer);
+    _hoverTimer = null;
+  }
+  _hoverPendingId = null;
+}
 function highlightPin(id) {
   var marker = mapMarkerLookup[id];
   if (!marker || !map) return;
