@@ -116,6 +116,21 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		imageList = []string{}
 	}
 
+	// Parse feature IDs and fetch feature names
+	var features []models.Feature
+	if listing.FeatureIDs != nil && *listing.FeatureIDs != "" {
+		var idList []int
+		if err := json.Unmarshal([]byte(*listing.FeatureIDs), &idList); err == nil && len(idList) > 0 {
+			feats, fErr := h.ListingModel.GetFeaturesByIDs(idList)
+			if fErr == nil {
+				features = feats
+			}
+		}
+	}
+	if features == nil {
+		features = []models.Feature{}
+	}
+
 	lat := 0.0
 	lng := 0.0
 	if listing.Lat != nil {
@@ -132,6 +147,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		"Listing":          listing,
 		"Owner":            ownerInfo,
 		"Images":           imageList,
+		"Features":         features,
 		"Lat":              lat,
 		"Lng":              lng,
 	}

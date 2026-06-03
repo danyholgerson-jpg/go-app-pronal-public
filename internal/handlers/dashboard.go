@@ -22,8 +22,12 @@ import (
 
 // getDashboardFlags returns agency-related template flags for a user.
 func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]interface{}, *models.Agency) {
+	userType := user.UserType
+	if userType == "private" {
+		userType = "simple_user"
+	}
 	flags := map[string]interface{}{
-		"UserType":            user.UserType,
+		"UserType":            userType,
 		"ShowCreateAgency":    false,
 		"ShowMyAgencyProfile": false,
 		"IsManager":           false,
@@ -445,6 +449,12 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		"AgencyName":          flags["AgencyName"],
 		"AgencyID":            flags["AgencyID"],
 	})
+}
+
+// MyPostsSimplePage renders the simple user's my-posts page (GET /my-posts).
+func (h *DashboardHandler) MyPostsSimplePage(w http.ResponseWriter, r *http.Request) {
+	// Delegate to MyPostsPage — same logic, different URL
+	h.MyPostsPage(w, r)
 }
 
 // NewPostPage renders the create listing form.

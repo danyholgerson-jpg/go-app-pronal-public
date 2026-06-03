@@ -671,6 +671,41 @@ func (m *ListingModel) GetFeatures() ([]Feature, error) {
 	return features, nil
 }
 
+// GetFeaturesByIDs returns features matching the given IDs.
+func (m *ListingModel) GetFeaturesByIDs(ids []int) ([]Feature, error) {
+	if len(ids) == 0 {
+		return []Feature{}, nil
+	}
+	placeholders := make([]string, len(ids))
+	args := make([]interface{}, len(ids))
+	for i, id := range ids {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	query := fmt.Sprintf(`SELECT id, name FROM features WHERE id IN (%s) ORDER BY id`, strings.Join(placeholders, ","))
+	rows, err := m.DB.Query(query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("get features by ids: %w", err)
+	}
+	defer rows.Close()
+
+	var features []Feature
+	for rows.Next() {
+		var f Feature
+		if err := rows.Scan(&f.ID, &f.Name); err != nil {
+			return nil, fmt.Errorf("scan feature: %w", err)
+		}
+		features = append(features, f)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("features rows: %w", err)
+	}
+	if features == nil {
+		features = []Feature{}
+	}
+	return features, nil
+}
+
 // formatFloat is a helper to safely convert a nullable decimal string from the
 // database (pq returns DECIMAL as string) to a float64.
 func formatFloat(s string) (float64, error) {

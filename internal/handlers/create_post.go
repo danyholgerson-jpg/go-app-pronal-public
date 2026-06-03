@@ -566,6 +566,524 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/posts?updated=1", http.StatusSeeOther)
 }
 
+// CreatePostSimple handles listing creation for simple users (POST /api/posts/create-simple).
+// Same logic as CreatePost but returns JSON on all paths (no redirects, no renderTemplate).
+func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.requireAuth(w, r) {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ju lutemi kyçuni."})
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		return
+	}
+
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		return
+	}
+
+	title := strings.TrimSpace(r.FormValue("title"))
+	content := strings.TrimSpace(r.FormValue("description"))
+	if title == "" || content == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Titulli dhe përshkrimi janë të detyrueshëm."})
+		return
+	}
+
+	offerType := r.FormValue("offer_type")
+	if offerType != "rent" && offerType != "sale" {
+		offerType = "sale"
+	}
+
+	propType := r.FormValue("type")
+	allowedTypes := map[string]bool{"apartment": true, "house": true, "villa": true, "office": true, "warehouse": true, "land_plot": true, "land_agricultural": true}
+	if !allowedTypes[propType] {
+		propType = "apartment"
+	}
+
+	priceStr := r.FormValue("price")
+	price := 0.0
+	if priceStr != "" {
+		if p, err := strconv.ParseFloat(priceStr, 64); err == nil && p >= 0 {
+			price = p
+		}
+	}
+
+	currency := r.FormValue("currency")
+	if currency == "" {
+		currency = "EUR"
+	}
+
+	bedrooms, _ := strconv.Atoi(r.FormValue("bedrooms"))
+	bathrooms, _ := strconv.Atoi(r.FormValue("bathrooms"))
+	area, _ := strconv.Atoi(r.FormValue("area"))
+
+	yearBuiltStr := r.FormValue("year_built")
+	var yearBuilt *int
+	if y, err := strconv.Atoi(yearBuiltStr); err == nil && y >= 1800 && y <= 2100 {
+		yearBuilt = &y
+	}
+
+	katiStr := r.FormValue("kati")
+	var kati *int
+	if k, err := strconv.Atoi(katiStr); err == nil && k >= 0 {
+		kati = &k
+	}
+
+	address := r.FormValue("address")
+	city := r.FormValue("city")
+	county := r.FormValue("county")
+
+	var lat, lng *float64
+	if latStr := r.FormValue("lat"); latStr != "" {
+		if l, err := strconv.ParseFloat(latStr, 64); err == nil && l >= -90 && l <= 90 {
+			lat = &l
+		}
+	}
+	if lngStr := r.FormValue("lng"); lngStr != "" {
+		if l, err := strconv.ParseFloat(lngStr, 64); err == nil && l >= -180 && l <= 180 {
+			lng = &l
+		}
+	}
+
+	// Multi-language fields
+	var titleEng, titleIta *string
+	if te := strings.TrimSpace(r.FormValue("title_english")); te != "" {
+		titleEng = &te
+	}
+	if ti := strings.TrimSpace(r.FormValue("title_italian")); ti != "" {
+		titleIta = &ti
+	}
+
+	var descEng, descIta *string
+	if de := strings.TrimSpace(r.FormValue("description_english")); de != "" {
+		descEng = &de
+	}
+	if di := strings.TrimSpace(r.FormValue("description_italian")); di != "" {
+		descIta = &di
+	}
+
+	// Features
+	featureIDs := r.Form["feature_ids[]"]
+	var featureIDsJSON *string
+	if len(featureIDs) > 0 {
+		ids := make([]int, 0, len(featureIDs))
+		for _, fid := range featureIDs {
+			if id, err := strconv.Atoi(fid); err == nil && id > 0 {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) > 0 {
+			b, _ := json.Marshal(ids)
+			s := string(b)
+			featureIDsJSON = &s
+		}
+	}
+
+	isFeatured := r.FormValue("is_featured") == "1"
+	showMobile := r.FormValue("show_mobile") != "0"
+	pendingCredits := 1
+	if isFeatured {
+		pendingCredits = 6
+	}
+
+	// Handle media upload
+	var imagesJSON *string
+	if r.MultipartForm == nil {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			log.Printf("CreatePostSimple: ParseMultipartForm error: %v", err)
+		}
+	}
+
+	var files []*multipart.FileHeader
+	if r.MultipartForm != nil {
+		files = r.MultipartForm.File["media[]"]
+	}
+	var paths []string
+	if len(files) > 0 {
+		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		for _, fh := range files {
+			src, err := fh.Open()
+			if err != nil {
+				continue
+			}
+			ext := filepath.Ext(fh.Filename)
+			if ext == "" {
+				ext = ".jpg"
+			}
+			filename := fmt.Sprintf("listing_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
+			tmpPath := "/tmp/" + filename
+			tmpDst, _ := os.Create(tmpPath)
+			if tmpDst == nil {
+				src.Close()
+				continue
+			}
+			io.Copy(tmpDst, src)
+			tmpDst.Close()
+			src.Close()
+			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
+				log.Printf("medium resize error: %v, using original", err)
+				copyFile(tmpPath, medPath)
+			}
+			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
+				log.Printf("thumb resize error: %v, using original", err)
+				copyFile(tmpPath, thumbPath)
+			}
+			os.Remove(tmpPath)
+			paths = append(paths, filename)
+		}
+		if len(paths) > 0 {
+			b, _ := json.Marshal(paths)
+			s := string(b)
+			imagesJSON = &s
+		}
+	}
+
+	var primaryImage *string
+	if len(paths) > 0 {
+		p := paths[0]
+		primaryImage = &p
+	}
+
+	listedBy := "owner"
+	uid := user.ID
+
+	listing := &models.Listing{
+		Title:              title,
+		TitleEnglish:       titleEng,
+		TitleItalian:       titleIta,
+		Type:               propType,
+		OfferType:          offerType,
+		Price:              price,
+		Currency:           currency,
+		Rooms:              bedrooms,
+		Bathrooms:          bathrooms,
+		Area:               area,
+		YearBuilt:          yearBuilt,
+		Kati:               kati,
+		Address:            address,
+		City:               city,
+		County:             county,
+		Lat:                lat,
+		Lng:                lng,
+		Image:              primaryImage,
+		Images:             imagesJSON,
+		Description:        &content,
+		DescriptionEnglish: descEng,
+		DescriptionItalian: descIta,
+		FeatureIDs:         featureIDsJSON,
+		IsFeatured:         isFeatured,
+		IsNew:              true,
+		PendingCredits:     pendingCredits,
+		ListedBy:           &listedBy,
+		ResponsableID:      &uid,
+		Status:             "pending",
+		Active:             true,
+		ShowMobile:         showMobile,
+	}
+
+	id, err := h.ListingModel.Create(listing)
+	if err != nil {
+		log.Printf("dashboard: create listing simple error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë krijimit të postimit."})
+		return
+	}
+
+	log.Printf("Listing created via simple: id=%d, title=%s, user_id=%d", id, title, uid)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Postimi u krijua me sukses.",
+		"id":      id,
+	})
+}
+
+// UpdatePostSimple handles listing update for simple users (POST /api/posts/update-simple).
+// Same logic as UpdatePost but returns JSON on all paths.
+func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if !h.requireAuth(w, r) {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ju lutemi kyçuni."})
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		return
+	}
+
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		return
+	}
+
+	idStr := r.FormValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id <= 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Invalid ID"})
+		return
+	}
+
+	listing, err := h.ListingModel.GetByID(id)
+	if err != nil {
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
+		return
+	}
+	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Nuk jeni pronari i këtij postimi."})
+		return
+	}
+
+	title := strings.TrimSpace(r.FormValue("title"))
+	content := strings.TrimSpace(r.FormValue("description"))
+	if title == "" || content == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Title and description are required"})
+		return
+	}
+
+	offerType := r.FormValue("offer_type")
+	if offerType != "rent" && offerType != "sale" {
+		offerType = "sale"
+	}
+
+	propType := r.FormValue("type")
+	allowedTypes := map[string]bool{"apartment": true, "house": true, "villa": true, "office": true, "warehouse": true, "land_plot": true, "land_agricultural": true}
+	if !allowedTypes[propType] {
+		propType = "apartment"
+	}
+
+	priceStr := r.FormValue("price")
+	price := 0.0
+	if priceStr != "" {
+		if p, err := strconv.ParseFloat(priceStr, 64); err == nil && p >= 0 {
+			price = p
+		}
+	}
+
+	currency := r.FormValue("currency")
+	if currency == "" {
+		currency = "EUR"
+	}
+
+	bedrooms, _ := strconv.Atoi(r.FormValue("bedrooms"))
+	bathrooms, _ := strconv.Atoi(r.FormValue("bathrooms"))
+	area, _ := strconv.Atoi(r.FormValue("area"))
+
+	var yearBuilt *int
+	if y, err := strconv.Atoi(r.FormValue("year_built")); err == nil && y >= 1800 && y <= 2100 {
+		yearBuilt = &y
+	}
+
+	var kati *int
+	if k, err := strconv.Atoi(r.FormValue("kati")); err == nil && k >= 0 {
+		kati = &k
+	}
+
+	address := r.FormValue("address")
+	city := r.FormValue("city")
+	county := r.FormValue("county")
+
+	var lat, lng *float64
+	if latStr := r.FormValue("lat"); latStr != "" {
+		if l, err := strconv.ParseFloat(latStr, 64); err == nil && l >= -90 && l <= 90 {
+			lat = &l
+		}
+	}
+	if lngStr := r.FormValue("lng"); lngStr != "" {
+		if l, err := strconv.ParseFloat(lngStr, 64); err == nil && l >= -180 && l <= 180 {
+			lng = &l
+		}
+	}
+
+	var titleEng, titleIta *string
+	if te := strings.TrimSpace(r.FormValue("title_english")); te != "" {
+		titleEng = &te
+	}
+	if ti := strings.TrimSpace(r.FormValue("title_italian")); ti != "" {
+		titleIta = &ti
+	}
+
+	var descEng, descIta *string
+	if de := strings.TrimSpace(r.FormValue("description_english")); de != "" {
+		descEng = &de
+	}
+	if di := strings.TrimSpace(r.FormValue("description_italian")); di != "" {
+		descIta = &di
+	}
+
+	featureIDs := r.Form["feature_ids[]"]
+	var featureIDsJSON *string
+	if len(featureIDs) > 0 {
+		ids := make([]int, 0, len(featureIDs))
+		for _, fid := range featureIDs {
+			if id, err := strconv.Atoi(fid); err == nil && id > 0 {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) > 0 {
+			b, _ := json.Marshal(ids)
+			s := string(b)
+			featureIDsJSON = &s
+		}
+	}
+
+	isFeatured := r.FormValue("is_featured") == "1"
+	showMobile := r.FormValue("show_mobile") != "0"
+
+	// Handle media upload: merge existing kept images + new uploads
+	var imagesJSON *string
+	if r.MultipartForm == nil {
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			log.Printf("UpdatePostSimple: ParseMultipartForm error: %v", err)
+		}
+	}
+
+	var keptImages []string
+	if listing.Images != nil && *listing.Images != "" {
+		json.Unmarshal([]byte(*listing.Images), &keptImages)
+	}
+
+	removedRaw := r.FormValue("removed_images")
+	if removedRaw != "" {
+		var toRemove []string
+		if err := json.Unmarshal([]byte(removedRaw), &toRemove); err == nil && len(toRemove) > 0 {
+			removeSet := make(map[string]bool, len(toRemove))
+			for _, f := range toRemove {
+				removeSet[f] = true
+			}
+			var filtered []string
+			for _, img := range keptImages {
+				if !removeSet[img] {
+					filtered = append(filtered, img)
+				}
+			}
+			keptImages = filtered
+		}
+	}
+
+	var files []*multipart.FileHeader
+	if r.MultipartForm != nil {
+		files = r.MultipartForm.File["media[]"]
+	}
+	if len(files) > 0 {
+		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
+		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		for _, fh := range files {
+			src, err := fh.Open()
+			if err != nil {
+				continue
+			}
+			ext := filepath.Ext(fh.Filename)
+			if ext == "" {
+				ext = ".jpg"
+			}
+			filename := fmt.Sprintf("listing_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
+			tmpPath := "/tmp/" + filename
+			tmpDst, _ := os.Create(tmpPath)
+			if tmpDst == nil {
+				src.Close()
+				continue
+			}
+			io.Copy(tmpDst, src)
+			tmpDst.Close()
+			src.Close()
+			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
+				log.Printf("medium resize error: %v, using original", err)
+				copyFile(tmpPath, medPath)
+			}
+			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
+				log.Printf("thumb resize error: %v, using original", err)
+				copyFile(tmpPath, thumbPath)
+			}
+			os.Remove(tmpPath)
+			keptImages = append(keptImages, filename)
+		}
+	}
+
+	if len(keptImages) > 0 {
+		b, _ := json.Marshal(keptImages)
+		s := string(b)
+		imagesJSON = &s
+	}
+
+	var primaryImage *string
+	if len(keptImages) > 0 {
+		p := keptImages[0]
+		primaryImage = &p
+	}
+
+	listing.Title = title
+	listing.TitleEnglish = titleEng
+	listing.TitleItalian = titleIta
+	listing.Type = propType
+	listing.OfferType = offerType
+	listing.Price = price
+	listing.Currency = currency
+	listing.Rooms = bedrooms
+	listing.Bathrooms = bathrooms
+	listing.Area = area
+	listing.YearBuilt = yearBuilt
+	listing.Kati = kati
+	listing.Address = address
+	listing.City = city
+	listing.County = county
+	listing.Lat = lat
+	listing.Lng = lng
+	listing.Image = primaryImage
+	listing.Images = imagesJSON
+	listing.Description = &content
+	listing.DescriptionEnglish = descEng
+	listing.DescriptionItalian = descIta
+	listing.FeatureIDs = featureIDsJSON
+	listing.IsFeatured = isFeatured
+	listing.ShowMobile = showMobile
+	listing.Status = "pending"
+	listing.PendingCredits = listing.PendingCredits + 1
+
+	uid := user.ID
+	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
+		log.Printf("dashboard: update listing simple credit error: %v", err)
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
+		return
+	} else if !ok {
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits."})
+		return
+	}
+
+	if err := h.ListingModel.Update(listing); err != nil {
+		log.Printf("dashboard: update listing simple error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Postimi u përditësua me sukses.",
+		"id":      listing.ID,
+	})
+}
+
 // loadFeatures is a helper to fetch features for re-rendering the form.
 func (h *DashboardHandler) loadFeatures() []models.Feature {
 	features, err := h.ListingModel.GetFeatures()

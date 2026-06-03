@@ -153,6 +153,7 @@
 </div>
 {{else if .Listing}}
 {{/* ▼▼ START: full property detail ▼▼ */}}
+<div class="content-wrap">
   <main class="prop-left">
     <div class="carousel" id="carousel">
       <div class="gallery-badges">
@@ -203,6 +204,12 @@
       <h2 class="section-heading">Përshkrimi</h2>
       <p class="prop-description">{{.Listing.Description}}</p>
     </section>
+    {{if .Features}}<section class="section">
+      <h2 class="section-heading">Karakteristikat</h2>
+      <div class="features-grid">
+        {{range .Features}}<span class="feature-chip"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>{{.Name}}</span>{{end}}
+      </div>
+    </section>{{end}}
     {{if .Lat}}<section class="section">
       <h2 class="section-heading">Vendndodhja</h2>
       <div id="prop-map"></div>

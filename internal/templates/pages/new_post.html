@@ -110,7 +110,7 @@ select.cp-fi{cursor:pointer}
 .cp-toast-icon svg{width:12px;height:12px}
 </style>
 
-<form method="POST" action="{{if .IsEdit}}/api/posts/update{{else}}/api/posts/create{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
+<form method="POST" action="{{if .IsEdit}}/api/posts/update-simple{{else}}/api/posts/create-simple{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
 {{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
 
 {{if .IsEdit}}
