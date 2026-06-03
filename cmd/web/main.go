@@ -11,6 +11,7 @@ import (
 	"github.com/danyholgerson-jpg/pronal-go/internal/jobs"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
@@ -83,6 +84,19 @@ func main() {
 	stripeHandler.Config.StripeKey = cfg.StripeKey
 	stripeHandler.Config.StripePublishable = cfg.StripePublishable
 	stripeHandler.Config.AppURL = cfg.AppURL
+
+	nexapayHandler := &payment.NexaPayHandler{
+		Client: payment.NewNexaPayClient(
+			cfg.NexaPayAPIKey,
+			cfg.NexaPayAPIBase,
+		),
+		DB:            db,
+		CreditService: creditService,
+		WebhookSecret: cfg.NexaPayWebhookSecret,
+		SettlementCur: cfg.NexaPaySettlementCur,
+		WalletAddress: cfg.NexaPayWalletAddress,
+		AppURL:        cfg.AppURL,
+	}
 
 	contactHandler := &handlers.ContactHandler{
 		ListingModel: listingModel,
@@ -220,6 +234,12 @@ func main() {
 	r.Get("/stripe/checkout", stripeHandler.StripeCheckout)
 	r.Get("/stripe/success", stripeHandler.StripeSuccess)
 	r.Get("/api/credit-packs", stripeHandler.GetCreditPacks)
+
+	// NexaPay payment routes
+	r.Post("/payments/nexapay/create", nexapayHandler.HandleCreate)
+	r.Post("/payments/nexapay/webhook", nexapayHandler.HandleWebhook)
+	r.Get("/payments/nexapay/success", nexapayHandler.HandleSuccess)
+	r.Get("/payments/nexapay/cancel", nexapayHandler.HandleCancel)
 
 	// Contact form
 	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)

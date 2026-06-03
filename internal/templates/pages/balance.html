@@ -40,29 +40,71 @@
 <div id="pack-section">
     <h2 style="font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:14px;">Paketat e Krediteve</h2>
     <div class="packs-grid">
-        <div class="pack-card" onclick="selectPack(this)">
-            <div class="pack-credits">10</div>
-            <div class="pack-price">10 &euro;</div>
-            <div class="pack-cta"><button class="btn btn-primary btn-sm">Blej</button></div>
+        {{range .Packages}}
+        <div class="pack-card {{if .Featured}}featured{{end}}">
+            <div class="pack-credits">{{.Credits}}</div>
+            <div class="pack-price">${{printf "%.0f" .AmountUSD}}</div>
+            {{if .Featured}}<div style="font-size:11px;font-weight:600;color:var(--brand);margin-top:2px;">&#9733; Më popullori</div>{{end}}
+            <div class="pack-cta">
+                {{if $.NexaPayEnabled}}
+                <button class="btn btn-primary btn-sm" data-nexapay-pkg="{{.ID}}" type="button">&#128179; Blej me Kartë</button>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">Visa · Mastercard · Apple Pay · Google Pay</div>
+                {{end}}
+                {{if $.StripeEnabled}}
+                <button class="btn btn-outline btn-sm" onclick="buyCreditsStripe('{{.ID}}')">Stripe</button>
+                {{end}}
+            </div>
         </div>
-        <div class="pack-card" onclick="selectPack(this)">
-            <div class="pack-credits">100</div>
-            <div class="pack-price">100 &euro;</div>
-            <div class="pack-cta"><button class="btn btn-primary btn-sm">Blej</button></div>
-        </div>
-        <div class="pack-card featured" style="border-color:var(--brand);background:var(--brand-10);">
-            <div class="pack-credits">500</div>
-            <div class="pack-price">450 &euro;</div>
-            <div style="font-size:11px;font-weight:600;color:var(--brand);margin-top:2px;">&#9733; Kurseni 10%</div>
-            <div class="pack-cta"><button class="btn btn-primary btn-sm">Blej</button></div>
-        </div>
+        {{end}}
     </div>
 </div>
 
+<div id="payment-error" style="display:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-top:16px;font-size:13px;"></div>
+
 <script>
-function selectPack(el) {
-    document.querySelectorAll('.pack-card').forEach(function(p) { p.classList.remove('selected'); });
-    el.classList.add('selected');
+// NexaPay — Buy credits with card, crypto settlement
+async function buyCreditsNexaPay(packageId) {
+  var btn = document.querySelector('[data-nexapay-pkg="' + packageId + '"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Duke procesuar...'; }
+
+  try {
+    var response = await fetch('/payments/nexapay/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+      body: JSON.stringify({ package_id: packageId }),
+    });
+
+    if (!response.ok) {
+      var err = await response.json().catch(function() { return { error: 'Gabim i panjohur' }; });
+      throw new Error(err.error || 'HTTP ' + response.status);
+    }
+
+    var data = await response.json();
+    if (!data.checkout_url) throw new Error('Nuk u mor URL-i i pagesës');
+    window.location.href = data.checkout_url;
+  } catch (error) {
+    console.error('NexaPay error:', error);
+    var el = document.getElementById('payment-error');
+    el.textContent = 'Gabim: ' + error.message;
+    el.style.display = 'block';
+    setTimeout(function() { el.style.display = 'none'; }, 6000);
+    if (btn) { btn.disabled = false; btn.textContent = 'Blej me Kartë'; }
+  }
+}
+
+// Auto-wire NexaPay buttons
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('[data-nexapay-pkg]').forEach(function(btn) {
+    btn.addEventListener('click', function() { buyCreditsNexaPay(btn.getAttribute('data-nexapay-pkg')); });
+  });
+});
+
+// Stripe — preserved but hidden behind STRIPE_ENABLED flag
+// STRIPE HIDDEN — re-enable by setting STRIPE_ENABLED=true in .env
+function buyCreditsStripe(packageId) {
+  var packMap = { pack_10: 10, pack_100: 100, pack_500: 500 };
+  var credits = packMap[packageId] || 10;
+  window.location.href = '/stripe/checkout?pack=' + credits;
 }
 </script>
 {{end}}

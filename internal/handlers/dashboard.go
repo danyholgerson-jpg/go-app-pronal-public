@@ -17,6 +17,7 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
@@ -509,6 +510,9 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 
 	flags, _ := h.getDashboardFlags(user)
 
+	// Merge payment gateway template data (Packages, StripeEnabled, NexaPayEnabled)
+	payData := payment.CreditsPageData()
+
 	h.renderTemplate(w, r, "balance.html", map[string]interface{}{
 		"User":                user,
 		"Balance":             balance,
@@ -520,6 +524,9 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
 		"AgencyName":          flags["AgencyName"],
 		"AgencyID":            flags["AgencyID"],
+		"Packages":            payData["Packages"],
+		"StripeEnabled":       payData["StripeEnabled"],
+		"NexaPayEnabled":      payData["NexaPayEnabled"],
 	})
 }
 

@@ -29,6 +29,13 @@ type Config struct {
 	AppEnv             string
 	AppURL             string
 	PhpBaseURL         string
+	NexaPayAPIKey      string
+	NexaPayWebhookSecret string
+	NexaPayAPIBase     string
+	NexaPaySettlementCur string
+	NexaPayWalletAddress string
+	NexaPayEnabled     bool
+	StripeEnabled      bool
 }
 
 // Load reads configuration from .env file and environment variables.
@@ -57,6 +64,13 @@ func Load() *Config {
 		AppEnv:             getEnv("APP_ENV", "development"),
 		AppURL:             getEnv("APP_URL", "http://danyai.ddns.net:5050"),
 		PhpBaseURL:         getEnv("PHP_BASE_URL", "http://localhost:9090/pronal"),
+		NexaPayAPIKey:      getEnv("NEXAPAY_API_KEY", ""),
+		NexaPayWebhookSecret: getEnv("NEXAPAY_WEBHOOK_SECRET", ""),
+		NexaPayAPIBase:     getEnv("NEXAPAY_API_BASE", "https://nexapay.one/api/v1"),
+		NexaPaySettlementCur: getEnv("NEXAPAY_SETTLEMENT_CURRENCY", "USDC"),
+		NexaPayWalletAddress: getEnv("NEXAPAY_WALLET_ADDRESS", ""),
+		NexaPayEnabled:     getEnv("NEXAPAY_ENABLED", "false") == "true",
+		StripeEnabled:      getEnv("STRIPE_ENABLED", "true") == "true",
 	}
 }
 
