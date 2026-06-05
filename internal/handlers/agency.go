@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -285,6 +286,7 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
 		"id":       id,
 		"group_id": groupID,
 		"message":  "Agency created successfully",
@@ -417,6 +419,8 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 	}
 
 	var input struct {
+		Name        string `json:"name"`
+		City        string `json:"city"`
 		Description string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -432,16 +436,46 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// Build context string with agency name and city if provided
+	contextStr := "Original description:\n" + input.Description
+	if input.Name != "" {
+		contextStr = "Agency name: " + input.Name + "\n" + contextStr
+	}
+	if input.City != "" {
+		contextStr = "City/Location: " + input.City + "\n" + contextStr
+	}
+
+	systemPrompt := "You are an expert real estate marketing copywriter, fluent in Albanian. " +
+		"The user provides a brief DESCRIPTION of a REAL ESTATE AGENCY (the company/agency itself), along with its name and city. " +
+		"This is NOT a property listing — it is the \"About Us\" or company profile of an agency. " +
+		"The original text may be very short (just one sentence), contain grammar or spelling mistakes, and be poorly structured. " +
+		"Your job is to EXPAND it into a full, professional agency profile in Albanian that reads like it was written by an experienced marketing professional. " +
+		"Write 3-6 paragraphs covering:\n" +
+		"- Opening: Who the agency is (use the agency name naturally), where they are located (use the city), and their mission/promise to clients.\n" +
+		"- Experience & expertise: Years in business, types of properties handled (residential, commercial, land, luxury, etc.), areas/regions they serve.\n" +
+		"- Services offered: Buying assistance, selling/listing, renting, property management, legal support, appraisal, investment consulting — describe what they help clients with.\n" +
+		"- Values & what makes them different: Local market knowledge, personalized service, transparency, trust, modern approach, multilingual team, etc.\n" +
+		"- Closing / invitation: Warm invitation to get in touch, visit their office, or browse their listings.\n" +
+		"HOW TO EXPAND:\n" +
+		"- If the user says they have 10 years experience, expand with: what that experience means, what types of properties they've handled, why it matters to clients.\n" +
+		"- If the user gives just the agency name and city, create a professional profile describing a typical real estate agency in that city.\n" +
+		"- ADD reasonable, professional details that a real real estate agency would have. Do NOT make wild claims (like 'award-winning' or 'biggest in the country' if not stated), but DO add standard agency services, typical values, and relevant details.\n" +
+		"FORMATTING: Use proper paragraph breaks (blank line between paragraphs). Each paragraph should be 2-4 sentences. Natural, flowing, professional Albanian — warm but not overly formal.\n" +
+		"CRITICAL:\n" +
+		"- Keep the same language (Albanian) throughout.\n" +
+		"- The result MUST be substantially longer and more detailed than the input.\n" +
+		"- If the agency name was provided, use it naturally in the text (e.g., 'Nova Shpk ofron shërbime...').\n" +
+		"- If the city was provided, mention it naturally.\n" +
+		"- Do NOT add emojis or symbols.\n" +
+		"IMPORTANT: Reply ONLY with a valid JSON object with exactly one key: \"improved_description\" (string). Escape newlines as \\n. No other text before or after the JSON."
+
+	userPrompt := "The user wrote this short text about their real estate agency. Expand it into a full, professional 3-6 paragraph agency profile in Albanian. Add appropriate details about services, expertise, values, and a closing invitation. Make it sound like a real, established agency.\n\n" +
+		contextStr + "\n\n" +
+		"Remember: write 3-6 paragraphs in Albanian. Expand with reasonable professional details. Respond only with JSON: {\"improved_description\": \"...\"} (use \\n for new lines inside the string)."
+
 	suggested, err := h.callDeepSeek([]map[string]string{
-		{"role": "system", "content": "You are an expert copywriter for real estate businesses. " +
-			"The user provides the DESCRIPTION of a REAL ESTATE AGENCY (the company/agency itself), written in Albanian. " +
-			"This is NOT a property listing — it is the \"About us\" or company description of an agency (e.g. who they are, their experience, services, values). " +
-			"The text may contain grammar or spelling mistakes. " +
-			"Your job is to return ONE improved Albanian version that: (1) fixes grammar, spelling and style, and (2) makes it read like a professional agency description — clear, trustworthy and concise. " +
-			"FORMATTING: Return the text with proper formatting: use newlines to separate paragraphs (one blank line between paragraphs), normalize spaces (no multiple spaces, no stray spaces at line start/end), and keep line breaks readable. The improved_description must be well-formatted for display. " +
-			"Keep the same language (Albanian) and the same core meaning; do not add information that is not in the original. Do NOT add emojis. " +
-			"IMPORTANT: Reply ONLY with a valid JSON object with exactly one key: \"improved_description\" (string). Escape newlines in the JSON string as \\\\n. No other text before or after the JSON."},
-		{"role": "user", "content": "Improve the following Albanian agency description (this describes the real estate agency/company, not a property). Return a well-formatted version with proper paragraph breaks (new lines) and normalized spaces.\n\nOriginal description:\n" + input.Description + "\n\nRespond only with JSON: {\"improved_description\": \"...\"} (use \\n for new lines inside the string)."},
+		{"role": "system", "content": systemPrompt},
+		{"role": "user", "content": userPrompt},
 	})
 	if err != nil {
 		log.Printf("DeepSeek suggest error: %v", err)
@@ -449,10 +483,17 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// Fix potential malformed \u escapes that Go JSON can't handle
+	cleaned := suggested
+	if strings.Contains(cleaned, `\u`) {
+		re := regexp.MustCompile(`\\u[0-9a-fA-F]{0,3}[^0-9a-fA-F"\\]`)
+		cleaned = re.ReplaceAllString(cleaned, "\\u00f1")
+	}
+
 	var result struct {
 		ImprovedDescription string `json:"improved_description"`
 	}
-	if err := json.Unmarshal([]byte(suggested), &result); err != nil {
+	if err := json.Unmarshal([]byte(cleaned), &result); err != nil {
 		log.Printf("parse suggest result error: %v, raw: %s", err, suggested)
 		http.Error(w, "Could not parse suggestion response", http.StatusInternalServerError)
 		return
@@ -506,13 +547,20 @@ func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Re
 	}
 
 	// The AI returns the raw JSON, we need to parse it
+	// Fix potential malformed \u escapes that Go JSON can't handle
+	cleaned := translated
+	if strings.Contains(cleaned, `\u`) {
+		// Remove invalid \u sequences (backslash-u not followed by 4 hex digits)
+		re := regexp.MustCompile(`\\u[0-9a-fA-F]{0,3}[^0-9a-fA-F"\\]`)
+		cleaned = re.ReplaceAllString(cleaned, "\\u00f1")
+	}
 	var result struct {
 		TitleEnglish       string `json:"title_english"`
 		DescriptionEnglish string `json:"description_english"`
 		TitleItalian       string `json:"title_italian"`
 		DescriptionItalian string `json:"description_italian"`
 	}
-	if err := json.Unmarshal([]byte(translated), &result); err != nil {
+	if err := json.Unmarshal([]byte(cleaned), &result); err != nil {
 		log.Printf("parse translate result error: %v, raw: %s", err, translated)
 		http.Error(w, "Could not parse translation response", http.StatusInternalServerError)
 		return

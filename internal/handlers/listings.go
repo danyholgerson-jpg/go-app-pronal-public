@@ -94,14 +94,16 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 				"Email":  email,
 				"Phone":  phone,
 				"Avatar": owner.AvatarLink,
+				"HasWhatsApp": owner.HasWhatsApp,
 			}
 		}
 	}
 	if ownerInfo == nil {
 		ownerInfo = map[string]interface{}{
-			"Name":  "Pronar",
-			"Email": "",
-			"Phone": "",
+			"Name":        "Pronar",
+			"Email":       "",
+			"Phone":       "",
+			"HasWhatsApp": false,
 		}
 	}
 
@@ -140,6 +142,11 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		lng = *listing.Lng
 	}
 
+	listedByStr := ""
+	if listing.ListedBy != nil {
+		listedByStr = *listing.ListedBy
+	}
+
 	data := map[string]interface{}{
 		"Lang":             lang,
 		"IsAuthenticated":  middleware.IsAuthenticated(r),
@@ -150,6 +157,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		"Features":         features,
 		"Lat":              lat,
 		"Lng":              lng,
+		"ListedByStr":      listedByStr,
 	}
 
 	h.renderTemplate(w, r, "property_detail.html", data)

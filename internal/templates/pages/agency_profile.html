@@ -203,7 +203,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
       <div class="ag-sep"><span>Shqip</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
-          <textarea class="ag-fi" id="agEditDescSq" rows="4">{{if .Agency}}{{if .Agency.DescriptionAl}}{{.Agency.DescriptionAl}}{{end}}{{end}}</textarea>
+          <textarea class="ag-fi" id="agEditDescSq" rows="4" oninput="autoResize(this)">{{if .Agency}}{{if .Agency.DescriptionAl}}{{.Agency.DescriptionAl}}{{end}}{{end}}</textarea>
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
             <button type="button" class="btn-outline btn-sm" id="agSuggestBtn" onclick="agSuggestDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Sugjero</button>
             <button type="button" class="btn-outline btn-sm" id="agTranslateBtn" onclick="agTranslateDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Përkthe</button>
@@ -217,7 +217,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
       <div class="ag-sep"><span>English</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
-          <textarea class="ag-fi" id="agEditDescEn" rows="4" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionEn}}{{.Agency.DescriptionEn}}{{end}}{{end}}</textarea>
+          <textarea class="ag-fi" id="agEditDescEn" rows="4" oninput="autoResize(this)" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionEn}}{{.Agency.DescriptionEn}}{{end}}{{end}}</textarea>
           <div id="agTransEnBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="agTransEnError" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
@@ -225,7 +225,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
       <div class="ag-sep"><span>Italiano</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
-          <textarea class="ag-fi" id="agEditDescIt" rows="4" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionIt}}{{.Agency.DescriptionIt}}{{end}}{{end}}</textarea>
+          <textarea class="ag-fi" id="agEditDescIt" rows="4" oninput="autoResize(this)" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionIt}}{{.Agency.DescriptionIt}}{{end}}{{end}}</textarea>
           <div id="agTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="agTransItError" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
@@ -283,6 +283,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 
 <script>
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
 
 var agDescriptions = {};
 // Render descriptions from hidden elements
@@ -459,7 +460,11 @@ function agSuggestDesc() {
   fetch('/api/agency/suggest-text', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
-    body: JSON.stringify({description: desc})
+    body: JSON.stringify({
+      name: document.getElementById('agEditName') ? document.getElementById('agEditName').value.trim() : '',
+      city: document.getElementById('agEditCity') ? document.getElementById('agEditCity').value.trim() : '',
+      description: desc
+    })
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
@@ -477,7 +482,7 @@ function agSuggestDesc() {
 function agApplySuggest() {
   var box = document.getElementById('agSuggestBox');
   var textarea = document.getElementById('agEditDescSq');
-  if (box && textarea && box.textContent) { textarea.value = box.textContent; }
+  if (box && textarea && box.textContent) { textarea.value = box.textContent; autoResize(textarea); }
   document.getElementById('agApplySuggestBtn').style.display = 'none';
   box.style.display = 'none';
 }

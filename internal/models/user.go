@@ -34,6 +34,10 @@ type User struct {
 	EmailVerifyExpires   *time.Time `json:"-"`
 	Lang                 string     `json:"lang"`
 	StripeCustomerID     *string    `json:"stripe_customer_id,omitempty"`
+	HasWhatsApp          bool       `json:"has_whatsapp"`
+	PasswordChangeOTP         *string    `json:"-"`
+	PasswordChangeOTPExpires  *time.Time `json:"-"`
+	PendingPasswordHash       *string    `json:"-"`
 	CreatedAt            time.Time  `json:"created_at"`
 	UpdatedAt            time.Time  `json:"updated_at"`
 }
@@ -79,13 +83,15 @@ func scanUser(scanner interface {
 	u := &User{}
 	var avatarLink, bio, emailOTP, emailVerifyToken, stripeCustomerID sql.NullString
 	var emailOTPExpires, emailVerifyExpires sql.NullTime
+	var pwChangeOTP, pendingPwHash sql.NullString
+	var pwChangeOTPExpires sql.NullTime
 
 	err := scanner.Scan(
 		&u.ID, &u.SysID, &u.FirstName, &u.LastName, &u.Email,
 		&u.MobilePhone, &u.Username, &u.PasswordHash, &u.UserType,
 		&u.Active, &avatarLink, &bio, &u.EmailVerified, &u.MobilePhoneVerified,
 		&emailOTP, &emailOTPExpires, &emailVerifyToken, &emailVerifyExpires,
-		&u.Lang, &stripeCustomerID, &u.CreatedAt, &u.UpdatedAt,
+		&u.Lang, &stripeCustomerID, &u.HasWhatsApp, &pwChangeOTP, &pwChangeOTPExpires, &pendingPwHash, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -115,6 +121,15 @@ func scanUser(scanner interface {
 	if stripeCustomerID.Valid {
 		u.StripeCustomerID = &stripeCustomerID.String
 	}
+	if pwChangeOTP.Valid {
+		u.PasswordChangeOTP = &pwChangeOTP.String
+	}
+	if pwChangeOTPExpires.Valid {
+		u.PasswordChangeOTPExpires = &pwChangeOTPExpires.Time
+	}
+	if pendingPwHash.Valid {
+		u.PendingPasswordHash = &pendingPwHash.String
+	}
 
 	return u, nil
 }
@@ -128,7 +143,7 @@ func (m *UserModel) FindByID(id int) (*User, error) {
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
 				email_otp, email_otp_expires, email_verify_token, email_verify_expires,
-				lang, stripe_customer_id, created_at, updated_at
+				lang, stripe_customer_id, has_whatsapp, password_change_otp, password_change_otp_expires, pending_password_hash, created_at, updated_at
 		 FROM users WHERE id = $1`, id,
 	)
 	return scanUser(row)
@@ -141,7 +156,7 @@ func (m *UserModel) FindByEmail(email string) (*User, error) {
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
 				email_otp, email_otp_expires, email_verify_token, email_verify_expires,
-				lang, stripe_customer_id, created_at, updated_at
+				lang, stripe_customer_id, has_whatsapp, password_change_otp, password_change_otp_expires, pending_password_hash, created_at, updated_at
 		 FROM users WHERE email = $1`, email,
 	)
 	return scanUser(row)
@@ -154,7 +169,7 @@ func (m *UserModel) FindByUsername(username string) (*User, error) {
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
 				email_otp, email_otp_expires, email_verify_token, email_verify_expires,
-				lang, stripe_customer_id, created_at, updated_at
+				lang, stripe_customer_id, has_whatsapp, password_change_otp, password_change_otp_expires, pending_password_hash, created_at, updated_at
 		 FROM users WHERE username = $1`, username,
 	)
 	return scanUser(row)
@@ -194,9 +209,9 @@ var (
 // When email changes, it resets email_verified to false and clears any verification token.
 func (m *UserModel) UpdateProfile(u *User, oldEmail string) error {
 	_, err := m.DB.Exec(
-		`UPDATE users SET first_name = $1, last_name = $2, bio = $3, mobile_phone = $4, email = $5
-		 WHERE id = $6`,
-		u.FirstName, u.LastName, u.Bio, u.MobilePhone, u.Email, u.ID,
+		`UPDATE users SET first_name = $1, last_name = $2, bio = $3, mobile_phone = $4, email = $5, has_whatsapp = $6
+		 WHERE id = $7`,
+		u.FirstName, u.LastName, u.Bio, u.MobilePhone, u.Email, u.HasWhatsApp, u.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("update user profile: %w", err)

@@ -221,6 +221,9 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	listedBy := "owner"
+	if user.UserType == "agent" {
+		listedBy = "agent"
+	}
 	uid := user.ID
 
 	listing := &models.Listing{
@@ -755,6 +758,9 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 
 	listedBy := "owner"
+	if user.UserType == "agent" {
+		listedBy = "agent"
+	}
 	uid := user.ID
 
 	listing := &models.Listing{

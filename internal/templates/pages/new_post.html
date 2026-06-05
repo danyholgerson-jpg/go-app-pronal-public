@@ -158,8 +158,8 @@ select.cp-fi{cursor:pointer}
       </div>
       <div class="cp-bd">
         <div class="cp-tags">
-          <div class="cp-tag{{if not .IsEdit}} on{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on{{end}}{{end}}" data-val="sale" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
-          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on{{end}}{{end}}" data-val="rent" onclick="cpPickTag(this,'offer_type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
+          <div class="cp-tag{{if not .IsEdit}} on{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on{{end}}{{end}}" data-val="sale" onclick="cpPickTag(this,'offer-type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
+          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on{{end}}{{end}}" data-val="rent" onclick="cpPickTag(this,'offer-type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
         </div>
         <input type="hidden" name="offer_type" id="cp-offer-type" value="{{if .IsEdit}}{{.Listing.OfferType}}{{else}}sale{{end}}" />
       </div>
@@ -191,6 +191,15 @@ select.cp-fi{cursor:pointer}
             <button type="button" class="btn-outline btn-sm" id="cpApplySuggestBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplySuggest()">Apliko sugjerimin</button>
             <button type="button" class="btn-outline btn-sm" id="cpApplyTransBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplyTrans()">Apliko përkthimin</button>
           </div>
+          <div id="cpSuggestLoading" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
+          </div>
+          <div id="cpTransLoading" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+          </div>
+          <style>@keyframes cp-spin{to{transform:rotate(360deg)}}</style>
           <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
@@ -486,10 +495,12 @@ function cpSuggest() {
   var box = document.getElementById('cpSuggestBox');
   var err = document.getElementById('cpSuggestErr');
   var appBtn = document.getElementById('cpApplySuggestBtn');
-  box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none';
+  var loading = document.getElementById('cpSuggestLoading');
+  box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none'; loading.style.display = 'none';
   if (!title && !desc) { err.textContent = 'Shkruaj titullin ose përshkrimin fillimisht.'; err.style.display = 'block'; return; }
   var btn = document.getElementById('cpSuggestBtn');
   btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
+  loading.style.display = 'block';
   var fd = new URLSearchParams();
   fd.append('title', title);
   fd.append('description', desc);
@@ -500,6 +511,7 @@ function cpSuggest() {
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
+    loading.style.display = 'none';
     btn.disabled = false; btn.textContent = 'Sugjero me AI';
     if (resp.status === 'success' && (resp.title || resp.description || resp.improved_title || resp.improved_description)) {
       var improvedDesc = resp.description || resp.improved_description || desc;
@@ -511,7 +523,7 @@ function cpSuggest() {
       err.textContent = resp.message || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
     }
   })
-  .catch(function() { btn.disabled = false; btn.textContent = 'Sugjero me AI'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
+  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Sugjero me AI'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
 }
 
 function cpApplySuggest() {
@@ -538,12 +550,14 @@ function cpTranslate() {
   var enErr = document.getElementById('cpTransEnErr');
   var itErr = document.getElementById('cpTransItErr');
   var appBtn = document.getElementById('cpApplyTransBtn');
+  var loading = document.getElementById('cpTransLoading');
   enBox.style.display = 'none'; itBox.style.display = 'none';
   enErr.style.display = 'none'; itErr.style.display = 'none';
-  appBtn.style.display = 'none';
+  appBtn.style.display = 'none'; loading.style.display = 'none';
   if (!title && !desc) { enErr.textContent = 'Shkruaj titullin ose përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
   var btn = document.getElementById('cpTransBtn');
   btn.disabled = true; btn.textContent = 'Duke përkthyer...';
+  loading.style.display = 'block';
   var fd = new URLSearchParams();
   fd.append('title', title);
   fd.append('description', desc);
@@ -554,6 +568,7 @@ function cpTranslate() {
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
+    loading.style.display = 'none';
     btn.disabled = false; btn.textContent = 'Përkthe';
     if (resp.title_english || resp.description_english || resp.title_italian) {
       var txt = '';
@@ -571,7 +586,7 @@ function cpTranslate() {
       enErr.textContent = resp.message || 'Përkthimi nuk u mor.'; enErr.style.display = 'block';
     }
   })
-  .catch(function() { btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
+  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
 }
 
 function cpApplyTrans() {

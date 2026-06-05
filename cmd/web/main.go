@@ -230,6 +230,12 @@ func main() {
 	r.Post("/api/posts/change-responsable", agencyHandler.APIChangeResponsable)
 	r.Post("/api/user/upgrade", agencyHandler.APIUpgradeUser)
 
+	// Simple user profile actions
+	r.Post("/api/user/upgrade-simple", dashboardHandler.APIUpgradeUserSimple)
+	r.Post("/api/user/delete-account-simple", dashboardHandler.APIDeleteAccountSimple)
+	r.Post("/api/user/send-password-otp", dashboardHandler.APISendPasswordOTP)
+	r.Post("/api/user/change-password-with-otp", dashboardHandler.APIChangePasswordWithOTP)
+
 	// Stripe checkout routes
 	r.Get("/stripe/checkout", stripeHandler.StripeCheckout)
 	r.Get("/stripe/success", stripeHandler.StripeSuccess)

@@ -241,10 +241,23 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// ── Compute initials for avatar ─────────────────────
+	initials := ""
+	if len(user.FirstName) > 0 {
+		initials = strings.ToUpper(string(user.FirstName[0]))
+	}
+	if len(user.LastName) > 0 {
+		initials += strings.ToUpper(string(user.LastName[0]))
+	}
+	if initials == "" {
+		initials = "?"
+	}
+
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 		"User":                user,
 		"PageTitle":           "Profili",
 		"Success":             success,
+		"Initials":            initials,
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager":           flags["IsManager"],
@@ -552,6 +565,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	email := strings.TrimSpace(strings.ToLower(r.FormValue("email")))
 	phone := strings.TrimSpace(r.FormValue("phone"))
 	bio := strings.TrimSpace(r.FormValue("bio"))
+	hasWhatsApp := r.FormValue("has_whatsapp") == "1"
 
 	if firstName == "" || lastName == "" {
 		flags, _ := h.getDashboardFlags(user)
@@ -580,6 +594,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	user.FirstName = firstName
 	user.LastName = lastName
 	user.MobilePhone = phone
+	user.HasWhatsApp = hasWhatsApp
 	if email != "" {
 		user.Email = email
 	}
@@ -907,5 +922,382 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Email verified successfully.",
+	})
+}
+
+// APIUpgradeUserSimple upgrades a simple user to agent type.
+// POST /api/user/upgrade-simple
+func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	var userType string
+	err := h.UserModel.DB.QueryRow(
+		`SELECT user_type FROM users WHERE id = $1`, uid,
+	).Scan(&userType)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Përdoruesi nuk u gjet.",
+		})
+		return
+	}
+
+	if userType != "private" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Vetëm përdoruesit privat mund të bëhen agjent.",
+		})
+		return
+	}
+
+	// Check if email is verified
+	var emailVerified bool
+	err = h.UserModel.DB.QueryRow(
+		`SELECT email_verified FROM users WHERE id = $1`, uid,
+	).Scan(&emailVerified)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Përdoruesi nuk u gjet.",
+		})
+		return
+	}
+	if !emailVerified {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Duhet të verifikoni email-in tuaj përpara se të bëheni agjent. Verifikoni email-in nga faqja e profilit.",
+		})
+		return
+	}
+
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE users SET user_type = 'agent' WHERE id = $1`, uid,
+	)
+	if err != nil {
+		log.Printf("upgrade user simple error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Ndërrimi i rolit dështoi.",
+		})
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Llogaria juaj tani është agjent. Mund të krijoni një agjenci dhe të listoni prona si agjent.",
+	})
+	}
+
+// APIDeleteAccountSimple deletes a simple user's account with full cleanup.
+// POST /api/user/delete-account-simple
+func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	var userType string
+	err := h.UserModel.DB.QueryRow(
+		`SELECT user_type FROM users WHERE id = $1`, uid,
+	).Scan(&userType)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Përdoruesi nuk u gjet.",
+		})
+		return
+	}
+	if userType != "private" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Vetëm përdoruesit privat mund të fshijnë llogarinë nga kjo faqe.",
+		})
+		return
+	}
+
+	tx, err := h.UserModel.DB.Begin()
+	if err != nil {
+		log.Printf("delete account begin tx error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+	defer tx.Rollback()
+
+	// Step 1: Get all listing IDs and image filenames for this user
+	rows, err := tx.Query(`SELECT id, image, images FROM listings WHERE responsable_id = $1`, uid)
+	if err != nil {
+		log.Printf("delete account query listings error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+
+	var filenames []string
+	for rows.Next() {
+		var id int
+		var image *string
+		var images *string
+		if err := rows.Scan(&id, &image, &images); err != nil {
+			continue
+		}
+		if image != nil && *image != "" {
+			filenames = append(filenames, *image)
+		}
+		if images != nil && *images != "" {
+			var imgList []string
+			if err := json.Unmarshal([]byte(*images), &imgList); err == nil {
+				filenames = append(filenames, imgList...)
+			}
+		}
+	}
+	rows.Close()
+
+	// Step 2: Get avatar media from media_manager
+	avatarRows, err := tx.Query(
+		`SELECT media_url FROM media_manager WHERE user_id = $1 AND avatar = true`, uid,
+	)
+	if err == nil {
+		for avatarRows.Next() {
+			var mediaURL string
+			if err := avatarRows.Scan(&mediaURL); err == nil {
+				parts := strings.Split(mediaURL, "/")
+				if len(parts) > 0 {
+					filenames = append(filenames, parts[len(parts)-1])
+				}
+			}
+		}
+		avatarRows.Close()
+	}
+
+	// Step 3: Delete physical files from all three directories
+	mediaDirs := []string{
+		"/var/www/html/pronal/media/img/original_img",
+		"/var/www/html/pronal/media/img/medium_img",
+		"/var/www/html/pronal/media/img/thumb",
+	}
+	seen := make(map[string]bool)
+	for _, fn := range filenames {
+		if fn == "" || seen[fn] {
+			continue
+		}
+		seen[fn] = true
+		for _, dir := range mediaDirs {
+			path := dir + "/" + fn
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				log.Printf("delete account: failed to remove %s: %v", path, err)
+			}
+		}
+	}
+
+	// Step 4: Soft-delete listings (clear responsable_id, set status deleted)
+	_, err = tx.Exec(`UPDATE listings SET status = 'deleted', active = false, responsable_id = NULL WHERE responsable_id = $1`, uid)
+	if err != nil {
+		log.Printf("delete account update listings error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+
+	// Step 5: Delete media_manager records for this user
+	_, err = tx.Exec(`DELETE FROM media_manager WHERE user_id = $1`, uid)
+	if err != nil {
+		log.Printf("delete account delete media_manager error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+
+	// Step 6: Delete the user (CASCADE handles credits, payments, notifications, favorites, etc.)
+	_, err = tx.Exec(`DELETE FROM users WHERE id = $1`, uid)
+	if err != nil {
+		log.Printf("delete account delete user error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		log.Printf("delete account commit error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error": "Fshirja e llogarisë dështoi.",
+		})
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"message":  "Llogaria juaj është fshirë.",
+		"redirect": "/auth/logout",
+	})
+}
+
+// APISendPasswordOTP sends an OTP to the user's email for password change.
+// POST /api/user/send-password-otp
+func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	newPassword := r.FormValue("new_password")
+	confirmPassword := r.FormValue("confirm_password")
+
+	if newPassword == "" || confirmPassword == "" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Të gjitha fushat janë të detyrueshme."})
+		return
+	}
+	if len(newPassword) < 8 {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Fjalëkalimi i ri duhet të ketë të paktën 8 karaktere."})
+		return
+	}
+	if newPassword != confirmPassword {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Fjalëkalimet e reja nuk përputhen."})
+		return
+	}
+
+	// Hash the new password and store it temporarily
+	hashedPassword, err := models.HashPassword(newPassword)
+	if err != nil {
+		log.Printf("send password otp hash error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
+		return
+	}
+
+	// Generate a 6-digit OTP
+	otp := fmt.Sprintf("%06d", time.Now().UnixNano()%1000000)
+	if otpInt, err := strconv.Atoi(otp); err == nil {
+		otp = fmt.Sprintf("%06d", otpInt)
+	} else {
+		otp = fmt.Sprintf("%06d", time.Now().UnixMilli()%1000000)
+	}
+
+	expires := time.Now().Add(15 * time.Minute)
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE users SET password_change_otp = $1, password_change_otp_expires = $2, pending_password_hash = $3 WHERE id = $4`,
+		otp, expires, hashedPassword, uid,
+	)
+	if err != nil {
+		log.Printf("send password otp store error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Dërgimi i kodit dështoi."})
+		return
+	}
+
+	// Send OTP via email
+	user, err := h.UserModel.FindByID(uid)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		return
+	}
+
+	if err := h.EmailService.SendEmailVerificationOTP(user.Email, otp); err != nil {
+		log.Printf("send password otp email error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Dërgimi i email-it dështoi."})
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Kodi u dërgua në email-in tuaj.",
+	})
+}
+
+// APIChangePasswordWithOTP verifies the OTP and saves the new password.
+// POST /api/user/change-password-with-otp
+func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *http.Request) {
+	if !middleware.IsAuthenticated(r) {
+		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+
+	otp := strings.TrimSpace(r.FormValue("otp"))
+	otp = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, otp)
+
+	if len(otp) != 6 {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Shkruaj kodin 6-shifror."})
+		return
+	}
+
+	// Fetch user to get stored OTP
+	user, err := h.UserModel.FindByID(uid)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		return
+	}
+
+	// Check OTP
+	if user.PasswordChangeOTP == nil || user.PasswordChangeOTPExpires == nil || user.PendingPasswordHash == nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Nuk është dërguar asnjë kod. Kliko 'Dërgo kod' së pari."})
+		return
+	}
+
+	if time.Now().After(*user.PasswordChangeOTPExpires) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Kodi ka skaduar. Kërko një kod të ri."})
+		return
+	}
+
+	if *user.PasswordChangeOTP != otp {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Kodi është i gabuar."})
+		return
+	}
+
+	// Save the pending password and clear OTP fields
+	_, err = h.UserModel.DB.Exec(
+		`UPDATE users SET password_hash = $1, password_change_otp = NULL, password_change_otp_expires = NULL, pending_password_hash = NULL WHERE id = $2`,
+		*user.PendingPasswordHash, uid,
+	)
+	if err != nil {
+		log.Printf("change password with otp update error: %v", err)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Fjalëkalimi u ndryshua me sukses.",
 	})
 }

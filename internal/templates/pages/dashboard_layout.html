@@ -725,9 +725,11 @@
                 <i data-lucide="mail"></i> Postimet Direkte
             </a>
             {{end}}
+            {{if .ShowMyAgencyProfile}}
             <a href="/new-post" class="sidebar-nav-link {{if eq $currentPath "/new-post"}}active{{end}}">
                 <i data-lucide="circle-plus"></i> Krijo Postim
             </a>
+            {{end}}
             {{if .ShowCreateAgency}}
             <a href="/create-agency" class="sidebar-nav-link {{if eq $currentPath "/create-agency"}}active{{end}}">
                 <i data-lucide="building"></i> Krijo Agjenci
@@ -799,9 +801,11 @@
                 <i data-lucide="mail"></i> Postimet Direkte
             </a>
             {{end}}
+            {{if .ShowMyAgencyProfile}}
             <a href="/new-post" class="dash-mobile-nav-link {{if eq $currentPath "/new-post"}}active{{end}}">
                 <i data-lucide="circle-plus"></i> Krijo Postim
             </a>
+            {{end}}
             {{if .ShowCreateAgency}}
             <a href="/create-agency" class="dash-mobile-nav-link {{if eq $currentPath "/create-agency"}}active{{end}}">
                 <i data-lucide="building"></i> Krijo Agjenci

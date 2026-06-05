@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"net/smtp"
+	"net/url"
 	"strings"
 	"text/template"
 	"time"
@@ -310,28 +311,245 @@ func (s *EmailService) SendImageAuditResults(to string, imagesStatus []ImageStat
 }
 
 // SendContactNotification notifies a listing owner about a contact inquiry.
-func (s *EmailService) SendContactNotification(to, fromName, fromEmail, message, propertyURL string) error {
+func (s *EmailService) SendContactNotification(to, fromName, fromEmail, message, propertyURL, listingTitle, listingDesc, listingImage string, listingID int) error {
 	langs := []string{"al", "en", "it"}
-	lastErr := fmt.Errorf("no templates found for any language")
 
 	for _, lang := range langs {
 		data := map[string]string{
-			"FromName":    fromName,
-			"FromEmail":   fromEmail,
-			"Message":     message,
-			"PropertyURL": propertyURL,
-			"AppName":     "PronaAL",
-			"AppURL":      s.cfg.AppURL,
-			"Year":        fmt.Sprintf("%d", time.Now().Year()),
+			"FromName":     fromName,
+			"FromEmail":    fromEmail,
+			"Message":      message,
+			"PropertyURL":  propertyURL,
+			"ListingTitle": listingTitle,
+			"ListingDesc":  listingDesc,
+			"ListingImage": listingImage,
+			"AppName":      "PronaAL",
+			"AppURL":       s.cfg.AppURL,
+			"Year":         fmt.Sprintf("%d", time.Now().Year()),
 		}
 		subject, bodyPlain, bodyHTML, err := s.loadTemplate("contact_notification", lang, data)
 		if err != nil {
-			lastErr = err
 			continue
 		}
-		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+		return s.sendContactEmailSMTP(to, fromEmail, subject, bodyPlain, bodyHTML)
 	}
-	return fmt.Errorf("contact notification: %w", lastErr)
+
+	// Fallback if no DB template found
+	subject := "Keni një pyetje të re për pronën tuaj - PronaAL"
+
+	// Compute initials from sender name
+	initials := ""
+	nameParts := strings.Fields(fromName)
+	for _, p := range nameParts {
+		if len(p) > 0 {
+			initials += strings.ToUpper(string(p[0]))
+		}
+	}
+	if initials == "" {
+		initials = "?"
+	}
+	if len(initials) > 2 {
+		initials = initials[:2]
+	}
+
+	// Build reply mailto with pre-filled subject and quoted message
+	replySubject := url.QueryEscape("Re: Inquiry about property #" + fmt.Sprintf("%d", listingID) + " - PronaAL")
+	replyBody := url.QueryEscape("\n\n--- Original message ---\nFrom: " + fromName + " (" + fromEmail + ")\nMessage: " + message)
+
+	bodyPlain := fmt.Sprintf(
+		"Keni nje pyetje te re per prone tuaj ne PronaAL.\n\n"+
+			"Titulli: %s\n\n"+
+			"Nga: %s (%s)\n\n"+
+			"Mesazhi:\n%s\n\n"+
+			"Shiko pronen: %s\n",
+		listingTitle, fromName, fromEmail, message, propertyURL)
+
+	bodyHTML := fmt.Sprintf(`<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+.ew{background:#F4F5F7;padding:28px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+.ec{max-width:540px;margin:0 auto;}
+.lg{text-align:center;margin-bottom:20px;font-size:19px;font-weight:800;color:#111;}
+.card{background:#fff;border-radius:16px;overflow:hidden;}
+.hr{background:linear-gradient(135deg,#1a2e4a,#0e3d6b);padding:30px 32px 26px;}
+.hb{display:inline-block;background:rgba(255,107,53,0.18);border:1px solid rgba(255,107,53,0.35);border-radius:20px;padding:4px 12px;margin-bottom:13px;font-size:10.5px;font-weight:600;color:#FF8F5E;text-transform:uppercase;}
+.ht{font-size:21px;font-weight:800;color:#fff;margin-bottom:6px;}
+.hs{font-size:13px;color:rgba(255,255,255,0.5);}
+.sd{font-size:10px;font-weight:600;color:#bbb;text-transform:uppercase;text-align:center;margin:20px 0 14px;}
+.sd:before,.sd:after{content:'';display:inline-block;width:35%%;height:1px;background:#E2E5EA;vertical-align:middle;margin:0 8px;}
+.sc{background:#F7F8FA;border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:13px;}
+.av{width:42px;height:42px;border-radius:50%%;background:#FFF1EC;border:2px solid #FFCDB8;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#C84A10;flex-shrink:0;}
+.sn{font-size:14px;font-weight:600;color:#111;}
+.se{font-size:12.5px;color:#FF6B35;}
+.mb{background:#F7F8FA;border-radius:12px;padding:15px 18px;border-left:3px solid #FF6B35;font-size:14px;color:#333;font-style:italic;line-height:1.75;}
+.pw{border:1px solid #E2E5EA;border-radius:13px;overflow:hidden;}
+.pb{background:#F7F8FA;padding:18px 20px 20px;}
+.pi{display:inline-block;background:#FFF1EC;border:1px solid #FFCDB8;border-radius:6px;padding:3px 9px;margin-bottom:10px;font-size:11px;font-weight:600;color:#C84A10;}
+.pt{font-size:15.5px;font-weight:700;color:#111;margin-bottom:9px;}
+.pd{font-size:13px;color:#666;margin-bottom:16px;line-height:1.7;}
+.bv{display:inline-block;background:#FF6B35;color:#fff;font-size:13px;font-weight:600;text-decoration:none;padding:9px 20px;border-radius:9px;}
+.pu{font-size:11.5px;color:#bbb;margin-top:7px;}
+.ct{text-align:center;padding:24px 32px 30px;}
+.ch{font-size:13px;color:#999;margin-bottom:6px;}
+.cto{font-size:13px;color:#555;font-weight:500;margin-bottom:20px;}
+.cto span{background:#F7F8FA;border:1px solid #E2E5EA;border-radius:6px;padding:3px 10px;}
+.bc{display:inline-block;background:#FF6B35;color:#fff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 40px;border-radius:11px;}
+.cn{font-size:12px;color:#bbb;margin-top:12px;}
+.ft{text-align:center;padding:18px 32px 10px;font-size:12px;color:#aaa;}
+.ft a{color:#FF6B35;text-decoration:none;}
+</style></head>
+<body style="margin:0;padding:0;background:#F4F5F7;">
+<div class="ew"><div class="ec">
+<div class="lg">PronaAL</div>
+<div class="card">
+<div class="hr">
+<div class="hb">Kerkese e re</div>
+<div class="ht">Keni nje kerkese te re!</div>
+<div class="hs">Dikush u interesua per prone tuaj ne PronaAL</div>
+</div>
+<div style="padding:24px 32px 22px;">
+<div class="sd">Derguar nga</div>
+<div class="sc">
+<div class="av">%s</div>
+<div><div class="sn">%s</div><div class="se">%s</div></div>
+</div>
+<div class="mb">%s</div>
+</div>
+<div style="padding:0 32px 24px;">
+<div class="sd">Prona</div>
+<div class="pw">
+%s
+<div class="pb">
+<div class="pi">ID #%d &middot; PronaAL</div>
+<div class="pt">%s</div>
+<div class="pd">%s</div>
+<a href="%s" class="bv">Shiko pronen ></a>
+<div class="pu">%s</div>
+</div>
+</div>
+</div>
+<div class="ct">
+<p class="ch">Dergoni mesazhin direkt tek interesanti:</p>
+<p class="cto"><span>%s</span></p>
+<a href="mailto:%s?subject=%s&amp;body=%s" class="bc">Permgjigju ></a>
+<p class="cn">Klikimi do te hape emailin me mesazh te parakonfiguruar<br>drejtuar <strong style="color:#999;">%s</strong></p>
+</div>
+</div>
+<div class="ft">
+<p>Ky email u dergua automatikisht nga sistemi i <strong style="color:#888;">PronaAL</strong></p>
+<p><a href="https://pronaal.al">pronaal.al</a></p>
+<p style="font-size:11px;color:#ccc;">(c) %s PronaAL. Te gjitha te drejtat e rezervuara.</p>
+</div>
+</div></div>
+</body></html>`,
+
+		initials, fromName, fromEmail,
+		message,
+		listingImage, listingID, listingTitle, listingDesc, propertyURL, propertyURL,
+		fromEmail, fromEmail, replySubject, replyBody, fromEmail,
+		fmt.Sprintf("%d", time.Now().Year()))
+
+	return s.sendContactEmailSMTP(to, fromEmail, subject, bodyPlain, bodyHTML)
+}
+
+// sendContactEmailSMTP sends an email with Reply-To set to the sender's email.
+func (s *EmailService) sendContactEmailSMTP(to, replyTo, subject, bodyPlain, bodyHTML string) error {
+	cfg := s.cfg
+
+	var msg bytes.Buffer
+	boundary := fmt.Sprintf("pronal-boundary-%d", time.Now().UnixNano())
+
+	headers := fmt.Sprintf("From: %s\r\nTo: %s\r\nReply-To: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"%s\"\r\n\r\n",
+		cfg.SMTPFrom, to, replyTo, subject, boundary)
+
+	msg.WriteString(headers)
+	msg.WriteString(fmt.Sprintf("--%s\r\n", boundary))
+	msg.WriteString("Content-Type: text/plain; charset=\"UTF-8\"\r\n\r\n")
+	msg.WriteString(bodyPlain)
+	msg.WriteString("\r\n")
+
+	if bodyHTML != "" {
+		msg.WriteString(fmt.Sprintf("--%s\r\n", boundary))
+		msg.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n\r\n")
+		msg.WriteString(bodyHTML)
+		msg.WriteString("\r\n")
+	}
+
+	msg.WriteString(fmt.Sprintf("--%s--\r\n", boundary))
+
+	addr := cfg.SMTPHost + ":" + cfg.SMTPPort
+
+	var client *smtp.Client
+	var err error
+
+	if cfg.SMTPPort == "465" {
+		tlsConfig := &tls.Config{
+			ServerName: cfg.SMTPHost,
+		}
+		conn, tlsErr := tls.Dial("tcp", addr, tlsConfig)
+		if tlsErr != nil {
+			return fmt.Errorf("email: tls dial: %w", tlsErr)
+		}
+		client, err = smtp.NewClient(conn, cfg.SMTPHost)
+		if err != nil {
+			return fmt.Errorf("email: smtp client: %w", err)
+		}
+	} else {
+		client, err = smtp.Dial(addr)
+		if err != nil {
+			return fmt.Errorf("email: smtp dial: %w", err)
+		}
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			tlsConfig := &tls.Config{
+				ServerName: cfg.SMTPHost,
+			}
+			if err = client.StartTLS(tlsConfig); err != nil {
+				return fmt.Errorf("email: starttls: %w", err)
+			}
+		}
+	}
+
+	if cfg.SMTPUser != "" {
+		auth := smtp.PlainAuth("", cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPHost)
+		if err = client.Auth(auth); err != nil {
+			return fmt.Errorf("email: auth: %w", err)
+		}
+	}
+
+	// Sender — extract email from SMTPFrom (supports "Name <email>" format)
+	fromAddr := cfg.SMTPUser
+	if cfg.SMTPFrom != "" {
+		if idx := strings.Index(cfg.SMTPFrom, "<"); idx >= 0 {
+			if end := strings.Index(cfg.SMTPFrom, ">"); end > idx {
+				fromAddr = cfg.SMTPFrom[idx+1 : end]
+			}
+		} else if strings.Contains(cfg.SMTPFrom, "@") {
+			fromAddr = cfg.SMTPFrom
+		}
+	}
+
+	if err = client.Mail(fromAddr); err != nil {
+		return fmt.Errorf("email: mail from: %w", err)
+	}
+	if err = client.Rcpt(to); err != nil {
+		return fmt.Errorf("email: rcpt to: %w", err)
+	}
+
+	w, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("email: data: %w", err)
+	}
+	_, err = w.Write(msg.Bytes())
+	if err != nil {
+		return fmt.Errorf("email: write: %w", err)
+	}
+	err = w.Close()
+	if err != nil {
+		return fmt.Errorf("email: close: %w", err)
+	}
+
+	return client.Quit()
 }
 
 // compile-time interface check
@@ -341,7 +559,7 @@ var _ interface {
 	SendEmailVerificationLink(to, token, verifyURL string) error
 	SendPostStatusUpdate(to, listingTitle, status, reason string, listingURL string) error
 	SendImageAuditResults(to string, imagesStatus []ImageStatus) error
-	SendContactNotification(to, fromName, fromEmail, message, propertyURL string) error
+	SendContactNotification(to, fromName, fromEmail, message, propertyURL, listingTitle, listingDesc, listingImage string, listingID int) error
 } = &EmailService{}
 
 // Helper to parse and execute Go templates (used as fallback if DB template missing)
