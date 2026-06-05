@@ -144,8 +144,8 @@ func CleanupExpiredCSRFTokens(interval time.Duration) {
 // on GET requests. Use this as your main CSRF middleware.
 func CSRFMiddlewareWithCookie(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Skip CSRF for payment webhooks (signature verified internally)
-		if r.URL.Path == "/payments/nexapay/webhook" {
+		// Skip CSRF for payment webhooks (signature verified internally) and audit-images endpoint
+		if r.URL.Path == "/payments/nexapay/webhook" || r.URL.Path == "/api/audit-images" {
 			next.ServeHTTP(w, r)
 			return
 		}
