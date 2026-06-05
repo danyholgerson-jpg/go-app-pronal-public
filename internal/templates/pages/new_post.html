@@ -411,16 +411,25 @@ function cpToggleActive() {
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
     body: fd.toString()
   })
-  .then(function(r) { return r.json(); })
+  .then(function(r) {
+    var savedResp = r;
+    return r.json().then(function(data) {
+      data._respStatus = savedResp.status;
+      return data;
+    });
+  })
   .then(function(data) {
     if (data.success || data.message) {
       cpShowToast('Postimi u ' + label + ' me sukses.');
       setTimeout(function() { location.reload(); }, 1200);
     } else {
-      alert(data.error || 'Gabim.');
+      if (data._respStatus === 403) { location.reload(); return; }
+      cpShowToast('Gabim: ' + (data.error || 'Nuk mund të ndryshohet statusi.'), true);
     }
   })
-  .catch(function() { alert('Gabim rrjeti.'); });
+  .catch(function(err) {
+    cpShowToast('Gabim rrjeti. Rifresko faqen.', true);
+  });
 }
 
 function cpSwitchLang(el, lang) {
