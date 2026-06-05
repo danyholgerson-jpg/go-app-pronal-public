@@ -577,21 +577,21 @@ func (m *ListingModel) Create(l *Listing) (int, error) {
 			address, city, county, lat, lng,
 			image, images, description, description_english, description_italian,
 			feature_ids, is_featured, is_new, listed_by, responsable, responsable_id,
-			status, active, show_mobile, pending_credits, created_at, updated_at
+			status, active, audit_images, show_mobile, pending_credits, created_at, updated_at
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7,
 			$8, $9, $10, $11, $12,
 			$13, $14, $15, $16, $17,
 			$18, $19, $20, $21, $22,
 			$23, $24, $25, $26, $27, $28,
-			$29, $30, $31, $32, NOW(), NOW()
+			$29, $30, $31, $32, $33, NOW(), NOW()
 		) RETURNING id`,
 		l.Title, l.TitleEnglish, l.TitleItalian, l.Type, l.OfferType, l.Price, l.Currency,
 		l.Rooms, l.Bathrooms, l.Area, l.YearBuilt, l.Kati,
 		l.Address, l.City, l.County, l.Lat, l.Lng,
 		l.Image, l.Images, l.Description, l.DescriptionEnglish, l.DescriptionItalian,
 		l.FeatureIDs, l.IsFeatured, l.IsNew, l.ListedBy, l.Responsable, l.ResponsableID,
-		l.Status, l.Active, l.ShowMobile, l.PendingCredits,
+		l.Status, l.Active, l.AuditImages, l.ShowMobile, l.PendingCredits,
 	).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("create listing: %w", err)

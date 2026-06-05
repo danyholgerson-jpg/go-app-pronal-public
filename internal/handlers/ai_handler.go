@@ -3,10 +3,14 @@ package handlers
 import (
 	"bytes"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -16,8 +20,11 @@ import (
 
 // AIHandler handles AI suggestion and translation requests.
 type AIHandler struct {
-	DeepSeekAPIKey string
-	PhpBaseURL     string
+	DeepSeekAPIKey  string
+	KimiAPIKey      string
+	KimiVisionModel string
+	PhpBaseURL      string
+	ImagesBasePath  string
 }
 
 // SuggestResponse mirrors the PHP suggest_text.php JSON shape.
@@ -72,7 +79,6 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Accept both multipart and url-encoded form data
 	contentType := r.Header.Get("Content-Type")
 	if strings.Contains(contentType, "multipart/form-data") {
 		if err := r.ParseMultipartForm(10 << 20); err != nil {
@@ -120,7 +126,6 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Parse JSON from response
 	var result struct {
 		ImprovedTitle       string `json:"improved_title"`
 		ImprovedDescription string `json:"improved_description"`
@@ -153,7 +158,6 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Accept both multipart and url-encoded form data
 	contentType := r.Header.Get("Content-Type")
 	if strings.Contains(contentType, "multipart/form-data") {
 		if err := r.ParseMultipartForm(10 << 20); err != nil {
@@ -288,7 +292,6 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Fetch listing data for review
 	db := models.GetDB()
 	var title, description, titleEn, descEn sql.NullString
 	err = db.QueryRow(
@@ -341,17 +344,35 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 	}
 
 	if modResult.Pass {
-		_, dbErr := db.Exec(`UPDATE listings SET status = 'active', updated_at = NOW() WHERE id = $1`, id)
-		if dbErr != nil {
-			log.Printf("ask review: update error: %v", dbErr)
-			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Failed to update listing status."})
-			return
+		// Text moderation passed — now audit images via Kimi if available
+		allImagesPassed := true
+		if h.KimiAPIKey != "" {
+			allImagesPassed = h.auditImagesForListing(db, id)
 		}
-		json.NewEncoder(w).Encode(map[string]string{
-			"status":     "success",
-			"message":    "Postimi u rishikua dhe u aktivua.",
-			"new_status": "active",
-		})
+
+		if allImagesPassed {
+			_, dbErr := db.Exec(`UPDATE listings SET status = 'active', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
+			if dbErr != nil {
+				log.Printf("ask review: update error: %v", dbErr)
+				json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Failed to update listing status."})
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]string{
+				"status":     "success",
+				"message":    "Postimi u rishikua dhe u aktivua.",
+				"new_status": "active",
+			})
+		} else {
+			_, dbErr := db.Exec(`UPDATE listings SET status = 'rejected', reason_not_accepted = 'Image(s) failed content moderation', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
+			if dbErr != nil {
+				log.Printf("ask review: image audit reject error: %v", dbErr)
+			}
+			json.NewEncoder(w).Encode(map[string]string{
+				"status":     "error",
+				"message":    "Postimi u refuzua: Image(s) nuk kaluan moderimin e përmbajtjes.",
+				"new_status": "rejected",
+			})
+		}
 	} else {
 		reason := modResult.Reason
 		if reason == "" {
@@ -367,4 +388,196 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			"new_status": "rejected",
 		})
 	}
+}
+
+// kimiVisionResult holds the parsed Kimi moderation response.
+type kimiVisionResult struct {
+	Pass   bool   `json:"pass"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// callKimiVision sends one image to Kimi (Moonshot) for content moderation.
+// Mirrors PHP call_kimi_audit_image().
+func (h *AIHandler) callKimiVision(imagePath string) (*kimiVisionResult, error) {
+	if h.KimiAPIKey == "" {
+		return &kimiVisionResult{Pass: true}, nil
+	}
+
+	mimeType := "image/jpeg"
+	ext := strings.ToLower(filepath.Ext(imagePath))
+	if ext == ".png" {
+		mimeType = "image/png"
+	} else if ext == ".gif" {
+		mimeType = "image/gif"
+	}
+
+	data, err := os.ReadFile(imagePath)
+	if err != nil {
+		return nil, fmt.Errorf("read image: %w", err)
+	}
+	b64 := base64.StdEncoding.EncodeToString(data)
+
+	payload := map[string]interface{}{
+		"model": h.KimiVisionModel,
+		"messages": []map[string]interface{}{
+			{
+				"role":    "system",
+				"content": "You are a content moderator. Reply with ONLY a valid JSON object with keys \"pass\" (boolean) and \"reason\" (string, required when pass is false). No other text.",
+			},
+			{
+				"role": "user",
+				"content": []interface{}{
+					map[string]interface{}{
+						"type":      "image_url",
+						"image_url": map[string]string{"url": "data:" + mimeType + ";base64," + b64},
+					},
+					map[string]interface{}{
+						"type": "text",
+						"text": "You are a content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). Rules: PASS only if the image is suitable for a real estate listing (e.g. property, building, room, land, exterior, interior, no people or neutral). FAIL if it contains adult content, nudity, violence, offensive material, or is clearly not related to real estate (e.g. memes, spam, unrelated ads). Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"adult content\"}.",
+					},
+				},
+			},
+		},
+		"stream":          false,
+		"max_tokens":      256,
+		"response_format": map[string]string{"type": "json_object"},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("marshal payload: %w", err)
+	}
+
+	apiURL := "https://api.moonshot.ai/v1/chat/completions"
+	req, err := http.NewRequest("POST", apiURL, bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+h.KimiAPIKey)
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("http request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(respBody[:min(len(respBody), 300)]))
+	}
+
+	var apiResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(respBody, &apiResp); err != nil {
+		return nil, fmt.Errorf("decode response: %w", err)
+	}
+	if len(apiResp.Choices) == 0 {
+		return nil, fmt.Errorf("no choices in response")
+	}
+
+	content := strings.TrimSpace(apiResp.Choices[0].Message.Content)
+	var result kimiVisionResult
+	if err := json.Unmarshal([]byte(content), &result); err != nil {
+		return nil, fmt.Errorf("parse moderation result: %w, raw: %s", err, content[:min(len(content), 150)])
+	}
+
+	return &result, nil
+}
+
+// auditImagesForListing audits all un-audited images for a listing via Kimi Vision.
+// Returns true if all passed, false if any failed.
+// Mirrors PHP immediate_review.php and cron_job_audit_images.php logic.
+func (h *AIHandler) auditImagesForListing(db *sql.DB, listingID int) bool {
+	rows, err := db.Query(
+		`SELECT id, media_url FROM media_manager
+		 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
+		 AND media_url LIKE 'media/img/%'
+		 AND (status IS NULL OR status != 'to_be_deleted')
+		 ORDER BY id`, listingID)
+	if err != nil {
+		log.Printf("audit images: query error: %v", err)
+		return false
+	}
+	defer rows.Close()
+
+	type mediaRow struct {
+		ID       int
+		MediaURL string
+	}
+	var mediaRows []mediaRow
+	for rows.Next() {
+		var mr mediaRow
+		if err := rows.Scan(&mr.ID, &mr.MediaURL); err != nil {
+			log.Printf("audit images: scan error: %v", err)
+			continue
+		}
+		mediaRows = append(mediaRows, mr)
+	}
+
+	if len(mediaRows) == 0 {
+		db.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+		return true
+	}
+
+	basePath := h.ImagesBasePath
+	if basePath == "" {
+		basePath = "/var/www/html/pronal"
+	}
+
+	allPassed := true
+	for _, mr := range mediaRows {
+		thumbURL := strings.Replace(mr.MediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+		filePath := filepath.Join(basePath, thumbURL)
+
+		result, err := h.callKimiVision(filePath)
+		if err != nil {
+			log.Printf("audit images: media id=%d Kimi error: %v", mr.ID, err)
+			db.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				fmt.Sprintf("API error: %v", err), mr.ID)
+			allPassed = false
+			continue
+		}
+
+		if !result.Pass {
+			reason := result.Reason
+			if reason == "" {
+				reason = "Content not suitable"
+			}
+			if len(reason) > 512 {
+				reason = reason[:512]
+			}
+			log.Printf("audit images: media id=%d FAIL: %s", mr.ID, reason)
+			db.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				reason, mr.ID)
+			allPassed = false
+		} else {
+			log.Printf("audit images: media id=%d pass", mr.ID)
+			db.Exec(`UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, mr.ID)
+		}
+	}
+
+	if allPassed {
+		db.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+	}
+
+	return allPassed
+}
+
+// min returns the smaller of a and b.
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
