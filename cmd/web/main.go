@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -111,7 +112,7 @@ func main() {
 	}
 
 	// Create job runner
-	jobRunner := jobs.NewRunner(db, cfg, deepSeekService, emailService, creditService)
+	jobRunner := jobs.NewRunner(db, cfg, deepSeekService, emailService, creditService, cfg.KimiAPIKey, "moonshot-v1-8k-vision-preview")
 
 	// Create router
 	geocodeHandler := &handlers.GeocodeHandler{}
@@ -317,6 +318,13 @@ func main() {
 	r.Get("/cron/audit-images", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunAuditImages()
 		w.Write([]byte(`{"status":"ok","message":"Audit images completed"}`))
+	})
+
+	// Manual trigger for image audit (accessible via /api/audit-images)
+	r.Post("/api/audit-images", func(w http.ResponseWriter, r *http.Request) {
+		jobRunner.RunAuditImages()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok", "message": "Audit images completed"})
 	})
 
 	// Start server

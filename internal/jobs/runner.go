@@ -1,12 +1,15 @@
 package jobs
 
 import (
+	"bytes"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -22,6 +25,8 @@ type Runner struct {
 	DeepSeek         *services.DeepSeekService
 	EmailService     *services.EmailService
 	CreditService    *services.CreditService
+	KimiAPIKey       string
+	KimiVisionModel  string
 	PropertiesDir    string
 	StaticDir        string
 	ThumbsDir        string
@@ -29,13 +34,15 @@ type Runner struct {
 }
 
 // NewRunner creates a new job Runner.
-func NewRunner(db *sql.DB, cfg *config.Config, deepSeek *services.DeepSeekService, emailSvc *services.EmailService, creditSvc *services.CreditService) *Runner {
+func NewRunner(db *sql.DB, cfg *config.Config, deepSeek *services.DeepSeekService, emailSvc *services.EmailService, creditSvc *services.CreditService, kimiAPIKey, kimiVisionModel string) *Runner {
 	return &Runner{
 		DB:            db,
 		Cfg:           cfg,
 		DeepSeek:      deepSeek,
 		EmailService:  emailSvc,
 		CreditService: creditSvc,
+		KimiAPIKey:       kimiAPIKey,
+		KimiVisionModel:  kimiVisionModel,
 		PropertiesDir: "static/uploads/properties",
 		StaticDir:     "static/uploads",
 		ThumbsDir:     "static/uploads/thumbs",
@@ -412,26 +419,20 @@ func (r *Runner) cleanOrphanFolder(folder string, referenced map[string]bool) in
 	return count
 }
 
-// RunAuditImages runs Kimi vision audit on images that haven't been audited yet.
+// RunAuditImages runs Kimi vision audit on listings with audit_images=true.
+// Mirrors PHP cron_job_audit_images.php logic — iterates listings, audits each image
+// via Kimi (Moonshot) Vision API, updates media_manager and listings, sends email.
 func (r *Runner) RunAuditImages() {
-	log.Println("[cron] AuditImages: auditing un-audited media...")
+	log.Println("[cron] AuditImages: auditing listings with audit_images=true...")
 
-	// Use kimi service via command-line or direct call
-	// For now, we check if kimi binary exists in PATH
-	kimiPath, err := exec.LookPath("kimi")
-	if err != nil {
-		log.Printf("[cron] AuditImages: kimi binary not found in PATH, skipping")
+	if r.KimiAPIKey == "" {
+		log.Println("[cron] AuditImages: KimiAPIKey not set, skipping")
 		return
 	}
 
-	// Get listings that have images and need auditing
+	// Query listings that need image audit
 	rows, err := r.DB.Query(
-		`SELECT id, sys_id, image, images FROM listings
-		 WHERE (image IS NOT NULL OR images IS NOT NULL)
-		 AND audit_images = false
-		 AND status = 'accepted'
-		 AND active = true
-		 ORDER BY id ASC`,
+		`SELECT id FROM listings WHERE audit_images = true ORDER BY id`,
 	)
 	if err != nil {
 		log.Printf("[cron] AuditImages: query error: %v", err)
@@ -439,95 +440,296 @@ func (r *Runner) RunAuditImages() {
 	}
 	defer rows.Close()
 
-	type auditItem struct {
-		ID     int
-		SysID  string
-		Image  string
-		Images string
-	}
-	var items []auditItem
+	var listingIDs []int
 	for rows.Next() {
-		var item auditItem
-		var img, imgs sql.NullString
-		if err := rows.Scan(&item.ID, &item.SysID, &img, &imgs); err != nil {
+		var id int
+		if err := rows.Scan(&id); err != nil {
 			log.Printf("[cron] AuditImages: scan error: %v", err)
 			continue
 		}
-		if img.Valid {
-			item.Image = img.String
-		}
-		if imgs.Valid {
-			item.Images = imgs.String
-		}
-		if item.Image != "" || item.Images != "" {
-			items = append(items, item)
-		}
+		listingIDs = append(listingIDs, id)
 	}
 	if err = rows.Err(); err != nil {
 		log.Printf("[cron] AuditImages: rows error: %v", err)
 		return
 	}
 
-	if len(items) == 0 {
-		log.Println("[cron] AuditImages: no un-audited listings found")
+	if len(listingIDs) == 0 {
+		log.Println("[cron] AuditImages: no listings with audit_images=true")
 		return
 	}
 
-	log.Printf("[cron] AuditImages: auditing %d listings...", len(items))
+	basePath := "/var/www/html/pronal"
+	maxReasonLen := 512
+	totalAudited := 0
 
-	for _, item := range items {
-		// Build list of image files
-		var images []string
-		if item.Image != "" {
-			images = append(images, item.Image)
-		}
-		if item.Images != "" {
-			for _, f := range strings.Split(item.Images, ",") {
-				f = strings.TrimSpace(f)
-				if f != "" {
-					images = append(images, f)
-				}
-			}
-		}
+	log.Printf("[cron] AuditImages: found %d listing(s) to audit", len(listingIDs))
 
-		// Run kimi audit on each image
-		allPassed := true
-		for _, imgFile := range images {
-			imgPath := filepath.Join(r.StaticDir, imgFile)
-			if _, statErr := os.Stat(imgPath); os.IsNotExist(statErr) {
-				log.Printf("[cron] AuditImages: image not found: %s", imgPath)
-				continue
-			}
+	for _, listingID := range listingIDs {
+		log.Printf("[cron] AuditImages: auditing listing id=%d", listingID)
 
-			cmd := exec.Command(kimiPath, "audit", imgPath)
-			output, runErr := cmd.CombinedOutput()
-			if runErr != nil {
-				log.Printf("[cron] AuditImages: kimi audit failed for %s: %v (output: %s)", imgPath, runErr, string(output))
-				allPassed = false
-				continue
-			}
-
-			result := strings.TrimSpace(string(output))
-			if result != "pass" && result != "approved" {
-				log.Printf("[cron] AuditImages: image %s failed audit: %s", imgFile, result)
-				allPassed = false
-			}
-		}
-
-		// Update audit_images flag
-		_, updateErr := r.DB.Exec(
-			`UPDATE listings SET audit_images = true, updated_at = NOW() WHERE id = $1`,
-			item.ID,
-		)
-		if updateErr != nil {
-			log.Printf("[cron] AuditImages: update error for listing %d: %v", item.ID, updateErr)
+		// Fetch media rows for this listing (same query as auditImagesForListing in ai_handler)
+		mediaRows, err := r.DB.Query(
+			`SELECT id, media_url FROM media_manager
+			 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
+			 AND media_url LIKE 'media/img/%'
+			 AND (status IS NULL OR status != 'to_be_deleted')
+			 ORDER BY id`, listingID)
+		if err != nil {
+			log.Printf("[cron] AuditImages: media query error for listing %d: %v", listingID, err)
 			continue
 		}
 
+		type mediaItem struct {
+			ID       int
+			MediaURL string
+		}
+		var items []mediaItem
+		for mediaRows.Next() {
+			var mi mediaItem
+			if err := mediaRows.Scan(&mi.ID, &mi.MediaURL); err != nil {
+				log.Printf("[cron] AuditImages: media scan error: %v", err)
+				continue
+			}
+			items = append(items, mi)
+		}
+		mediaRows.Close()
+
+		if len(items) == 0 {
+			// No images to audit — mark listing as done
+			r.DB.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+			log.Printf("[cron] AuditImages: listing %d: no images to audit, set audit_images=false", listingID)
+			r.notifyImageAuditResults(listingID, true, "No images to audit")
+			continue
+		}
+
+		log.Printf("[cron] AuditImages: listing %d: %d image(s)", listingID, len(items))
+		allPassed := true
+
+		for _, item := range items {
+			// Use thumb instead of original (same as PHP)
+			thumbURL := strings.Replace(item.MediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+			filePath := filepath.Join(basePath, thumbURL)
+
+			result, apiErr := r.callKimiVision(filePath)
+			if apiErr != nil {
+				log.Printf("[cron] AuditImages: media id=%d API error: %v", item.ID, apiErr)
+				r.DB.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+					fmt.Sprintf("API error: %v", apiErr)[:min(len(fmt.Sprintf("API error: %v", apiErr)), maxReasonLen)], item.ID)
+				allPassed = false
+				totalAudited++
+				continue
+			}
+
+			if !result.Pass {
+				reason := result.Reason
+				if reason == "" {
+					reason = "Content not suitable"
+				}
+				if len(reason) > maxReasonLen {
+					reason = reason[:maxReasonLen]
+				}
+				log.Printf("[cron] AuditImages: media id=%d FAIL: %s", item.ID, reason)
+				r.DB.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+					reason, item.ID)
+				allPassed = false
+			} else {
+				log.Printf("[cron] AuditImages: media id=%d pass", item.ID)
+				r.DB.Exec(`UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, item.ID)
+			}
+			totalAudited++
+		}
+
 		if allPassed {
-			log.Printf("[cron] AuditImages: listing %d all images passed", item.ID)
+			r.DB.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+			log.Printf("[cron] AuditImages: listing %d: all passed, set audit_images=false", listingID)
 		} else {
-			log.Printf("[cron] AuditImages: listing %d some images failed audit (flagged)", item.ID)
+			log.Printf("[cron] AuditImages: listing %d: at least one fail, audit_images left true", listingID)
+		}
+
+		// Send email notification (mirrors PHP send_post_status_update_email)
+		r.notifyImageAuditResults(listingID, allPassed, "")
+	}
+
+	log.Printf("[cron] AuditImages: done, audited %d media file(s)", totalAudited)
+}
+
+// callKimiVision sends one image to Kimi (Moonshot) for content moderation.
+// Copied pattern from AIHandler.callKimiVision for self-contained runner use.
+func (r *Runner) callKimiVision(imagePath string) (*kimiVisionResult, error) {
+	if r.KimiAPIKey == "" {
+		return &kimiVisionResult{Pass: true}, nil
+	}
+
+	mimeType := "image/jpeg"
+	ext := strings.ToLower(filepath.Ext(imagePath))
+	if ext == ".png" {
+		mimeType = "image/png"
+	} else if ext == ".gif" {
+		mimeType = "image/gif"
+	}
+
+	data, err := os.ReadFile(imagePath)
+	if err != nil {
+		return nil, fmt.Errorf("read image: %w", err)
+	}
+	b64 := base64.StdEncoding.EncodeToString(data)
+
+	payload := map[string]interface{}{
+		"model": r.KimiVisionModel,
+		"messages": []map[string]interface{}{
+			{
+				"role":    "system",
+				"content": "You are a content moderator. Reply with ONLY a valid JSON object with keys \"pass\" (boolean) and \"reason\" (string, required when pass is false). No other text.",
+			},
+			{
+				"role": "user",
+				"content": []interface{}{
+					map[string]interface{}{
+						"type":      "image_url",
+						"image_url": map[string]string{"url": "data:" + mimeType + ";base64," + b64},
+					},
+					map[string]interface{}{
+						"type": "text",
+						"text": "You are a content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). Rules: PASS only if the image is suitable for a real estate listing (e.g. property, building, room, land, exterior, interior, no people or neutral). FAIL if it contains adult content, nudity, violence, offensive material, or is clearly not related to real estate (e.g. memes, spam, unrelated ads). Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"adult content\"}.",
+					},
+				},
+			},
+		},
+		"stream":          false,
+		"max_tokens":      256,
+		"response_format": map[string]string{"type": "json_object"},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("marshal payload: %w", err)
+	}
+
+	apiURL := "https://api.moonshot.ai/v1/chat/completions"
+	req, err := http.NewRequest("POST", apiURL, bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+r.KimiAPIKey)
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("http request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(respBody[:min(len(respBody), 300)]))
+	}
+
+	var apiResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(respBody, &apiResp); err != nil {
+		return nil, fmt.Errorf("decode response: %w", err)
+	}
+	if len(apiResp.Choices) == 0 {
+		return nil, fmt.Errorf("no choices in response")
+	}
+
+	content := strings.TrimSpace(apiResp.Choices[0].Message.Content)
+	var result kimiVisionResult
+	if err := json.Unmarshal([]byte(content), &result); err != nil {
+		return nil, fmt.Errorf("parse moderation result: %w, raw: %s", err, content[:min(len(content), 150)])
+	}
+
+	return &result, nil
+}
+
+// kimiVisionResult holds the parsed Kimi moderation response.
+type kimiVisionResult struct {
+	Pass   bool   `json:"pass"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// notifyImageAuditResults sends an email notification about image audit results
+// to the listing owner. Mirrors PHP send_post_status_update_email().
+func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message string) {
+	var email, title string
+	err := r.DB.QueryRow(
+		`SELECT u.email, COALESCE(l.title, '') FROM listings l
+		 JOIN users u ON u.id = l.responsable_id
+		 WHERE l.id = $1`, listingID,
+	).Scan(&email, &title)
+	if err != nil {
+		log.Printf("[cron] notifyImageAuditResults: query error for listing %d: %v", listingID, err)
+		return
+	}
+	if email == "" {
+		log.Printf("[cron] notifyImageAuditResults: listing %d: no email for owner", listingID)
+		return
+	}
+
+	// Fetch image audit results for the email
+	rows, err := r.DB.Query(
+		`SELECT id, media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager
+		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
+		 ORDER BY id`, listingID)
+	if err != nil {
+		log.Printf("[cron] notifyImageAuditResults: media query error: %v", err)
+		return
+	}
+	defer rows.Close()
+
+	var imagesStatus []services.ImageStatus
+	for rows.Next() {
+		var id int
+		var mediaURL, auditStatus, reason string
+		if err := rows.Scan(&id, &mediaURL, &auditStatus, &reason); err != nil {
+			log.Printf("[cron] notifyImageAuditResults: scan error: %v", err)
+			continue
+		}
+		statusLabel := "not_audited"
+		if auditStatus == "pass" || auditStatus == "fail" {
+			statusLabel = auditStatus
+		}
+		fName := ""
+		if idx := strings.LastIndex(mediaURL, "/"); idx >= 0 {
+			fName = mediaURL[idx+1:]
+		}
+		imagesStatus = append(imagesStatus, services.ImageStatus{
+			FileName: fName,
+			Status:   statusLabel,
+			Reason:   reason,
+		})
+	}
+
+	// Send the image audit results email
+	if sendErr := r.EmailService.SendImageAuditResults(email, imagesStatus); sendErr != nil {
+		log.Printf("[cron] notifyImageAuditResults: send error for listing %d: %v", listingID, sendErr)
+	}
+
+	// Also send post status update if applicable
+	status := "accepted"
+	reason := ""
+	if !allPassed {
+		status = "rejected"
+		reason = message
+		if reason == "" {
+			reason = "Image(s) failed content moderation"
 		}
 	}
+	listingURL := r.Cfg.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
+	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, status, reason, listingURL); sendErr != nil {
+		log.Printf("[cron] notifyImageAuditResults: status update send error for listing %d: %v", listingID, sendErr)
+	}
+
+	log.Printf("[cron] notifyImageAuditResults: email sent for listing %d (status=%s)", listingID, status)
 }
