@@ -65,7 +65,8 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	}
 
 	uid := middleware.GetUserID(r)
-	if !listing.Active && (listing.ResponsableID == nil || *listing.ResponsableID != uid) {
+	isOwner := listing.ResponsableID != nil && *listing.ResponsableID == uid
+	if !listing.Active || (listing.Status != "active" && !isOwner) {
 		lang := middleware.GetLang(r)
 		data := map[string]interface{}{
 			"Lang":            lang,
@@ -310,6 +311,9 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
 	if err := t.Execute(w, data); err != nil {
 		log.Printf("template execute error (%s): %v", tmpl, err)
 	}
