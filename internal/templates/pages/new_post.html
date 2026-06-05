@@ -353,11 +353,11 @@ select.cp-fi{cursor:pointer}
       <div class="cp-bd" style="padding:14px 16px">
         <div class="cp-sw-row">
           <div><div class="cp-sw-lbl">Shfaq numrin e telefonit</div><div class="cp-sw-sub">Dukshëm në postim</div></div>
-          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.ShowMobile}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.ShowMobile}} on{{end}}{{end}}" onclick="this.classList.toggle('on');document.getElementById('cp-show-mobile').value=this.classList.contains('on')?'1':'0'"><div class="cp-sw-knob"></div></div>
         </div>
         <div class="cp-sw-row" style="border-bottom:none">
           <div><div class="cp-sw-lbl">Postim i spikatur</div><div class="cp-sw-sub">6 kredite</div></div>
-          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.IsFeatured}} on{{end}}{{end}}" onclick="this.classList.toggle('on')"><div class="cp-sw-knob"></div></div>
+          <div class="cp-sw-track{{if $.IsEdit}}{{if $.Listing.IsFeatured}} on{{end}}{{end}}" onclick="this.classList.toggle('on');document.getElementById('cp-is-featured').value=this.classList.contains('on')?'1':'0'"><div class="cp-sw-knob"></div></div>
         </div>
         <input type="hidden" name="show_mobile" id="cp-show-mobile" value="{{if $.IsEdit}}{{if $.Listing.ShowMobile}}1{{else}}0{{end}}{{else}}0{{end}}" />
         <input type="hidden" name="is_featured" id="cp-is-featured" value="{{if $.IsEdit}}{{if $.Listing.IsFeatured}}1{{else}}0{{end}}{{else}}0{{end}}" />
