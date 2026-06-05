@@ -693,6 +693,7 @@
         .dash-content { padding: 16px; }
         .grid-2, .grid-3 { grid-template-columns: 1fr; }
         .dash-mobile-logo-link { display: flex; }
+        .dash-mobile-user-btn { display: flex; }
         }
     </style>
 </head>
@@ -865,7 +866,10 @@
                     <option value="en" {{if eq .Lang "en"}}selected{{end}}>EN</option>
                     <option value="it" {{if eq .Lang "it"}}selected{{end}}>IT</option>
                 </select>
-                <div class="dash-avatar" onclick="toggleDashMobileMenu()" style="cursor:pointer;">
+                <button class="dash-theme-tog dash-mobile-user-btn" onclick="toggleDashMobileMenu()" style="display:none;cursor:pointer;">
+                    <i data-lucide="user" width="15" height="15"></i>
+                </button>
+                <div class="dash-avatar">
                     {{if $user.AvatarLink}}
                     <img src="/{{$user.AvatarLink}}" alt="Avatar" />
                     {{else}}
