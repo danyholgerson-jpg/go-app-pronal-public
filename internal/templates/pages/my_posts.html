@@ -1,201 +1,202 @@
-{{define "content"}}
-<style>
-.mp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
-.mp-title{font-size:19px;font-weight:800;color:var(--text-primary)}
-.mp-actions{display:flex;gap:8px;align-items:center}
-.mp-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:9px;overflow:hidden}
-.mp-tog-btn{padding:7px 12px;font-size:12px;cursor:pointer;border:none;background:var(--bg);color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:5px}
-.mp-tog-btn.on{background:var(--brand-10);color:var(--brand)}
-.mp-tog-btn:first-child{border-right:1px solid var(--border)}
-
-/* Grid view */
-.mp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.mp-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:box-shadow 0.15s,border-color 0.15s;cursor:pointer}
-.mp-card:hover{border-color:var(--border-dark);box-shadow:0 2px 8px rgba(0,0,0,0.06)}
-.mp-card-img{width:100%;aspect-ratio:16/9;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;overflow:hidden}
-.mp-card-img img{width:100%;height:100%;object-fit:cover}
-.mp-card-body{padding:10px 12px}
-.mp-card-title{font-size:12.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
-.mp-card-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:4px}
-.mp-card-status{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:500}
-.mp-card-price{font-size:13px;font-weight:700;color:var(--text-primary)}
-.mp-card-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
-.mp-card-actions{display:flex;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
-.mp-card-btn{padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px;text-decoration:none}
-.mp-card-btn:hover{background:var(--bg);color:var(--text-primary)}
-
-/* Table view (existing) */
-.mp-table-wrap{overflow-x:auto}
-.mp-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:700px}
-.mp-table thead tr{border-bottom:1px solid var(--border);background:var(--bg)}
-.mp-table th{padding:10px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap}
-.mp-table tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s;cursor:pointer}
-.mp-table tbody tr:hover{background:var(--bg)}
-.mp-table td{padding:10px 12px;color:var(--text-primary);vertical-align:middle}
-.mp-table .tt{font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mp-table .tdesc{font-size:12px;color:var(--text-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-@media(max-width:900px){
-  .mp-grid{grid-template-columns:1fr 1fr}
-}
-@media(max-width:640px){
-  .mp-grid{grid-template-columns:1fr}
-  .mp-header{flex-direction:column;align-items:flex-start}
-}
-</style>
-
-<div class="mp-header">
-  <div class="mp-title">Postimet e Mia</div>
-  <div class="mp-actions">
-    <div class="mp-toggle">
-      <button class="mp-tog-btn on" data-view="grid" onclick="mpSwitchView('grid')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid</button>
-      <button class="mp-tog-btn" data-view="table" onclick="mpSwitchView('table')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>Listë</button>
-    </div>
-    <button class="btn-outline btn-sm" onclick="location.reload()" title="Rifresko"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.13 3.36L1 14"/></svg></button>
-    <a href="/new-post" class="btn-primary btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:7px 14px;font-size:12px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Shto postim</a>
-  </div>
-</div>
-
-{{if .Listings}}
-
-<!-- Grid View -->
-<div class="mp-grid" id="mp-grid">
-  {{range $i, $l := .Listings}}
-  <div class="mp-card" onclick="window.location.href='/edit-post/{{$l.ID}}'">
-    <div class="mp-card-img">
-      {{if $l.Image}}<img src="/media/img/thumb/{{$l.Image}}" alt="">{{else}}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>{{end}}
-    </div>
-    <div class="mp-card-body">
-      <div class="mp-card-title" title="{{$l.Title}}">{{$l.Title}}</div>
-      <div class="mp-card-meta">
-        <span class="mp-card-status" style="background:var(--brand-10);color:var(--brand);">{{if eq $l.OfferType "sale"}}Shitje{{else if eq $l.OfferType "rent"}}Qira{{else}}{{$l.OfferType}}{{end}}</span>
-        <span class="mp-card-status" style="background:{{if not $l.Active}}var(--bg);color:var(--text-muted){{else if eq $l.Status "active"}}var(--s-active-bg);color:var(--s-active-t){{else if eq $l.Status "pending"}}var(--s-pending-bg);color:var(--s-pending-t){{else}}var(--bg);color:var(--text-muted){{end}}">{{if not $l.Active}}Çaktivizuar{{else if eq $l.Status "active"}}Aktiv{{else if eq $l.Status "pending"}}Në pritje{{else if eq $l.Status "rejected"}}Refuzuar{{else if eq $l.Status "expired"}}Skaduar{{else}}{{$l.Status}}{{end}}</span>
-        <span style="font-size:11px;color:var(--text-muted);text-transform:capitalize">{{$l.Type}}</span>
-      </div>
-      <div class="mp-card-price">{{$l.Price}} {{$l.Currency}}</div>
-      <div class="mp-card-sub">{{if $l.City}}{{$l.City}}{{end}}{{if $l.County}}, {{$l.County}}{{end}} &bull; {{formatDate $l.CreatedAt}}</div>
-      <div class="mp-card-actions">
-        <a class="mp-card-btn" href="/edit-post/{{$l.ID}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</a>
-        {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke rishikuar...'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Rishiko</button>{{end}}
-        <button class="mp-card-btn" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
-        <button class="mp-card-btn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>
-      </div>
-    </div>
-  </div>
-  {{end}}
-</div>
-
-<!-- Table View (hidden by default) -->
-<div class="card" id="mp-table-view" style="display:none">
-  <div class="card-body" style="padding:0">
-    <div class="mp-table-wrap">
-      <table class="mp-table">
-        <thead>
-          <tr>
-            <th data-col="num" style="width:40px;cursor:pointer" onclick="window.location.href='/posts?sort=num&dir={{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">#<span class="mp-si" id="msi-num"> {{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="title" style="cursor:pointer" onclick="window.location.href='/posts?sort=title&dir={{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Titulli<span class="mp-si" id="msi-title"> {{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="desc" style="cursor:pointer" onclick="window.location.href='/posts?sort=desc&dir={{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Përshkrimi<span class="mp-si" id="msi-desc"> {{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="type" style="cursor:pointer" onclick="window.location.href='/posts?sort=type&dir={{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Lloji<span class="mp-si" id="msi-type"> {{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="prop" style="cursor:pointer" onclick="window.location.href='/posts?sort=prop&dir={{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Prona<span class="mp-si" id="msi-prop"> {{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="status" style="cursor:pointer" onclick="window.location.href='/posts?sort=status&dir={{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Statusi<span class="mp-si" id="msi-status"> {{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th data-col="date" style="cursor:pointer" onclick="window.location.href='/posts?sort=date&dir={{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Krijuar<span class="mp-si" id="msi-date"> {{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
-            <th style="width:160px">Veprime</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range $i, $l := .Listings}}
-          <tr onclick="window.location.href='/edit-post/{{$l.ID}}'">
-            <td style="color:var(--text-muted);font-weight:600">{{add $i 1}}</td>
-            <td><div class="tt" title="{{$l.Title}}">{{$l.Title}}</div></td>
-            <td><div class="tdesc">{{if $l.Description}}{{$l.Description}}{{else}}—{{end}}</div></td>
-            <td><span class="mp-card-status" style="background:var(--brand-10);color:var(--brand);padding:2px 8px;border-radius:10px">{{if eq $l.OfferType "sale"}}Shitje{{else if eq $l.OfferType "rent"}}Qira{{else}}{{$l.OfferType}}{{end}}</span></td>
-            <td style="text-transform:capitalize;font-size:12.5px">{{$l.Type}}</td>
-            <td><span class="mp-card-status" style="background:{{if not $l.Active}}var(--bg);color:var(--text-muted);border:1px solid var(--border){{else if eq $l.Status "active"}}var(--s-active-bg);color:var(--s-active-t){{else if eq $l.Status "pending"}}var(--s-pending-bg);color:var(--s-pending-t){{else}}var(--bg);color:var(--text-muted){{end}};padding:2px 8px;border-radius:10px">{{if not $l.Active}}Çaktivizuar{{else if eq $l.Status "active"}}Aktiv{{else if eq $l.Status "pending"}}Në pritje{{else if eq $l.Status "rejected"}}Refuzuar{{else if eq $l.Status "expired"}}Skaduar{{else}}{{$l.Status}}{{end}}</span></td>
-            <td style="font-size:12px;color:var(--text-muted);white-space:nowrap" data-date="{{$l.CreatedAt}}">{{formatDate $l.CreatedAt}}</td>
-            <td>
-              <div style="display:flex;flex-direction:column;gap:3px">
-                <a href="/edit-post/{{$l.ID}}" class="mp-card-btn" style="justify-content:center;font-size:11px">Ndrysho</a>
-                {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke rishikuar...'">Rishiko</button>{{end}}
-                <button class="mp-card-btn" style="justify-content:center;font-size:11px" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})">{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
-                <button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})">Fshij</button>
-              </div>
-            </td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-{{else}}
-<div style="text-align:center;padding:60px 20px;color:var(--text-muted)">
-  <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 12px;opacity:0.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-  <div style="font-size:15px;font-weight:600;margin-bottom:4px">Nuk keni postime ende</div>
-  <div style="font-size:13px">Krijoni postimin tuaj të parë për të filluar.</div>
-  <a href="/new-post" class="btn-primary" style="margin-top:16px;display:inline-flex;align-items:center;gap:6px;padding:10px 20px;font-size:13.5px;text-decoration:none">Krijo postim të ri</a>
-</div>
-{{end}}
-
-<script>
-function mpSwitchView(view) {
-  document.querySelectorAll('.mp-tog-btn').forEach(function(b) { b.classList.remove('on'); });
-  document.querySelector('.mp-tog-btn[data-view="' + view + '"]').classList.add('on');
-  document.getElementById('mp-grid').style.display = view === 'grid' ? 'grid' : 'none';
-  var tv = document.getElementById('mp-table-view');
-  if (tv) tv.style.display = view === 'table' ? 'block' : 'none';
-  // Save preference
-  try { localStorage.setItem('mp-view', view); } catch(e) {}
-}
-// Restore view preference
-(function() {
-  try {
-    var saved = localStorage.getItem('mp-view');
-    if (saved === 'table' || saved === 'grid') mpSwitchView(saved);
-  } catch(e) {}
-})();
-</script>
-
-<script>
-// Shared action functions
-function mpToggleActive(id, newActive) {
-  var label = newActive ? 'Aktivizo' : 'Çaktivizo';
-  if (!confirm(label + ' këtë postim?')) return;
-  var fd = new URLSearchParams();
-  fd.append('id', id);
-  fd.append('active', newActive);
-  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
-  fetch('/api/posts/toggle-active', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
-    .then(function(r) { return r.json(); })
-    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
-    .catch(function() { alert('Gabim rrjeti.'); });
-}
-function mpDelete(id) {
-  if (!confirm('Fshi këtë postim?')) return;
-  var fd = new URLSearchParams();
-  fd.append('id', id);
-  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
-  fetch('/api/posts/delete', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
-    .then(function(r) { return r.json(); })
-    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
-    .catch(function() { alert('Gabim rrjeti.'); });
-}
-function mpAskReview(id) {
-  var fd = new URLSearchParams();
-  fd.append('listing_id', id);
-  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
-  fetch('/api/posts/ask-review', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      if (d.status === 'success') {
-        alert(d.message || 'Postimi u rishikua dhe u aktivua.');
-        location.reload();
-      } else {
-        alert(d.message || 'Gabim gjatë rishikimit.');
-        location.reload();
-      }
-    })
-    .catch(function() { alert('Gabim rrjeti.'); });
-}
-</script>
-{{end}}
+1|{{define "content"}}
+2|<style>
+3|.mp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+4|.mp-title{font-size:19px;font-weight:800;color:var(--text-primary)}
+5|.mp-actions{display:flex;gap:8px;align-items:center}
+6|.mp-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+7|.mp-tog-btn{padding:7px 12px;font-size:12px;cursor:pointer;border:none;background:var(--bg);color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:5px}
+8|.mp-tog-btn.on{background:var(--brand-10);color:var(--brand)}
+9|.mp-tog-btn:first-child{border-right:1px solid var(--border)}
+10|
+11|/* Grid view */
+12|.mp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+13|.mp-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:box-shadow 0.15s,border-color 0.15s;cursor:pointer}
+14|.mp-card:hover{border-color:var(--border-dark);box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+15|.mp-card-img{width:100%;aspect-ratio:16/9;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;overflow:hidden}
+16|.mp-card-img img{width:100%;height:100%;object-fit:cover}
+17|.mp-card-body{padding:10px 12px}
+18|.mp-card-title{font-size:12.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+19|.mp-card-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+20|.mp-card-status{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:500}
+21|.mp-card-price{font-size:13px;font-weight:700;color:var(--text-primary)}
+22|.mp-card-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
+23|.mp-card-actions{display:flex;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+24|.mp-card-btn{padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px;text-decoration:none}
+25|.mp-card-btn:hover{background:var(--bg);color:var(--text-primary)}
+26|
+27|/* Table view (existing) */
+28|.mp-table-wrap{overflow-x:auto}
+29|.mp-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:700px}
+30|.mp-table thead tr{border-bottom:1px solid var(--border);background:var(--bg)}
+31|.mp-table th{padding:10px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap}
+32|.mp-table tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s;cursor:pointer}
+33|.mp-table tbody tr:hover{background:var(--bg)}
+34|.mp-table td{padding:10px 12px;color:var(--text-primary);vertical-align:middle}
+35|.mp-table .tt{font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+36|.mp-table .tdesc{font-size:12px;color:var(--text-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+37|
+38|@media(max-width:900px){
+39|  .mp-grid{grid-template-columns:1fr 1fr}
+40|}
+41|@media(max-width:640px){
+42|  .mp-grid{grid-template-columns:1fr}
+43|  .mp-header{flex-direction:column;align-items:flex-start}
+44|}
+45|</style>
+46|
+47|<div class="mp-header">
+48|  <div class="mp-title">Postimet e Mia</div>
+49|  <div class="mp-actions">
+50|    <div class="mp-toggle">
+51|      <button class="mp-tog-btn on" data-view="grid" onclick="mpSwitchView('grid')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid</button>
+52|      <button class="mp-tog-btn" data-view="table" onclick="mpSwitchView('table')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>Listë</button>
+53|    </div>
+54|    <button class="btn-outline btn-sm" onclick="location.reload()" title="Rifresko"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.13-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.13 3.36L1 14"/></svg></button>
+55|    <a href="/new-post" class="btn-primary btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:7px 14px;font-size:12px"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Shto postim</a>
+56|  </div>
+57|</div>
+58|
+59|{{if .Listings}}
+60|
+61|<!-- Grid View -->
+62|<div class="mp-grid" id="mp-grid">
+63|  {{range $i, $l := .Listings}}
+64|  <div class="mp-card" onclick="window.location.href='/edit-post/{{$l.ID}}'">
+65|    <div class="mp-card-img">
+66|      {{if $l.Image}}<img src="/media/img/thumb/{{$l.Image}}" alt="">{{else}}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>{{end}}
+67|    </div>
+68|    <div class="mp-card-body">
+69|      <div class="mp-card-title" title="{{$l.Title}}">{{$l.Title}}</div>
+70|      <div class="mp-card-meta">
+71|        <span class="mp-card-status" style="background:var(--brand-10);color:var(--brand);">{{if eq $l.OfferType "sale"}}Shitje{{else if eq $l.OfferType "rent"}}Qira{{else}}{{$l.OfferType}}{{end}}</span>
+72|        <span class="mp-card-status" style="background:{{if not $l.Active}}var(--bg);color:var(--text-muted){{else if eq $l.Status "active"}}var(--s-active-bg);color:var(--s-active-t){{else if eq $l.Status "pending"}}var(--s-pending-bg);color:var(--s-pending-t){{else}}var(--bg);color:var(--text-muted){{end}}">{{if not $l.Active}}Çaktivizuar{{else if eq $l.Status "active"}}Aktiv{{else if eq $l.Status "pending"}}Në pritje{{else if eq $l.Status "rejected"}}Refuzuar{{else if eq $l.Status "expired"}}Skaduar{{else}}{{$l.Status}}{{end}}</span>
+73|        <span style="font-size:11px;color:var(--text-muted);text-transform:capitalize">{{$l.Type}}</span>
+74|      </div>
+75|      <div class="mp-card-price">{{$l.Price}} {{$l.Currency}}</div>
+76|      <div class="mp-card-sub">{{if $l.City}}{{$l.City}}{{end}}{{if $l.County}}, {{$l.County}}{{end}} &bull; {{formatDate $l.CreatedAt}}</div>
+77|      <div class="mp-card-actions">
+78|        <a class="mp-card-btn" href="/edit-post/{{$l.ID}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</a>
+79|        {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke miratuar...'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Miratim i shpejtë</button>{{end}}
+80|        <button class="mp-card-btn" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
+81|        <button class="mp-card-btn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>
+82|      </div>
+83|    </div>
+84|  </div>
+85|  {{end}}
+86|</div>
+87|
+88|<!-- Table View (hidden by default) -->
+89|<div class="card" id="mp-table-view" style="display:none">
+90|  <div class="card-body" style="padding:0">
+91|    <div class="mp-table-wrap">
+92|      <table class="mp-table">
+93|        <thead>
+94|          <tr>
+95|            <th data-col="num" style="width:40px;cursor:pointer" onclick="window.location.href='/posts?sort=num&dir={{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">#<span class="mp-si" id="msi-num"> {{if eq $.SortCol "num"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+96|            <th data-col="title" style="cursor:pointer" onclick="window.location.href='/posts?sort=title&dir={{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Titulli<span class="mp-si" id="msi-title"> {{if eq $.SortCol "title"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+97|            <th data-col="desc" style="cursor:pointer" onclick="window.location.href='/posts?sort=desc&dir={{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Përshkrimi<span class="mp-si" id="msi-desc"> {{if eq $.SortCol "desc"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+98|            <th data-col="type" style="cursor:pointer" onclick="window.location.href='/posts?sort=type&dir={{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Lloji<span class="mp-si" id="msi-type"> {{if eq $.SortCol "type"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+99|            <th data-col="prop" style="cursor:pointer" onclick="window.location.href='/posts?sort=prop&dir={{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Prona<span class="mp-si" id="msi-prop"> {{if eq $.SortCol "prop"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+100|            <th data-col="status" style="cursor:pointer" onclick="window.location.href='/posts?sort=status&dir={{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Statusi<span class="mp-si" id="msi-status"> {{if eq $.SortCol "status"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+101|            <th data-col="date" style="cursor:pointer" onclick="window.location.href='/posts?sort=date&dir={{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}desc{{else}}asc{{end}}{{else}}asc{{end}}'">Krijuar<span class="mp-si" id="msi-date"> {{if eq $.SortCol "date"}}{{if eq $.SortDir "asc"}}↑{{else}}↓{{end}}{{else}}↕{{end}}</span></th>
+102|            <th style="width:160px">Veprime</th>
+103|          </tr>
+104|        </thead>
+105|        <tbody>
+106|          {{range $i, $l := .Listings}}
+107|          <tr onclick="window.location.href='/edit-post/{{$l.ID}}'">
+108|            <td style="color:var(--text-muted);font-weight:600">{{add $i 1}}</td>
+109|            <td><div class="tt" title="{{$l.Title}}">{{$l.Title}}</div></td>
+110|            <td><div class="tdesc">{{if $l.Description}}{{$l.Description}}{{else}}—{{end}}</div></td>
+111|            <td><span class="mp-card-status" style="background:var(--brand-10);color:var(--brand);padding:2px 8px;border-radius:10px">{{if eq $l.OfferType "sale"}}Shitje{{else if eq $l.OfferType "rent"}}Qira{{else}}{{$l.OfferType}}{{end}}</span></td>
+112|            <td style="text-transform:capitalize;font-size:12.5px">{{$l.Type}}</td>
+113|            <td><span class="mp-card-status" style="background:{{if not $l.Active}}var(--bg);color:var(--text-muted);border:1px solid var(--border){{else if eq $l.Status "active"}}var(--s-active-bg);color:var(--s-active-t){{else if eq $l.Status "pending"}}var(--s-pending-bg);color:var(--s-pending-t){{else}}var(--bg);color:var(--text-muted){{end}};padding:2px 8px;border-radius:10px">{{if not $l.Active}}Çaktivizuar{{else if eq $l.Status "active"}}Aktiv{{else if eq $l.Status "pending"}}Në pritje{{else if eq $l.Status "rejected"}}Refuzuar{{else if eq $l.Status "expired"}}Skaduar{{else}}{{$l.Status}}{{end}}</span></td>
+114|            <td style="font-size:12px;color:var(--text-muted);white-space:nowrap" data-date="{{$l.CreatedAt}}">{{formatDate $l.CreatedAt}}</td>
+115|            <td>
+116|              <div style="display:flex;flex-direction:column;gap:3px">
+117|                <a href="/edit-post/{{$l.ID}}" class="mp-card-btn" style="justify-content:center;font-size:11px">Ndrysho</a>
+118|                {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke miratuar...'">Miratim i shpejtë</button>{{end}}
+119|                <button class="mp-card-btn" style="justify-content:center;font-size:11px" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})">{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
+120|                <button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})">Fshij</button>
+121|              </div>
+122|            </td>
+123|          </tr>
+124|          {{end}}
+125|        </tbody>
+126|      </table>
+127|    </div>
+128|  </div>
+129|</div>
+130|
+131|{{else}}
+132|<div style="text-align:center;padding:60px 20px;color:var(--text-muted)">
+133|  <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 12px;opacity:0.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+134|  <div style="font-size:15px;font-weight:600;margin-bottom:4px">Nuk keni postime ende</div>
+135|  <div style="font-size:13px">Krijoni postimin tuaj të parë për të filluar.</div>
+136|  <a href="/new-post" class="btn-primary" style="margin-top:16px;display:inline-flex;align-items:center;gap:6px;padding:10px 20px;font-size:13.5px;text-decoration:none">Krijo postim të ri</a>
+137|</div>
+138|{{end}}
+139|
+140|<script>
+141|function mpSwitchView(view) {
+142|  document.querySelectorAll('.mp-tog-btn').forEach(function(b) { b.classList.remove('on'); });
+143|  document.querySelector('.mp-tog-btn[data-view="' + view + '"]').classList.add('on');
+144|  document.getElementById('mp-grid').style.display = view === 'grid' ? 'grid' : 'none';
+145|  var tv = document.getElementById('mp-table-view');
+146|  if (tv) tv.style.display = view === 'table' ? 'block' : 'none';
+147|  // Save preference
+148|  try { localStorage.setItem('mp-view', view); } catch(e) {}
+149|}
+150|// Restore view preference
+151|(function() {
+152|  try {
+153|    var saved = localStorage.getItem('mp-view');
+154|    if (saved === 'table' || saved === 'grid') mpSwitchView(saved);
+155|  } catch(e) {}
+156|})();
+157|</script>
+158|
+159|<script>
+160|// Shared action functions
+161|function mpToggleActive(id, newActive) {
+162|  var label = newActive ? 'Aktivizo' : 'Çaktivizo';
+163|  if (!confirm(label + ' këtë postim?')) return;
+164|  var fd = new URLSearchParams();
+165|  fd.append('id', id);
+166|  fd.append('active', newActive);
+167|  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
+168|  fetch('/api/posts/toggle-active', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
+169|    .then(function(r) { return r.json(); })
+170|    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
+171|    .catch(function() { alert('Gabim rrjeti.'); });
+172|}
+173|function mpDelete(id) {
+174|  if (!confirm('Fshi këtë postim?')) return;
+175|  var fd = new URLSearchParams();
+176|  fd.append('id', id);
+177|  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
+178|  fetch('/api/posts/delete', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
+179|    .then(function(r) { return r.json(); })
+180|    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
+181|    .catch(function() { alert('Gabim rrjeti.'); });
+182|}
+183|function mpAskReview(id) {
+184|  var fd = new URLSearchParams();
+185|  fd.append('listing_id', id);
+186|  fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
+187|  fetch('/api/posts/ask-review', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
+188|    .then(function(r) { return r.json(); })
+189|    .then(function(d) {
+190|      if (d.status === 'success') {
+191|        alert(d.message || 'Postimi u rishikua dhe u aktivua.');
+192|        location.reload();
+193|      } else {
+194|        alert(d.message || 'Gabim gjatë rishikimit.');
+195|        location.reload();
+196|      }
+197|    })
+198|    .catch(function() { alert('Gabim rrjeti.'); });
+199|}
+200|</script>
+201|{{end}}
+202|
