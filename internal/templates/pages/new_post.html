@@ -744,6 +744,16 @@ function cpAddDeleteBtn(div) {
   del.onclick = function(e) {
     e.stopPropagation();
     var parent = this.parentNode;
+    var filename = parent.getAttribute('data-filename');
+    if (filename) {
+      var hidden = document.getElementById('cp-removed-imgs');
+      if (hidden) {
+        var arr = [];
+        try { arr = JSON.parse(hidden.value || '[]'); } catch(e) {}
+        arr.push(filename);
+        hidden.value = JSON.stringify(arr);
+      }
+    }
     parent.parentNode.removeChild(parent);
     cpThumbRefreshBadges(document.getElementById('cp-img-preview'));
   };
