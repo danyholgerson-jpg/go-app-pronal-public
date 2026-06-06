@@ -36,6 +36,17 @@ func NewEmailService(db *models.UserModel, cfg *config.Config) *EmailService {
 func (s *EmailService) sendEmailSMTP(to, subject, bodyPlain, bodyHTML string) error {
 	cfg := s.cfg
 
+	// If SMTP is not enabled, skip silently
+	if !cfg.SMTPEnabled {
+		return nil
+	}
+
+	// Validate App Password: must be 16 chars (Gmail App Password) or >= 20 chars
+	pass := cfg.SMTPPass
+	if len(pass) != 16 && len(pass) < 20 {
+		return fmt.Errorf("email: invalid SMTP password length (%d): use a Gmail App Password (16 characters) or a password with at least 20 characters", len(pass))
+	}
+
 	// Build MIME message with both plain text and HTML parts
 	var msg bytes.Buffer
 	boundary := fmt.Sprintf("pronal-boundary-%d", time.Now().UnixNano())
@@ -207,9 +218,38 @@ func (s *EmailService) SendEmailVerificationOTP(to, otp string) error {
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
 
-	// Fallback if no DB template found — generate inline text
-	subject, bodyPlain, bodyHTML := buildVerificationOTPFallback("", otp, s.cfg.AppURL)
-	return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+	// Fallback if no DB template found — generate inline text in all 3 languages
+	const expiresMin = 15
+	fallbacks := map[string]struct {
+		subject    string
+		bodyPlain  string
+		bodyHTML   string
+	}{
+		"en": {
+			subject: "Your verification code - PronaAL",
+			bodyPlain: fmt.Sprintf("Your verification code is: %s\n\nIt expires in %d minutes.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", otp, expiresMin),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Your verification code</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Expires in %d minutes.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
+		},
+		"al": {
+			subject: "Kodi juaj i verifikimit - PronaAL",
+			bodyPlain: fmt.Sprintf("Kodi juaj i verifikimit është: %s\n\nSkadon në %d minuta.\n\nNëse nuk e kërkuat këtë, mund ta injoroni këtë email.\n\n— PronaAL", otp, expiresMin),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Kodi juaj i verifikimit</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Skadon në %d minuta.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
+		},
+		"it": {
+			subject: "Il tuo codice di verifica - PronaAL",
+			bodyPlain: fmt.Sprintf("Il tuo codice di verifica è: %s\n\nScade tra %d minuti.\n\nSe non hai richiesto questo codice, puoi ignorare questa email.\n\n— PronaAL", otp, expiresMin),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Il tuo codice di verifica</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Scade tra %d minuti.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
+		},
+	}
+	// Try each language fallback
+	for _, lang := range langs {
+		fb, ok := fallbacks[lang]
+		if !ok {
+			continue
+		}
+		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, fb.bodyHTML)
+	}
+	return nil
 }
 
 // SendEmailVerificationLink sends an email with a verification link.
@@ -231,48 +271,122 @@ func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) er
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
 
-	// Fallback if no DB template found
-	subject, bodyPlain, bodyHTML := buildVerificationLinkFallback("", verifyURL)
-	return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+	// Fallback if no DB template found — generate inline text in all 3 languages
+	fallbacks := map[string]struct {
+		subject   string
+		bodyPlain string
+		bodyHTML  string
+	}{
+		"en": {
+			subject: "Verify your email - PronaAL",
+			bodyPlain: fmt.Sprintf("Click the link below to verify your email address:\n\n%s\n\nThis link expires in 24 hours.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", verifyURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verify your email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verify Email</a></p><p style='color:#666;font-size:14px;'>Or copy this link into your browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>This link expires in 24 hours.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
+		},
+		"al": {
+			subject: "Verifikoni emailin tuaj - PronaAL",
+			bodyPlain: fmt.Sprintf("Klikoni linkun më poshtë për të verifikuar adresën tuaj të emailit:\n\n%s\n\nKy link skadon për 24 orë.\n\nNëse nuk e kërkuat këtë, mund ta injoroni këtë email.\n\n— PronaAL", verifyURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verifikoni emailin tuaj</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verifiko Emailin</a></p><p style='color:#666;font-size:14px;'>Ose kopjoni këtë link në shfletuesin tuaj:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>Ky link skadon për 24 orë.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
+		},
+		"it": {
+			subject: "Verifica la tua email - PronaAL",
+			bodyPlain: fmt.Sprintf("Clicca il link qui sotto per verificare il tuo indirizzo email:\n\n%s\n\nQuesto link scade tra 24 ore.\n\nSe non hai richiesto questo, puoi ignorare questa email.\n\n— PronaAL", verifyURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verifica la tua email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verifica Email</a></p><p style='color:#666;font-size:14px;'>O copia questo link nel tuo browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>Questo link scade tra 24 ore.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
+		},
+	}
+	for _, lang := range langs {
+		fb, ok := fallbacks[lang]
+		if !ok {
+			continue
+		}
+		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, fb.bodyHTML)
+	}
+	return nil
 }
-
-// buildVerificationOTPFallback generates inline verification OTP email content.
-func buildVerificationOTPFallback(lang, otp, appURL string) (subject, bodyPlain, bodyHTML string) {
-	subject = "Your verification code - PronaAL"
-	bodyPlain = fmt.Sprintf("Your verification code is: %s\n\nIt expires in 15 minutes.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", otp)
-	bodyHTML = fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Your verification code</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Expires in 15 minutes.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp)
-	return
-}
-
-// buildVerificationLinkFallback generates inline verification link email content.
-func buildVerificationLinkFallback(lang, verifyURL string) (subject, bodyPlain, bodyHTML string) {
-	subject = "Verify your email - PronaAL"
-	bodyPlain = fmt.Sprintf("Click the link below to verify your email address:\n\n%s\n\nThis link expires in 24 hours.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", verifyURL)
-	bodyHTML = fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verify your email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verify Email</a></p><p style='color:#666;font-size:14px;'>Or copy this link into your browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>This link expires in 24 hours.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL)
-	return
-}
-
-// SendPostStatusUpdate sends a notification about a listing status change.
-func (s *EmailService) SendPostStatusUpdate(to, listingTitle, status, reason string, listingURL string) error {
+// Matches PHP send_post_status_update_email logic.
+func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, listingTitleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, appBaseURL string) error {
 	langs := []string{"al", "en", "it"}
 	lastErr := fmt.Errorf("no templates found for any language")
 
 	for _, lang := range langs {
-		data := map[string]string{
-			"ListingTitle": listingTitle,
-			"Status":       status,
-			"Reason":       reason,
-			"ListingURL":   listingURL,
-			"AppName":      "PronaAL",
-			"AppURL":       s.cfg.AppURL,
-			"Year":         fmt.Sprintf("%d", time.Now().Year()),
+		// Select language-appropriate title (matches PHP logic)
+		langTitle := listingTitle
+		if lang == "en" && listingTitleEn != "" {
+			langTitle = listingTitleEn
+		} else if lang == "it" && listingTitleIt != "" {
+			langTitle = listingTitleIt
+		} else if lang == "al" && listingTitle != "" {
+			langTitle = listingTitle
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate("post_status_update", lang, data)
+		if langTitle == "" {
+			langTitle = listingTitle
+		}
+		if langTitle == "" {
+			langTitle = listingTitleEn
+		}
+		if langTitle == "" {
+			langTitle = "Untitled"
+		}
+
+		// Determine template slug: post_status_update_with_link_$lang for accepted, post_status_update_$lang for others
+		slug := "post_status_update_" + lang
+		if status == "accepted" {
+			slug = "post_status_update_with_link_" + lang
+		}
+
+		data := map[string]string{
+			"ListingTitle":        langTitle,
+			"Status":              status,
+			"Reason":              reason,
+			"ListingURL":          listingURL,
+			"AppName":             "PronaAL",
+			"AppURL":              s.cfg.AppURL,
+			"Year":                fmt.Sprintf("%d", time.Now().Year()),
+			"images_status_list":  imagesStatusList,
+			"images_with_thumbs":  imagesWithThumbs,
+		}
+		if status == "accepted" && listingURL != "" {
+			data["listing_url"] = listingURL
+		}
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(slug, lang, data)
 		if err != nil {
 			lastErr = err
 			continue
 		}
+		// Replace {{images_with_thumbs}} in HTML body (matches PHP behavior)
+		if imagesWithThumbs != "" {
+			bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+	}
+
+	// Hardcoded fallback in 3 languages (matches PHP)
+	fallbacks := map[string]struct {
+		subject   string
+		bodyPlain string
+		bodyHTML  string
+	}{
+		"en": {
+			subject:   "Listing Status Update - PronaAL",
+			bodyPlain: fmt.Sprintf("Your listing \"%s\" has been updated.\n\nStatus: %s\n%s\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Listing Status Update</h2><p>Your listing <strong>%s</strong> has been updated.</p><p>Status: <strong>%s</strong></p><p>%s</p><p><a href='%s'>View Listing</a></p><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+		"al": {
+			subject:   "Përditësim i statusit të pronës - PronaAL",
+			bodyPlain: fmt.Sprintf("Prona juaj \"%s\" është përditësuar.\n\nStatusi: %s\n%s\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Përditësim i statusit të pronës</h2><p>Prona juaj <strong>%s</strong> është përditësuar.</p><p>Statusi: <strong>%s</strong></p><p>%s</p><p><a href='%s'>Shiko Pronen</a></p><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+		"it": {
+			subject:   "Aggiornamento stato annuncio - PronaAL",
+			bodyPlain: fmt.Sprintf("Il tuo annuncio \"%s\" è stato aggiornato.\n\nStato: %s\n%s\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Aggiornamento stato annuncio</h2><p>Il tuo annuncio <strong>%s</strong> è stato aggiornato.</p><p>Stato: <strong>%s</strong></p><p>%s</p><p><a href='%s'>Visualizza Annuncio</a></p><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+	}
+	for _, lang := range langs {
+		fb, ok := fallbacks[lang]
+		if !ok {
+			continue
+		}
+		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, fb.bodyHTML)
 	}
 	return fmt.Errorf("post status update: %w", lastErr)
 }
@@ -292,6 +406,9 @@ func (s *EmailService) SendImageAuditResults(to string, imagesStatus []ImageStat
 		resultsBuilder.WriteString("\n")
 	}
 	resultsStr := resultsBuilder.String()
+	if resultsStr == "" {
+		resultsStr = "No images."
+	}
 
 	for _, lang := range langs {
 		data := map[string]string{
@@ -306,6 +423,36 @@ func (s *EmailService) SendImageAuditResults(to string, imagesStatus []ImageStat
 			continue
 		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
+	}
+
+	// Hardcoded fallback in 3 languages
+	fallbacks := map[string]struct {
+		subject   string
+		bodyPlain string
+		bodyHTML  string
+	}{
+		"en": {
+			subject:   "Image Audit Results - PronaAL",
+			bodyPlain: fmt.Sprintf("Image audit results:\n\n%s\n\n— PronaAL", resultsStr),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Image Audit Results</h2><pre style='background:#f5f5f5;padding:16px;border-radius:8px;'>%s</pre><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", resultsStr),
+		},
+		"al": {
+			subject:   "Rezultatet e auditimit të imazheve - PronaAL",
+			bodyPlain: fmt.Sprintf("Rezultatet e auditimit të imazheve:\n\n%s\n\n— PronaAL", resultsStr),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Rezultatet e auditimit të imazheve</h2><pre style='background:#f5f5f5;padding:16px;border-radius:8px;'>%s</pre><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", resultsStr),
+		},
+		"it": {
+			subject:   "Risultati audit immagini - PronaAL",
+			bodyPlain: fmt.Sprintf("Risultati dell'audit delle immagini:\n\n%s\n\n— PronaAL", resultsStr),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Risultati audit immagini</h2><pre style='background:#f5f5f5;padding:16px;border-radius:8px;'>%s</pre><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", resultsStr),
+		},
+	}
+	for _, lang := range langs {
+		fb, ok := fallbacks[lang]
+		if !ok {
+			continue
+		}
+		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, fb.bodyHTML)
 	}
 	return fmt.Errorf("image audit results: %w", lastErr)
 }
@@ -557,7 +704,7 @@ var _ interface {
 	SendEmail(to, subject, bodyPlain, bodyHTML string) error
 	SendEmailVerificationOTP(to, otp string) error
 	SendEmailVerificationLink(to, token, verifyURL string) error
-	SendPostStatusUpdate(to, listingTitle, status, reason string, listingURL string) error
+	SendPostStatusUpdate(to, listingTitle, listingTitleEn, listingTitleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, appBaseURL string) error
 	SendImageAuditResults(to string, imagesStatus []ImageStatus) error
 	SendContactNotification(to, fromName, fromEmail, message, propertyURL, listingTitle, listingDesc, listingImage string, listingID int) error
 } = &EmailService{}

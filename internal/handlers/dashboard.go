@@ -811,6 +811,20 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// PHP: only simple users can transfer credits
+	if user.UserType != "simple_user" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Only simple users can transfer credits."})
+		return
+	}
+
+	// PHP: recipient must be an active simple user
+	if toUser.UserType != "simple_user" || !toUser.Active {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient must be an active simple user."})
+		return
+	}
+
 	if err := h.CreditService.TransferCredits(user.ID, toUser.ID, amount); err != nil {
 		log.Printf("dashboard: transfer credits error: %v", err)
 		w.WriteHeader(http.StatusBadRequest)

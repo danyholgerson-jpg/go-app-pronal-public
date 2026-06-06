@@ -36,6 +36,7 @@ type Config struct {
 	NexaPayWalletAddress string
 	NexaPayEnabled     bool
 	StripeEnabled      bool
+	SMTPEnabled        bool
 }
 
 // Load reads configuration from .env file and environment variables.
@@ -71,6 +72,7 @@ func Load() *Config {
 		NexaPayWalletAddress: getEnv("NEXAPAY_WALLET_ADDRESS", ""),
 		NexaPayEnabled:     getEnv("NEXAPAY_ENABLED", "false") == "true",
 		StripeEnabled:      getEnv("STRIPE_ENABLED", "true") == "true",
+		SMTPEnabled:        getEnv("SMTP_ENABLED", "false") == "true",
 	}
 }
 

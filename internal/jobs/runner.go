@@ -250,19 +250,19 @@ func (r *Runner) RunPendingReview() {
 
 // notifyListingOwner sends a status update notification to the listing owner.
 func (r *Runner) notifyListingOwner(listingID int, status, reason string) {
-	var email, title string
+	var email, title, titleEn, titleIt string
 	err := r.DB.QueryRow(
-		`SELECT u.email, l.title FROM listings l
+		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '') FROM listings l
 		 JOIN users u ON u.id = l.responsable_id
 		 WHERE l.id = $1`, listingID,
-	).Scan(&email, &title)
+	).Scan(&email, &title, &titleEn, &titleIt)
 	if err != nil {
 		log.Printf("[cron] notifyListingOwner: query error for listing %d: %v", listingID, err)
 		return
 	}
 
 	listingURL := r.Cfg.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
-	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, status, reason, listingURL); sendErr != nil {
+	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, "", "", ""); sendErr != nil {
 		log.Printf("[cron] notifyListingOwner: send error for listing %d: %v", listingID, sendErr)
 	}
 }
@@ -690,12 +690,12 @@ type kimiVisionResult struct {
 // notifyImageAuditResults sends an email notification about image audit results
 // to the listing owner. Mirrors PHP send_post_status_update_email().
 func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message string) {
-	var email, title string
+	var email, title, titleEn, titleIt string
 	err := r.DB.QueryRow(
-		`SELECT u.email, COALESCE(l.title, '') FROM listings l
+		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '') FROM listings l
 		 JOIN users u ON u.id = l.responsable_id
 		 WHERE l.id = $1`, listingID,
-	).Scan(&email, &title)
+	).Scan(&email, &title, &titleEn, &titleIt)
 	if err != nil {
 		log.Printf("[cron] notifyImageAuditResults: query error for listing %d: %v", listingID, err)
 		return
@@ -717,6 +717,10 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 	defer rows.Close()
 
 	var imagesStatus []services.ImageStatus
+	var lines []string
+	var thumbBlocks []string
+	n := 0
+	baseURL := strings.TrimRight(r.Cfg.AppURL, "/")
 	for rows.Next() {
 		var id int
 		var mediaURL, auditStatus, reason string
@@ -724,6 +728,7 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 			log.Printf("[cron] notifyImageAuditResults: scan error: %v", err)
 			continue
 		}
+		n++
 		statusLabel := "not_audited"
 		if auditStatus == "pass" || auditStatus == "fail" {
 			statusLabel = auditStatus
@@ -737,6 +742,52 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 			Status:   statusLabel,
 			Reason:   reason,
 		})
+
+		// Build images_status_list line (matches PHP)
+		line := fmt.Sprintf("Image %d: %s", n, statusLabel)
+		if statusLabel != "pass" && reason != "" {
+			line += " – " + reason
+		}
+		lines = append(lines, line)
+
+		// Build images_with_thumbs HTML block (matches PHP)
+		thumbPath := ""
+		if mediaURL != "" {
+			thumbPath = strings.Replace(mediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+		}
+		thumbURL := ""
+		if thumbPath != "" {
+			thumbURL = baseURL + "/" + thumbPath
+		}
+		statusLabelEscaped := strings.ReplaceAll(statusLabel, "&", "&amp;")
+		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, "<", "&lt;")
+		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, ">", "&gt;")
+		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, "\"", "&quot;")
+		labelText := fmt.Sprintf("Image %d: %s", n, statusLabelEscaped)
+		if statusLabel != "pass" && reason != "" {
+			reasonEscaped := strings.ReplaceAll(reason, "&", "&amp;")
+			reasonEscaped = strings.ReplaceAll(reasonEscaped, "<", "&lt;")
+			reasonEscaped = strings.ReplaceAll(reasonEscaped, ">", "&gt;")
+			labelText += " – " + reasonEscaped
+		}
+		thumbBlock := "<div style=\"display:inline-block;margin:6px;vertical-align:top;text-align:center\">"
+		if thumbURL != "" {
+			thumbURL = strings.ReplaceAll(thumbURL, "&", "&amp;")
+			thumbURL = strings.ReplaceAll(thumbURL, "<", "&lt;")
+			thumbURL = strings.ReplaceAll(thumbURL, ">", "&gt;")
+			thumbBlock += "<img src=\"" + thumbURL + "\" width=\"80\" height=\"80\" style=\"object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb\" alt=\"Image " + fmt.Sprintf("%d", n) + "\" />"
+		}
+		thumbBlock += "<span style=\"font-size:12px;color:#374151;display:block;margin-top:4px;max-width:100px;word-wrap:break-word\">" + labelText + "</span></div>"
+		thumbBlocks = append(thumbBlocks, thumbBlock)
+	}
+
+	imagesStatusList := "No images."
+	if len(lines) > 0 {
+		imagesStatusList = strings.Join(lines, "\n")
+	}
+	imagesWithThumbsHtml := "No images."
+	if len(thumbBlocks) > 0 {
+		imagesWithThumbsHtml = strings.Join(thumbBlocks, "\n")
 	}
 
 	// Send the image audit results email
@@ -755,7 +806,7 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 		}
 	}
 	listingURL := r.Cfg.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
-	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, status, reason, listingURL); sendErr != nil {
+	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbsHtml, baseURL); sendErr != nil {
 		log.Printf("[cron] notifyImageAuditResults: status update send error for listing %d: %v", listingID, sendErr)
 	}
 
