@@ -1,0 +1,19 @@
+[Unit]
+Description=PronaAL Go Application Server
+After=network.target postgresql.service redis.service
+Wants=postgresql.service redis.service
+
+[Service]
+Type=simple
+User=dany
+Group=dany
+WorkingDirectory=/home/dany/pronal-go
+EnvironmentFile=/home/dany/pronal-go/.env
+ExecStart=/home/dany/pronal-go/pronalserver
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/log/pronal-server.log
+StandardError=append:/var/log/pronal-server.log
+
+[Install]
+WantedBy=multi-user.target
