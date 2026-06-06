@@ -554,7 +554,7 @@ func (r *Runner) RunAuditImages() {
 			`SELECT id, media_url FROM media_manager
 			 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
 			 AND media_url LIKE 'media/img/%'
-			 AND (status IS NULL OR status NOT IN ('archived'))
+			 AND (status IS NULL OR status != 'to_be_deleted')
 			 ORDER BY id`, listingID)
 		if err != nil {
 			slog.Info("cron: AuditImages: media query error for listing %d: %v", "a", listingID, "b", err)
@@ -761,7 +761,7 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 	// Fetch image audit results for the email
 	rows, err := r.DB.QueryContext(context.Background(),
 		`SELECT id, media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager
-		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status NOT IN ('archived'))
+		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
 		 ORDER BY id`, listingID)
 	if err != nil {
 		slog.Error("cron: notifyImageAuditResults: media query error", "error", err)

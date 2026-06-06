@@ -1054,17 +1054,14 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	// Mark removed images in media_manager as archived
+	// Mark removed images in media_manager as to_be_deleted
 	if len(toRemove) > 0 {
 		for _, removed := range toRemove {
 			mediaURL := "media/img/original_img/" + removed
-			_, err := h.ListingModel.DB.ExecContext(r.Context(),
-				`UPDATE media_manager SET status = 'archived' WHERE listing_id = $1 AND media_url = $2`,
+			h.ListingModel.DB.ExecContext(r.Context(),
+				`UPDATE media_manager SET status = 'to_be_deleted' WHERE listing_id = $1 AND media_url = $2`,
 				listing.ID, mediaURL,
 			)
-			if err != nil {
-				slog.Error("update: archive media error", "error", err, "media_url", mediaURL)
-			}
 		}
 	}
 

@@ -458,15 +458,15 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 
 	imagePath := "media/img/original_img/" + shard + filename
 
-	// Mark old agency logo records in media_manager as archived
+	// Mark old agency logo records in media_manager as to_be_deleted
 	h.UserModel.DB.ExecContext(r.Context(),
-		`UPDATE media_manager SET status = 'archived' WHERE agency_id = $1 AND avatar = true`,
+		`UPDATE media_manager SET status = 'to_be_deleted' WHERE agency_id = $1 AND avatar = true`,
 		id,
 	)
 
 	// Delete old logo files from disk
 	oldRows, oldErr := h.UserModel.DB.QueryContext(r.Context(),
-		`SELECT media_url FROM media_manager WHERE agency_id = $1 AND avatar = true AND status = 'archived'`,
+		`SELECT media_url FROM media_manager WHERE agency_id = $1 AND avatar = true AND status = 'to_be_deleted'`,
 		id,
 	)
 	if oldErr == nil {
