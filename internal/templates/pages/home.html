@@ -1126,6 +1126,17 @@
       <input type="hidden" id="drawnShapeJson">
     </div>
 
+    <!-- Publication Date -->
+    <div>
+      <div class="filter-section-title">Data e publikimit</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="date" class="drawer-input" id="filterDateFrom" onchange="onFilterChange()" style="flex:1;padding:8px 10px;font-size:12px;">
+        <span style="color:var(--text-muted);font-size:12px;">deri</span>
+        <input type="date" class="drawer-input" id="filterDateUntil" onchange="onFilterChange()" style="flex:1;padding:8px 10px;font-size:12px;">
+        <button type="button" onclick="document.getElementById('filterDateFrom').value='';document.getElementById('filterDateUntil').value='';onFilterChange()" style="border:1px solid var(--border);background:transparent;border-radius:6px;padding:6px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;white-space:nowrap;">Pastro</button>
+      </div>
+    </div>
+
     <!-- Listed By -->
     <div>
       <div class="filter-section-title">Listed By</div>
@@ -1286,6 +1297,12 @@ function buildApiQueryFromSidebar(){
   // Listed By
   var listedBy = document.getElementById('filterListedBy').value;
   if(listedBy) params.push('listed_by='+encodeURIComponent(listedBy));
+
+  // Publication date range
+  var dateFrom = document.getElementById('filterDateFrom').value;
+  var dateUntil = document.getElementById('filterDateUntil').value;
+  if(dateFrom) params.push('date_from='+encodeURIComponent(dateFrom));
+  if(dateUntil) params.push('date_until='+encodeURIComponent(dateUntil));
 
   return params.join('&');
 }
@@ -1607,6 +1624,8 @@ function setOfferType(btn){
   document.getElementById('filterMaxArea').value = '';
   document.getElementById('filterArea').value = '';
   document.getElementById('filterListedBy').value = '';
+  document.getElementById('filterDateFrom').value = '';
+  document.getElementById('filterDateUntil').value = '';
   document.querySelectorAll('.pill-opt').forEach(function(el){
     el.classList.remove('active');
     if(el.getAttribute('data-value') === '') el.classList.add('active');
@@ -1717,6 +1736,8 @@ function resetFilters(){
   document.getElementById('filterMaxArea').value = '';
   document.getElementById('filterArea').value = '';
   document.getElementById('filterListedBy').value = '';
+  document.getElementById('filterDateFrom').value = '';
+  document.getElementById('filterDateUntil').value = '';
 
   // Reset pills
   document.querySelectorAll('.pill-opt').forEach(function(el){
@@ -1825,6 +1846,12 @@ function updateFilterCount(){
   // Listed By
   var listedBy = document.getElementById('filterListedBy').value;
   if(listedBy) params.push('listed_by='+encodeURIComponent(listedBy));
+
+  // Publication date range
+  var dateFrom = document.getElementById('filterDateFrom').value;
+  var dateUntil = document.getElementById('filterDateUntil').value;
+  if(dateFrom) params.push('date_from='+encodeURIComponent(dateFrom));
+  if(dateUntil) params.push('date_until='+encodeURIComponent(dateUntil));
 
   var url = '/api/listings?count_only=1' + (params.length ? '&' + params.join('&') : '');
 
