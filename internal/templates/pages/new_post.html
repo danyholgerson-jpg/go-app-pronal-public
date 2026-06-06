@@ -607,6 +607,9 @@ function cpApplyTrans() {
   if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
   document.getElementById('cpApplyTransBtn').style.display = 'none';
   enB.style.display = 'none'; itB.style.display = 'none';
+  // Switch to English tab to show the user the translation was applied
+  var enTab = document.querySelector('.cp-ltab[onclick*="\'en\'"]');
+  if (enTab) cpSwitchLang(enTab, 'en');
 }
 
 // Accumulate files for submission
