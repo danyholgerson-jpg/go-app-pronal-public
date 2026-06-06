@@ -592,12 +592,15 @@ func (h *DashboardHandler) FavoritesPage(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	flags, _ := h.getDashboardFlags(r.Context(), user)
+
 	h.renderTemplate(w, r, "favorites.html", map[string]interface{}{
 		"User":        user,
 		"Lang":        user.Lang,
-		"UserType":    user.UserType,
+		"UserType":    flags["UserType"],
 		"PageTitle":   "Të preferuarat",
 		"CurrentPath": r.URL.Path,
+		"ShowNewPost": flags["ShowNewPost"],
 	})
 }
 
