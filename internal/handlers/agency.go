@@ -490,9 +490,9 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 		oldRows.Close()
 	}
 
-	// Insert new logo into media_manager
+	// Insert new logo into media_manager with to_audit=true
 	h.UserModel.DB.ExecContext(r.Context(),
-		`INSERT INTO media_manager (media_url, agency_id, avatar) VALUES ($1, $2, true)`,
+		`INSERT INTO media_manager (media_url, agency_id, avatar, to_audit) VALUES ($1, $2, true, true)`,
 		imagePath, id,
 	)
 

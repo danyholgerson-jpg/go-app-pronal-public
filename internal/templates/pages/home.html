@@ -1061,6 +1061,16 @@
     </button>
   </div>
   <div class="drawer-body">
+    <!-- Offer Type -->
+    <div>
+      <div class="filter-section-title">Offer Type</div>
+      <div class="pill-options" id="offerTypePillsDrawer">
+        <button class="pill-opt active" data-value="" onclick="toggleDrawerOfferType(this)">All</button>
+        <button class="pill-opt" data-value="sale" onclick="toggleDrawerOfferType(this)">Sale</button>
+        <button class="pill-opt" data-value="rent" onclick="toggleDrawerOfferType(this)">Rent</button>
+      </div>
+    </div>
+
     <!-- Property Type -->
     <div>
       <div class="filter-section-title">Property Type</div>
@@ -1461,7 +1471,12 @@ function renderListings(){
         (isAuth ? '<button class="card-fav-btn" onclick="event.preventDefault();event.stopPropagation();toggleFavorite('+l.id+',this)" data-id="'+l.id+'"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>' : '')+
       '</div>'+
       '<div class="card-body">'+
-        '<div class="card-type-label">'+l.type+'</div>'+
+        '<div class="card-type-label" style="display:flex;align-items:center;">'+
+          '<span>'+l.type+'</span>'+
+          '<span style="margin-left:auto;font-size:11px;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0;">'+
+            (l.created_at ? new Date(l.created_at).toLocaleDateString('en-GB', {day:'2-digit',month:'2-digit',year:'numeric'}) : '')+
+          '</span>'+
+        '</div>'+
         '<div class="card-title">'+l.title+'</div>'+
         '<div class="card-address">'+
           '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'+
@@ -1709,6 +1724,21 @@ function setOfferType(btn){
   // Now set the new offer type
   btn.classList.add('active');
   currentOfferType = btn.getAttribute('data-value');
+  scheduleFilterCount();
+  loadListings(true);
+}
+
+// ─── DRAWER OFFER TYPE TOGGLE ───
+function toggleDrawerOfferType(btn){
+  var pills = document.getElementById('offerTypePillsDrawer').querySelectorAll('.pill-opt');
+  pills.forEach(function(p){ p.classList.remove('active'); });
+  btn.classList.add('active');
+  currentOfferType = btn.getAttribute('data-value');
+  // Sync the top bar pills too
+  document.querySelectorAll('.offer-pill').forEach(function(el){
+    el.classList.remove('active');
+    if(el.getAttribute('data-value') === currentOfferType) el.classList.add('active');
+  });
   scheduleFilterCount();
   loadListings(true);
 }

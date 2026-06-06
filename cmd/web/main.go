@@ -124,9 +124,14 @@ func main() {
 	}
 
 	sudoAdminHandler := &handlers.SudoAdminHandler{
-		UserModel:    userModel,
-		EmailService: emailService,
-		TemplateDir:  tmplDir,
+		UserModel:          userModel,
+		EmailService:       emailService,
+		TemplateDir:        tmplDir,
+		MediaDir:           cfg.MediaDir,
+		AppEnv:             cfg.AppEnv,
+		AppURL:             cfg.AppURL,
+		GoogleClientID:     cfg.GoogleClientID,
+		GoogleClientSecret: cfg.GoogleClientSecret,
 	}
 
 	contactHandler := &handlers.ContactHandler{
@@ -323,6 +328,9 @@ func main() {
 	r.Get("/sdadlgout", sudoAdminHandler.Logout)
 	r.Get("/sdadtbl", sudoAdminHandler.Tables)
 	r.Get("/sdadtbl/{tablename}", sudoAdminHandler.TableView)
+	r.Post("/sdadstartfresh", sudoAdminHandler.HandleStartFresh)
+	r.Get("/sdadgooglelogin", sudoAdminHandler.GoogleLogin)
+	r.Get("/sdadgooglecallback", sudoAdminHandler.GoogleCallback)
 
 	// AI suggestion/translation proxy
 	r.With(middleware.RateLimitAPI).Post("/api/ai/suggest", aiHandler.Suggest)

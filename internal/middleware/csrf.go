@@ -140,6 +140,14 @@ func CleanupExpiredCSRFTokens(interval time.Duration) {
 	}
 }
 
+// ClearCSRFTokens removes all CSRF tokens from the store.
+func ClearCSRFTokens() {
+	csrfStore.Range(func(key, _ interface{}) bool {
+		csrfStore.Delete(key)
+		return true
+	})
+}
+
 // CSRFMiddlewareWithCookie is a convenience wrapper that also sets the CSRF cookie
 // on GET requests. Use this as your main CSRF middleware.
 func CSRFMiddlewareWithCookie(next http.Handler) http.Handler {

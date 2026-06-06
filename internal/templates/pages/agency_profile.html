@@ -271,6 +271,19 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
       <div id="agLogoPreviewWrap" style="display:none;text-align:center;margin-top:12px;">
         <img id="agLogoPreview" style="max-width:120px;max-height:120px;border-radius:10px;border:1px solid var(--border);">
       </div>
+      {{if eq .LogoStatus "rejected"}}
+      <div style="position:relative;display:inline-flex;margin-top:6px;">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="var t=this.nextElementSibling;t.style.display='block';t.style.left='auto';t.style.right='0';t.style.transform='none'" onmouseleave="this.nextElementSibling.style.display='none'">!</span>
+        <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+          Refuzuar
+        </span>
+      </div>
+      {{else if and .Agency.AgencyProfileImageID (eq .LogoStatus "")}}
+      <div style="position:relative;display:inline-flex;margin-top:6px;">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#FBBF24;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="this.nextElementSibling.style.display='block'" onmouseleave="this.nextElementSibling.style.display='none'" onclick="var e=this;e.style.opacity='0.5';fetch('/cron/audit-images').then(function(){location.reload()}).catch(function(){location.reload()})">?</span>
+        <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">Immediate review</span>
+      </div>
+      {{end}}
     </div>
   </form>
 

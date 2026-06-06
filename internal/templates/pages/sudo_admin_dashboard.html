@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{.CSRFToken}}">
     <title>{{.Title}} - PronaAL</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +27,7 @@
             --text-secondary: #5A6478;
             --text-muted: #9AA3B5;
             --danger: #EF4444;
+            --success: #1E7A3E;
             --sidebar-w: 240px;
             --header-h: 64px;
             --shadow-sm: 0 1px 3px rgba(13,27,42,0.08);
@@ -166,6 +168,7 @@
             padding: 40px;
             text-align: center;
             box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
         }
         .sa-welcome-card .icon {
             width: 64px;
@@ -188,6 +191,129 @@
             font-size: 0.95rem;
             line-height: 1.6;
         }
+
+        /* ─── CRON JOBS ─── */
+        .cron-section {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+        .cron-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .cron-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .cron-header .badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: var(--bg);
+            padding: 4px 12px;
+            border-radius: var(--radius-full);
+        }
+        .cron-actions {
+            padding: 20px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        .cron-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-dark);
+            background: var(--surface);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: all var(--transition);
+        }
+        .cron-btn:hover {
+            border-color: var(--brand);
+            background: var(--brand-10);
+            color: var(--brand);
+        }
+        .cron-btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .cron-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+        .cron-btn.run-all {
+            background: var(--brand);
+            color: #fff;
+            border-color: var(--brand);
+        }
+        .cron-btn.run-all:hover {
+            background: var(--brand-hover);
+        }
+        .cron-btn.clear-btn {
+            color: var(--text-muted);
+            border-color: var(--border);
+        }
+        .cron-btn.clear-btn:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+            background: rgba(239,68,68,0.06);
+        }
+        .cron-log {
+            padding: 16px 24px 24px;
+        }
+        .cron-log-container {
+            background: #0D1B2A;
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #B8C4D0;
+        }
+        .cron-log-container .log-line {
+            white-space: pre-wrap;
+            word-break: break-all;
+            padding: 1px 0;
+        }
+        .cron-log-container .log-line.info {
+            color: #60A5FA;
+        }
+        .cron-log-container .log-line.success {
+            color: #34D399;
+        }
+        .cron-log-container .log-line.error {
+            color: #F87171;
+        }
+        .cron-log-container .log-line.warn {
+            color: #FBBF24;
+        }
+        .cron-log-container .log-line .timestamp {
+            color: #6B7280;
+            margin-right: 8px;
+        }
+        .cron-log-empty {
+            color: var(--text-muted);
+            font-size: 13px;
+            text-align: center;
+            padding: 32px;
+            font-style: italic;
+        }
+        .cron-log-loading {
+            color: #60A5FA;
+        }
     </style>
 </head>
 <body>
@@ -203,9 +329,21 @@
     <div class="sa-layout">
         <!-- Sidebar -->
         <nav class="sa-sidebar">
+            <a href="/sdaddb" class="sa-nav-link active">
+                <i data-lucide="layout-dashboard"></i>
+                Dashboard
+            </a>
             <a href="/sdadtbl" class="sa-nav-link">
                 <i data-lucide="table"></i>
                 Tables
+            </a>
+            <a href="/sdaddb#cron" class="sa-nav-link">
+                <i data-lucide="zap"></i>
+                Cron Jobs
+            </a>
+            <a href="#fresh" class="sa-nav-link" onclick="document.getElementById('fresh').scrollIntoView({behavior:'smooth'});return false;">
+                <i data-lucide="refresh-cw"></i>
+                Start Fresh
             </a>
 
             <div class="sa-sidebar-spacer"></div>
@@ -225,11 +363,196 @@
                 <h2>Welcome to Sudo Admin Dashboard</h2>
                 <p>You have full administrative access to manage the platform.</p>
             </div>
+
+            <!-- Cron Jobs Section -->
+            <div class="cron-section" id="cron">
+                <div class="cron-header">
+                    <h3>Cron Jobs</h3>
+                    <span class="badge">8 jobs</span>
+                </div>
+                <div style="padding:12px 24px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--text-secondary);line-height:1.6;">
+                    <strong>Properties Sync</strong> — eksporton listen e pronave ne JSON<br>
+                    <strong>Pending Review</strong> — kontrollon postimet ne pritje per rishikim<br>
+                    <strong>Expire Listings</strong> — skadon listen e pronave te skaduara<br>
+                    <strong>To Be Deleted</strong> — shënon listen e vjetra per fshirje<br>
+                    <strong>Update Is New</strong> — heq etiketën "new" pas 2 ditesh<br>
+                    <strong>Media Cleaner</strong> — fshin skedat e mediave dhe rekordet e vjetra ne media_manager<br>
+                    <strong>Audit Images</strong> — dërgon imazhet e pronave dhe avatarët te Kimi për verifikim
+                </div>
+                <div class="cron-actions">
+                    <button class="cron-btn run-all" onclick="runCron('run-all', this)">
+                        <i data-lucide="play"></i>
+                        Run All
+                    </button>
+                    <button class="cron-btn" onclick="runCron('properties-sync', this)">
+                        <i data-lucide="refresh-cw"></i>
+                        Properties Sync
+                    </button>
+                    <button class="cron-btn" onclick="runCron('pending-review', this)">
+                        <i data-lucide="eye"></i>
+                        Pending Review
+                    </button>
+                    <button class="cron-btn" onclick="runCron('expire-listings', this)">
+                        <i data-lucide="clock"></i>
+                        Expire Listings
+                    </button>
+                    <button class="cron-btn" onclick="runCron('to-be-deleted', this)">
+                        <i data-lucide="trash-2"></i>
+                        To Be Deleted
+                    </button>
+                    <button class="cron-btn" onclick="runCron('update-is-new', this)">
+                        <i data-lucide="refresh-cw"></i>
+                        Update Is New
+                    </button>
+                    <button class="cron-btn" onclick="runCron('media-cleaner', this)">
+                        <i data-lucide="image"></i>
+                        Media Cleaner
+                    </button>
+                    <button class="cron-btn" onclick="runCron('audit-images', this)">
+                        <i data-lucide="camera"></i>
+                        Audit Images
+                    </button>
+                    <button class="cron-btn clear-btn" onclick="clearLog()">
+                        <i data-lucide="trash-2"></i>
+                        Clear Log
+                    </button>
+                </div>
+                <div class="cron-log">
+                    <div class="cron-log-container" id="cron-log">
+                        <div class="cron-log-empty">Click a cron job button to run it. Output will appear here.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Fresh Section -->
+            <div class="cron-section" id="fresh" style="margin-top:24px;">
+                <div class="cron-header">
+                    <h3 style="color:var(--danger);">Start Fresh</h3>
+                    <span class="badge">Danger</span>
+                </div>
+                <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.6;">
+                        This will <strong>permanently delete ALL data</strong> — users, listings,
+                        images, favorites, media_manager records, uploaded files, and everything else.
+                        This cannot be undone.
+                    </p>
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                            Type <strong style="color:var(--danger);">delete</strong> to confirm:
+                        </label>
+                        <input type="text" id="freshConfirm" placeholder="type delete here" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;width:160px;outline:none;" oninput="document.getElementById('freshBtn').disabled = (this.value.trim().toLowerCase() !== 'delete')">
+                    </div>
+                </div>
+                <div style="padding:16px 24px 24px;">
+                    <button class="cron-btn" id="freshBtn" onclick="startFresh()" disabled style="border-color:var(--danger);color:var(--danger);">
+                        <i data-lucide="trash-2"></i>
+                        Delete All Data
+                    </button>
+                    <div class="cron-log" style="padding:16px 0 0;">
+                        <div class="cron-log-container" id="fresh-log" style="max-height:200px;">
+                            <div class="cron-log-empty">Confirm and click the button to wipe all data.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </main>
     </div>
 
     <script>
         lucide.createIcons();
+
+        function ts() {
+            return new Date().toLocaleTimeString('en-GB', {hour12:false}) + '.' +
+                String(new Date().getMilliseconds()).padStart(3,'0');
+        }
+
+        function logLine(text, type) {
+            var container = document.getElementById('cron-log');
+            var empty = container.querySelector('.cron-log-empty');
+            if (empty) empty.remove();
+            var div = document.createElement('div');
+            div.className = 'log-line ' + (type || 'info');
+            div.innerHTML = '<span class="timestamp">[' + ts() + ']</span>' + text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function runCron(name, btn) {
+            btn.disabled = true;
+            var original = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="loader"></i> Running...';
+            lucide.createIcons();
+
+            logLine('Running <strong>' + name + '</strong>...', 'info');
+
+            fetch('/cron/' + name)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.status === 'ok') {
+                        logLine('<strong>' + name + '</strong>: ' + (data.message || 'OK'), 'success');
+                    } else {
+                        logLine('<strong>' + name + '</strong>: ' + JSON.stringify(data), 'warn');
+                    }
+                })
+                .catch(function(err) {
+                    logLine('<strong>' + name + '</strong>: ' + err.message, 'error');
+                })
+                .finally(function() {
+                    btn.innerHTML = original;
+                    btn.disabled = false;
+                    lucide.createIcons();
+                });
+        }
+
+        function clearLog() {
+            var container = document.getElementById('cron-log');
+            container.innerHTML = '<div class="cron-log-empty">Log cleared. Click a cron job button to run it.</div>';
+        }
+
+        // ─── START FRESH ───
+        function freshLogLine(text, type) {
+            var container = document.getElementById('fresh-log');
+            var empty = container.querySelector('.cron-log-empty');
+            if (empty) empty.remove();
+            var div = document.createElement('div');
+            div.className = 'log-line ' + (type || 'info');
+            div.innerHTML = '<span class="timestamp">[' + ts() + ']</span>' + text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function startFresh() {
+            var btn = document.getElementById('freshBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader"></i> Deleting...';
+            lucide.createIcons();
+            freshLogLine('Starting fresh — deleting all data...', 'warn');
+
+            fetch('/sdadstartfresh', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+                }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        freshLogLine('<strong>Done!</strong> ' + data.message, 'success');
+                        freshLogLine('All users, listings, images, and data have been wiped.', 'success');
+                        freshLogLine('Session cleared — redirecting to login...', 'info');
+                        setTimeout(function(){ window.location.href = '/sdadlgout'; }, 1500);
+                    } else {
+                        freshLogLine('Error: ' + (data.error || 'Unknown'), 'error');
+                    }
+                })
+                .catch(function(err) {
+                    freshLogLine('Request failed: ' + err.message, 'error');
+                })
+                .finally(function() {
+                    btn.innerHTML = '<i data-lucide="trash-2"></i> Delete All Data';
+                    lucide.createIcons();
+                });
+        }
     </script>
 </body>
 </html>

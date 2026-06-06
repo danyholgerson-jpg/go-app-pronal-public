@@ -260,11 +260,21 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		initials = "?"
 	}
 
+	// ── Avatar audit status ─────────────────────
+	avatarStatus := ""
+	avatarReason := ""
+	h.UserModel.DB.QueryRowContext(r.Context(),
+		`SELECT audit_status, COALESCE(reason_failed, '') FROM media_manager WHERE user_id = $1 AND avatar = true ORDER BY id DESC LIMIT 1`,
+		user.ID,
+	).Scan(&avatarStatus, &avatarReason)
+
 	h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 		"User":                user,
 		"PageTitle":           "Profili",
 		"Success":             success,
 		"Initials":            initials,
+		"AvatarStatus":        avatarStatus,
+		"AvatarReason":        avatarReason,
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
 		"ShowNewPost":         flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
@@ -294,12 +304,25 @@ func (h *DashboardHandler) AgencyProfilePage(w http.ResponseWriter, r *http.Requ
 		h.UserModel.DB.QueryRowContext(r.Context(), `SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID).Scan(&fn, &ln)
 		managerName = fn + " " + ln
 	}
+
+	// ── Logo audit status ─────────────────────
+	logoStatus := ""
+	logoReason := ""
+	if agency != nil {
+		h.UserModel.DB.QueryRowContext(r.Context(),
+			`SELECT audit_status, COALESCE(reason_failed, '') FROM media_manager WHERE agency_id = $1 AND avatar = true ORDER BY id DESC LIMIT 1`,
+			agency.ID,
+		).Scan(&logoStatus, &logoReason)
+	}
+
 	h.renderTemplate(w, r, "agency_profile.html", map[string]interface{}{
 		"User": user, "PageTitle": "Profili i Agjencisë",
 		"IsManager": flags["IsManager"], "Agency": agency, "ManagerName": managerName,
 		"UserType":         flags["UserType"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"LogoStatus":          logoStatus,
+		"LogoReason":          logoReason,
 	})
 }
 
@@ -747,9 +770,9 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 				oldRows.Close()
 			}
 
-			// Insert new avatar into media_manager
+			// Insert new avatar into media_manager with to_audit=true
 			h.UserModel.DB.ExecContext(r.Context(),
-				`INSERT INTO media_manager (media_url, user_id, avatar) VALUES ($1, $2, true)`,
+				`INSERT INTO media_manager (media_url, user_id, avatar, to_audit) VALUES ($1, $2, true, true)`,
 				mediaURL, user.ID,
 			)
 

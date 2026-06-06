@@ -33,6 +33,7 @@ type Runner struct {
 	StaticDir       string
 	ThumbsDir       string
 	OriginalsDir    string
+	MediaDir        string
 	Queue           *worker.Queue // async job queue (nil = synchronous fallback)
 }
 
@@ -50,6 +51,7 @@ func NewRunner(db *sql.DB, cfg *config.Config, deepSeek *services.DeepSeekServic
 		StaticDir:       "static/uploads",
 		ThumbsDir:       "static/uploads/thumbs",
 		OriginalsDir:    "static/uploads/originals",
+		MediaDir:        cfg.MediaDir,
 	}
 }
 
@@ -140,7 +142,8 @@ func (r *Runner) RunPendingReview() {
 	slog.Info("cron: PendingReview: processing pending listings")
 
 	rows, err := r.DB.QueryContext(context.Background(),
-		`SELECT id, title, description, responsable_id, pending_credits FROM listings
+		`SELECT id, title, description, title_english, description_english,
+			responsable_id, pending_credits FROM listings
 		 WHERE status = 'pending' AND active = true
 		 ORDER BY id ASC LIMIT 50`,
 	)
@@ -151,23 +154,31 @@ func (r *Runner) RunPendingReview() {
 	defer rows.Close()
 
 	type pendingItem struct {
-		ID             int
-		Title          string
-		Description    string
-		ResponsableID  int
-		PendingCredits int
+		ID                int
+		Title             string
+		Description       string
+		TitleEnglish      string
+		DescriptionEnglish string
+		ResponsableID     int
+		PendingCredits    int
 	}
 	var items []pendingItem
 	for rows.Next() {
 		var item pendingItem
-		var desc sql.NullString
+		var desc, titleEn, descEn sql.NullString
 		var respID sql.NullInt64
-		if err := rows.Scan(&item.ID, &item.Title, &desc, &respID, &item.PendingCredits); err != nil {
+		if err := rows.Scan(&item.ID, &item.Title, &desc, &titleEn, &descEn, &respID, &item.PendingCredits); err != nil {
 			slog.Error("cron: PendingReview: scan error", "error", err)
 			continue
 		}
 		if desc.Valid {
 			item.Description = desc.String
+		}
+		if titleEn.Valid {
+			item.TitleEnglish = titleEn.String
+		}
+		if descEn.Valid {
+			item.DescriptionEnglish = descEn.String
 		}
 		if respID.Valid {
 			item.ResponsableID = int(respID.Int64)
@@ -232,23 +243,35 @@ func (r *Runner) RunPendingReview() {
 			continue
 		}
 
-		// Step 2: Translate content (Albanian to English/Italian)
-		titleEn, descEn, titleIt, descIt, transErr := r.DeepSeek.TranslateContent(item.Title, item.Description)
-		if transErr != nil {
-			slog.Error("cron: PendingReview: translation error", "listing_id", item.ID, "error", transErr)
-			// Continue without translation — just accept
+		// Step 2: Translate content only if english fields are empty (matches PHP)
+		needTranslation := item.TitleEnglish == "" && item.DescriptionEnglish == ""
+		var titleEn, descEn, titleIt, descIt string
+		if needTranslation {
+			var tErr error
+			titleEn, descEn, titleIt, descIt, tErr = r.DeepSeek.TranslateContent(item.Title, item.Description)
+			if tErr != nil {
+				slog.Error("cron: PendingReview: translation error", "listing_id", item.ID, "error", tErr)
+				// Continue without translation — just accept (PHP also continues)
+			}
 		}
 
-		// Step 3: Accept the listing with translations
+		// Step 3: Accept the listing with dates and translations (matches PHP)
+		validFrom := time.Now().Format("2006-01-02")
+		validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
 		_, updateErr := r.DB.ExecContext(context.Background(),
 			`UPDATE listings SET
 				status = 'accepted',
 				pending_credits = 0,
-				title_english = $1, description_english = $2,
-				title_italian = $3, description_italian = $4,
+				title_english = COALESCE(NULLIF($1, ''), title_english),
+				description_english = COALESCE(NULLIF($2, ''), description_english),
+				title_italian = COALESCE(NULLIF($3, ''), title_italian),
+				description_italian = COALESCE(NULLIF($4, ''), description_italian),
+				valid_from = $5,
+				valid_until = $6,
+				subscription_valid_until = $6,
 				updated_at = NOW()
-			 WHERE id = $5`,
-			titleEn, descEn, titleIt, descIt, item.ID,
+			 WHERE id = $7`,
+			titleEn, descEn, titleIt, descIt, validFrom, validUntil, item.ID,
 		)
 		if updateErr != nil {
 			slog.Error("cron: PendingReview: accept update error", "listing_id", item.ID, "error", updateErr)
@@ -419,6 +442,57 @@ func (r *Runner) RunMediaCleaner() {
 	}
 
 	slog.Info("cron: MediaCleaner: removed {count} orphan files", "count", orphanCount)
+
+	// Clean up media_manager records marked as to_be_deleted
+	r.cleanMediaManagerDeleted()
+}
+
+// cleanMediaManagerDeleted deletes media_manager records with status='to_be_deleted' and their files.
+func (r *Runner) cleanMediaManagerDeleted() {
+	rows, err := r.DB.QueryContext(context.Background(),
+		`SELECT id, media_url FROM media_manager WHERE status = 'to_be_deleted'`)
+	if err != nil {
+		slog.Error("cron: MediaCleaner: query to_be_deleted error", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	var deletedCount int
+	for rows.Next() {
+		var id int
+		var mediaURL string
+		if err := rows.Scan(&id, &mediaURL); err != nil {
+			slog.Error("cron: MediaCleaner: scan error", "error", err)
+			continue
+		}
+
+		// media_url looks like "media/img/original_img/2026/06/file.jpg"
+		// Strip "media/img/" prefix to get the relative path
+		relPath := strings.TrimPrefix(mediaURL, "media/img/")
+		// relPath is like "original_img/2026/06/file.jpg"
+
+		// Delete all variants: original_img, medium_img, thumb
+		base := r.MediaDir
+		for _, variant := range []string{"original_img", "medium_img", "thumb"} {
+			subPath := strings.Replace(relPath, "original_img/", variant+"/", 1)
+			fullPath := filepath.Join(base, subPath)
+			if err := os.Remove(fullPath); err != nil && !os.IsNotExist(err) {
+				slog.Error("cron: MediaCleaner: remove file error", "path", fullPath, "error", err)
+			}
+		}
+
+		// Delete the DB record
+		if _, err := r.DB.ExecContext(context.Background(),
+			`DELETE FROM media_manager WHERE id = $1`, id); err != nil {
+			slog.Error("cron: MediaCleaner: delete media_manager record error", "id", id, "error", err)
+			continue
+		}
+		deletedCount++
+	}
+
+	if deletedCount > 0 {
+		slog.Info("cron: MediaCleaner: deleted {count} to_be_deleted media_manager records", "count", deletedCount)
+	}
 }
 
 // cleanOrphanFolder removes files in a folder that are not in the referenced set.
@@ -492,6 +566,8 @@ func (r *Runner) RunAuditImages() {
 
 		if len(listingIDs) == 0 {
 			slog.Info("cron: AuditImages: no listings with audit_images=true")
+			// Still audit avatars/logos even when no listings
+			r.auditAvatars()
 			return
 		}
 
@@ -501,6 +577,9 @@ func (r *Runner) RunAuditImages() {
 			}
 		}
 		slog.Info("cron: AuditImages: enqueued {count} image audit job(s)", "count", len(listingIDs))
+
+		// Also audit avatars/logos (always runs synchronously)
+		r.auditAvatars()
 		return
 	}
 
@@ -537,6 +616,7 @@ func (r *Runner) RunAuditImages() {
 
 	if len(listingIDs) == 0 {
 		slog.Info("cron: AuditImages: no listings with audit_images=true")
+		r.auditAvatars()
 		return
 	}
 
@@ -595,7 +675,7 @@ func (r *Runner) RunAuditImages() {
 			result, apiErr := r.callKimiVision(filePath)
 			if apiErr != nil {
 				slog.Error("cron: AuditImages: media API error", "media_id", item.ID, "error", apiErr)
-				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					fmt.Sprintf("API error: %v", apiErr)[:min(len(fmt.Sprintf("API error: %v", apiErr)), maxReasonLen)], item.ID)
 				allPassed = false
 				totalAudited++
@@ -611,12 +691,12 @@ func (r *Runner) RunAuditImages() {
 					reason = reason[:maxReasonLen]
 				}
 				slog.Info("cron: AuditImages: media FAIL", "media_id", item.ID, "reason", reason)
-				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					reason, item.ID)
 				allPassed = false
 			} else {
 				slog.Info("cron: AuditImages: media pass", "media_id", item.ID)
-				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, item.ID)
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'approved', status = 'active', to_audit = false WHERE id = $1`, item.ID)
 			}
 			totalAudited++
 		}
@@ -625,7 +705,8 @@ func (r *Runner) RunAuditImages() {
 			r.DB.ExecContext(context.Background(), `UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
 			slog.Error("cron: AuditImages: listing %d: all passed, set audit_images=false", "error", listingID)
 		} else {
-			slog.Error("cron: AuditImages: listing %d: at least one fail, audit_images left true", "error", listingID)
+			// Listing is already active — keep audit_images=true so cron re-audits failed images
+			slog.Error("cron: AuditImages: listing %d: some images failed, audit_images kept true for re-audit", "error", listingID)
 		}
 
 		// Send email notification (mirrors PHP send_post_status_update_email)
@@ -633,6 +714,71 @@ func (r *Runner) RunAuditImages() {
 	}
 
 	slog.Error("cron: AuditImages: done, audited %d media file(s)", "error", totalAudited)
+
+	// Also audit avatars that haven't been reviewed yet
+	r.auditAvatars()
+}
+
+// auditAvatars audits media_manager records where avatar=true and audit_status IS NULL.
+// Handles both user avatars (user_id set) and agency logos (agency_id set) with specific prompts.
+func (r *Runner) auditAvatars() {
+	rows, err := r.DB.QueryContext(context.Background(),
+		`SELECT id, media_url, user_id, agency_id FROM media_manager WHERE avatar = true AND audit_status IS NULL AND to_audit = true`)
+	if err != nil {
+		slog.Error("cron: AuditImages: avatar query error", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	basePath := "/var/www/html/pronal"
+	var audited int
+	for rows.Next() {
+		var id int
+		var mediaURL string
+		var userID, agencyID sql.NullInt64
+		if err := rows.Scan(&id, &mediaURL, &userID, &agencyID); err != nil {
+			slog.Error("cron: AuditImages: avatar scan error", "error", err)
+			continue
+		}
+
+		thumbURL := strings.Replace(mediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+		filePath := filepath.Join(basePath, thumbURL)
+
+		// Choose prompt based on type
+		var prompt string
+		if agencyID.Valid && agencyID.Int64 > 0 {
+			prompt = `Check this image. FAIL only if it contains adult content, nudity, explicit material, or photos of public figures/celebrities. Otherwise PASS. Reply with ONLY JSON: {"pass": true/false, "reason": "string"}.`
+		} else {
+			prompt = `Check this image. FAIL only if it contains adult content, nudity, explicit material, or photos of public figures/celebrities. Otherwise PASS. Reply with ONLY JSON: {"pass": true/false, "reason": "string"}.`
+		}
+
+		result, apiErr := r.callKimiVisionWithPrompt(filePath, prompt)
+		if apiErr != nil {
+			slog.Error("cron: AuditImages: avatar API error", "media_id", id, "error", apiErr)
+			r.DB.ExecContext(context.Background(),
+				`UPDATE media_manager SET audit_status = 'rejected', to_audit = false WHERE id = $1`, id)
+			audited++
+			continue
+		}
+
+		if !result.Pass {
+			reason := result.Reason
+			if reason == "" {
+				reason = "Content not suitable"
+			}
+			r.DB.ExecContext(context.Background(),
+				`UPDATE media_manager SET audit_status = 'rejected', status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				reason, id)
+		} else {
+			r.DB.ExecContext(context.Background(),
+				`UPDATE media_manager SET audit_status = 'approved', status = 'active', to_audit = false WHERE id = $1`, id)
+		}
+		audited++
+	}
+
+	if audited > 0 {
+		slog.Info("cron: AuditImages: audited {count} avatar(s)/logo(s)", "count", audited)
+	}
 }
 
 // callKimiVision sends one image to Kimi (Moonshot) for content moderation.
@@ -699,6 +845,103 @@ func (r *Runner) callKimiVision(imagePath string) (*kimiVisionResult, error) {
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("http request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(respBody[:min(len(respBody), 300)]))
+	}
+
+	var apiResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(respBody, &apiResp); err != nil {
+		return nil, fmt.Errorf("decode response: %w", err)
+	}
+	if len(apiResp.Choices) == 0 {
+		return nil, fmt.Errorf("no choices in response")
+	}
+
+	content := strings.TrimSpace(apiResp.Choices[0].Message.Content)
+	var result kimiVisionResult
+	if err := json.Unmarshal([]byte(content), &result); err != nil {
+		return nil, fmt.Errorf("parse moderation result: %w, raw: %s", err, content[:min(len(content), 150)])
+	}
+
+	return &result, nil
+}
+
+// callKimiVisionWithPrompt sends one image to Kimi (Moonshot) with a custom prompt.
+func (r *Runner) callKimiVisionWithPrompt(imagePath, userPrompt string) (*kimiVisionResult, error) {
+	if r.KimiAPIKey == "" {
+		return &kimiVisionResult{Pass: true}, nil
+	}
+
+	mimeType := "image/jpeg"
+	ext := strings.ToLower(filepath.Ext(imagePath))
+	if ext == ".png" {
+		mimeType = "image/png"
+	} else if ext == ".gif" {
+		mimeType = "image/gif"
+	}
+
+	data, err := os.ReadFile(imagePath)
+	if err != nil {
+		return nil, fmt.Errorf("read image: %w", err)
+	}
+	b64 := base64.StdEncoding.EncodeToString(data)
+
+	payload := map[string]interface{}{
+		"model": r.KimiVisionModel,
+		"messages": []map[string]interface{}{
+			{
+				"role":    "system",
+				"content": "You are a content moderator. Reply with ONLY a valid JSON object with keys \"pass\" (boolean) and \"reason\" (string, required when pass is false). No other text.",
+			},
+			{
+				"role": "user",
+				"content": []interface{}{
+					map[string]interface{}{
+						"type":      "image_url",
+						"image_url": map[string]string{"url": "data:" + mimeType + ";base64," + b64},
+					},
+					map[string]interface{}{
+						"type": "text",
+						"text": userPrompt,
+					},
+				},
+			},
+		},
+		"stream":          false,
+		"max_tokens":      256,
+		"response_format": map[string]string{"type": "json_object"},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("marshal payload: %w", err)
+	}
+
+	req, err := http.NewRequest("POST", "https://api.moonshot.ai/v1/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+r.KimiAPIKey)
+
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("http call: %w", err)
 	}
 	defer resp.Body.Close()
 

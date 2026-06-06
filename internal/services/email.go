@@ -561,28 +561,21 @@ func (s *EmailService) SendContactNotification(to, fromName, fromEmail, message,
 <div class="sd">Derguar nga</div>
 <div class="sc">
 <div class="av">%s</div>
-<div><div class="sn">%s</div><div class="se">%s</div></div>
+<div><div class="sn">%s</div></div>
 </div>
 <div class="mb">%s</div>
 </div>
 <div style="padding:0 32px 24px;">
 <div class="sd">Prona</div>
-<div class="pw">
-%s
 <div class="pb">
 <div class="pi">ID #%d &middot; PronaAL</div>
 <div class="pt">%s</div>
 <div class="pd">%s</div>
 <a href="%s" class="bv">Shiko pronen ></a>
-<div class="pu">%s</div>
-</div>
 </div>
 </div>
 <div class="ct">
-<p class="ch">Dergoni mesazhin direkt tek interesanti:</p>
-<p class="cto"><span>%s</span></p>
-<a href="mailto:%s?subject=%s&amp;body=%s" class="bc">Permgjigju ></a>
-<p class="cn">Klikimi do te hape emailin me mesazh te parakonfiguruar<br>drejtuar <strong style="color:#999;">%s</strong></p>
+	<a href="mailto:%s?subject=%s&amp;body=%s" class="bc">Permgjigju ></a>
 </div>
 </div>
 <div class="ft">
@@ -593,10 +586,10 @@ func (s *EmailService) SendContactNotification(to, fromName, fromEmail, message,
 </div></div>
 </body></html>`,
 
-		initials, fromName, fromEmail,
+		initials, fromName,
 		message,
-		listingImage, listingID, listingTitle, listingDesc, propertyURL, propertyURL,
-		fromEmail, fromEmail, replySubject, replyBody, fromEmail,
+		listingID, listingTitle, listingDesc, propertyURL,
+		fromEmail, replySubject, replyBody,
 		fmt.Sprintf("%d", time.Now().Year()))
 
 	return s.sendContactEmailSMTP(to, fromEmail, subject, bodyPlain, bodyHTML)

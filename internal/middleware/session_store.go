@@ -2,8 +2,10 @@ package middleware
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 )
@@ -151,4 +153,15 @@ func GetStore() SessionStore {
 // SetStore sets the active session store (called during init).
 func SetStore(s SessionStore) {
 	currentStore = s
+}
+
+// RotateSessionSecret generates a new random session secret,
+// invalidating all existing session cookies (HMAC mismatch).
+func RotateSessionSecret() {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		slog.Warn("session: RotateSessionSecret rand error", "error", err)
+		return
+	}
+	sessionSecret = b
 }

@@ -205,6 +205,19 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
             </label>
             <input type="file" id="avatar-upload" name="avatar" accept="image/*" style="display:none;" />
           </div>
+          {{if eq .AvatarStatus "rejected"}}
+          <div style="position:relative;display:inline-flex;margin-top:6px;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="var t=this.nextElementSibling;t.style.display='block';t.style.left='auto';t.style.right='0';t.style.transform='none'" onmouseleave="this.nextElementSibling.style.display='none'">!</span>
+            <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+              Refuzuar
+            </span>
+          </div>
+          {{else if and .User.AvatarLink (eq .AvatarStatus "")}}
+          <div style="position:relative;display:inline-flex;margin-top:6px;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#FBBF24;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="this.nextElementSibling.style.display='block'" onmouseleave="this.nextElementSibling.style.display='none'" onclick="var e=this;e.style.opacity='0.5';fetch('/cron/audit-images').then(function(){location.reload()}).catch(function(){location.reload()})">?</span>
+            <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">Immediate review</span>
+          </div>
+          {{end}}
           <div class="pp-avatar-info">
             <div class="pp-avatar-name">{{.User.FirstName}} {{.User.LastName}}</div>
             <div class="pp-avatar-email">{{.User.Email}}</div>

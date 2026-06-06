@@ -938,6 +938,27 @@ cpUpdateSummary();
     cpUpdateSummary();
   }
 })();
+
+// ─── Image audit status badges ───
+{{if $.IsEdit}}var MediaStatusesJSON = {{.MediaStatusesJSON}};
+if (typeof MediaStatusesJSON !== 'undefined') {
+  var mediaStatuses = MediaStatusesJSON;
+  document.querySelectorAll('#cp-img-preview .cp-img-thumb').forEach(function(thumb) {
+    var fn = thumb.getAttribute('data-filename');
+    if (!fn) return;
+    var match = mediaStatuses.find(function(ms) {
+      return ms.MediaURL && ms.MediaURL.indexOf(fn) !== -1;
+    });
+    if (match && match.AuditStatus === 'rejected') {
+      thumb.style.position = 'relative';
+      var badge = document.createElement('div');
+      badge.textContent = '!';
+      badge.title = match.Reason || 'Image rejected by audit';
+      badge.style.cssText = 'position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;border:none;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:3;cursor:help;';
+      thumb.appendChild(badge);
+    }
+  });
+}{{end}}
 </script>
 
 <!-- ─── Change Owner Modal ─── -->

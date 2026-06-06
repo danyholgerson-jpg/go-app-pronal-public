@@ -770,8 +770,13 @@ func (m *ListingModel) Update(ctx context.Context, l *Listing) error {
 	return nil
 }
 
-// Delete removes a listing by ID.
+// Delete removes a listing by ID and its associated favorites.
 func (m *ListingModel) Delete(ctx context.Context, id int) error {
+	// Delete associated favorites first
+	if _, err := m.DB.ExecContext(ctx, `DELETE FROM favorites WHERE listing_id = $1`, id); err != nil {
+		return fmt.Errorf("delete listing favorites: %w", err)
+	}
+
 	_, err := m.DB.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("delete listing: %w", err)

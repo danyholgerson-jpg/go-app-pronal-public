@@ -1444,6 +1444,33 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		editImages = []string{}
 	}
 
+	// Fetch media_manager records with audit status for this listing
+	type mediaStatus struct {
+		MediaURL    string
+		AuditStatus *string
+		Reason      *string
+	}
+	var mediaStatuses []mediaStatus
+	mediaRows, err := h.UserModel.DB.QueryContext(r.Context(),
+		`SELECT media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager WHERE listing_id = $1 AND avatar = false ORDER BY id`,
+		id)
+	if err == nil {
+		defer mediaRows.Close()
+		for mediaRows.Next() {
+			var ms mediaStatus
+			var reason string
+			if err := mediaRows.Scan(&ms.MediaURL, &ms.AuditStatus, &reason); err == nil {
+				if reason != "" {
+					ms.Reason = &reason
+				}
+				mediaStatuses = append(mediaStatuses, ms)
+			}
+		}
+	}
+	if mediaStatuses == nil {
+		mediaStatuses = []mediaStatus{}
+	}
+
 	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
@@ -1476,5 +1503,6 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"OwnerName":           ownerName,
 		"AgencyMembersJSON":   template.JS(func() string { b, _ := json.Marshal(agencyMembers); return string(b) }()),
 		"CanChangeOwner":      canChangeOwner,
+		"MediaStatusesJSON":   template.JS(func() string { b, _ := json.Marshal(mediaStatuses); return string(b) }()),
 	})
 }

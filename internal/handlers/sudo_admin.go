@@ -2,11 +2,15 @@ package handlers
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"log/slog"
 	"math/big"
 	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -30,9 +34,14 @@ var sudoAdminStore sync.Map
 
 // SudoAdminHandler handles the 3-step authentication and dashboard.
 type SudoAdminHandler struct {
-	UserModel    *models.UserModel
-	EmailService *services.EmailService
-	TemplateDir  string
+	UserModel          *models.UserModel
+	EmailService       *services.EmailService
+	TemplateDir        string
+	MediaDir           string
+	AppEnv             string
+	AppURL             string
+	GoogleClientID     string
+	GoogleClientSecret string
 }
 
 const sudoAdminEmail = "berald4481ooo@gmail.com"
@@ -322,7 +331,8 @@ func (h *SudoAdminHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.renderTemplate(w, "sudo_admin_dashboard.html", map[string]interface{}{
-		"Title": "Sudo Admin Dashboard",
+		"Title":     "Sudo Admin Dashboard",
+		"CSRFToken": middleware.GetCSRFToken(middleware.SessionIDFromRequest(r)),
 	})
 }
 
@@ -330,6 +340,104 @@ func (h *SudoAdminHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 func (h *SudoAdminHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	clearSudoAdminData(r)
 	http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+}
+
+// GoogleLogin redirects to Google OAuth for sudo admin (dev mode only).
+func (h *SudoAdminHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
+	if h.GoogleClientID == "" || h.GoogleClientSecret == "" {
+		http.Error(w, "Google OAuth not configured", http.StatusServiceUnavailable)
+		return
+	}
+	redirectURI := h.AppURL + "/sdadgooglecallback"
+	oauthURL := "https://accounts.google.com/o/oauth2/v2/auth?" +
+		"client_id=" + url.QueryEscape(h.GoogleClientID) +
+		"&redirect_uri=" + url.QueryEscape(redirectURI) +
+		"&response_type=code" +
+		"&scope=" + url.QueryEscape("email profile") +
+		"&access_type=online" +
+		"&prompt=consent"
+	http.Redirect(w, r, oauthURL, http.StatusSeeOther)
+}
+
+// googleTokenResponse is the response from Google's token endpoint.
+type googleTokenResponse struct {
+	AccessToken string `json:"access_token"`
+	IDToken     string `json:"id_token"`
+}
+
+// googleUserInfo holds the user info from Google's userinfo endpoint.
+type googleUserInfo struct {
+	Email         string `json:"email"`
+	VerifiedEmail bool   `json:"verified_email"`
+	Name          string `json:"name"`
+}
+
+// GoogleCallback handles the Google OAuth callback for sudo admin.
+func (h *SudoAdminHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
+	if errParam := r.URL.Query().Get("error"); errParam != "" {
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+		return
+	}
+	code := r.URL.Query().Get("code")
+	if code == "" {
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+		return
+	}
+
+	// Exchange code for token
+	redirectURI := h.AppURL + "/sdadgooglecallback"
+	data := url.Values{
+		"code":          {code},
+		"client_id":     {h.GoogleClientID},
+		"client_secret": {h.GoogleClientSecret},
+		"redirect_uri":  {redirectURI},
+		"grant_type":    {"authorization_code"},
+	}
+	resp, err := http.PostForm("https://oauth2.googleapis.com/token", data)
+	if err != nil {
+		slog.Error("sudo_admin: google token exchange error", "error", err)
+		http.Redirect(w, r, "/sdadlg?error=Token exchange failed", http.StatusSeeOther)
+		return
+	}
+	defer resp.Body.Close()
+
+	var tokenResp googleTokenResponse
+	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+		http.Redirect(w, r, "/sdadlg?error=Invalid token response", http.StatusSeeOther)
+		return
+	}
+
+	// Get user info
+	req, _ := http.NewRequest("GET", "https://www.googleapis.com/oauth2/v2/userinfo", nil)
+	req.Header.Set("Authorization", "Bearer "+tokenResp.AccessToken)
+	userResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		http.Redirect(w, r, "/sdadlg?error=User info failed", http.StatusSeeOther)
+		return
+	}
+	defer userResp.Body.Close()
+
+	var userInfo googleUserInfo
+	if err := json.NewDecoder(userResp.Body).Decode(&userInfo); err != nil {
+		http.Redirect(w, r, "/sdadlg?error=Invalid user info", http.StatusSeeOther)
+		return
+	}
+
+	// Only berald4481ooo@gmail.com is allowed
+	if userInfo.Email != sudoAdminEmail {
+		slog.Warn("sudo_admin: unauthorized google login attempt", "email", userInfo.Email)
+		http.Redirect(w, r, "/sdadlg?error=Access denied.", http.StatusSeeOther)
+		return
+	}
+
+	// Set sudo admin session as fully authenticated (skip OTP/password)
+	sd := &sudoAdminSessionData{
+		Authenticated:    true,
+		InitialLoginDone: true,
+	}
+	setSudoAdminData(r, sd)
+
+	http.Redirect(w, r, "/sdaddb", http.StatusSeeOther)
 }
 
 // TableView renders all data from a given table with sort/search.
@@ -486,5 +594,95 @@ func (h *SudoAdminHandler) Tables(w http.ResponseWriter, r *http.Request) {
 	h.renderTemplate(w, "sudo_admin_tables.html", map[string]interface{}{
 		"Title":  "Database Tables",
 		"Tables": tables,
+	})
+}
+
+// HandleStartFresh deletes all data: users, listings, media_manager, favorites,
+// contact_inquiries, and all uploaded files. Then resets sequences.
+func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	sd := getSudoAdminData(r)
+	if sd == nil || !sd.Authenticated {
+		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		return
+	}
+
+	db := models.GetDB()
+
+	// Delete all uploaded files from media dirs
+	mediaDirs := []string{
+		h.MediaDir + "/original_img",
+		h.MediaDir + "/medium_img",
+		h.MediaDir + "/thumb",
+	}
+	var deletedFiles int
+	for _, dir := range mediaDirs {
+		filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+			if err != nil || info == nil || info.IsDir() {
+				return nil
+			}
+			os.Remove(path)
+			deletedFiles++
+			return nil
+		})
+	}
+
+	// Truncate content tables (order matters for FK constraints)
+	tables := []string{
+		"media_manager",
+		"favorites",
+		"listings",
+		"listing_views",
+		"contact_inquiries",
+		"credits_history",
+		"credits",
+		"payments",
+		"stripe_session_processed",
+		"notifications",
+		"audit_log",
+		"saved_searches",
+		"group_members",
+		"group_roles",
+		"groups",
+		"roles",
+		"agencies",
+		"sys_properties",
+	}
+	for _, t := range tables {
+		db.ExecContext(r.Context(), fmt.Sprintf(`TRUNCATE TABLE %s CASCADE`, t))
+	}
+
+	// Delete all users except berald4481ooo@gmail.com
+	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = 'berald4481ooo@gmail.com')`)
+	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != 'berald4481ooo@gmail.com'`)
+
+	// Reset sequences (skip users_id_seq — we kept user #1)
+	sequences := []string{
+		"listings_id_seq",
+		"media_manager_id_seq",
+		"favorites_id_seq",
+		"agencies_id_seq",
+		"contact_inquiries_id_seq",
+		"credits_id_seq",
+		"credits_history_id_seq",
+		"payments_id_seq",
+	}
+	for _, seq := range sequences {
+		db.ExecContext(r.Context(), fmt.Sprintf(`ALTER SEQUENCE %s RESTART WITH 1`, seq))
+	}
+
+	// Clear all sessions by rotating the session secret (invalidates all cookies)
+	middleware.RotateSessionSecret()
+
+	// Clear all CSRF tokens
+	middleware.ClearCSRFTokens()
+
+	slog.Info("sudo_admin: StartFresh completed", "deleted_files", deletedFiles)
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":       true,
+		"message":       fmt.Sprintf("All data cleared. Deleted %d files.", deletedFiles),
+		"deleted_files": deletedFiles,
 	})
 }

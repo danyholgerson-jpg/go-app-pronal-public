@@ -502,15 +502,20 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"new_status": "active",
 			})
 		} else {
-			// Image audit failed: refund the ask_review credit (like PHP immediate_review.php)
-			// DON'T reject the whole listing — just mark individual images as failed
-			// so the user can remove bad images and re-submit
-			refundAskReviewCredit()
+			// Image audit failed: activate the listing but keep audit_images=true for re-audit
+			validFrom := time.Now().Format("2006-01-02")
+			validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
+			_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'active', pending_credits = 0, valid_from = $1, valid_until = $2, subscription_valid_until = $2, updated_at = NOW() WHERE id = $3`, validFrom, validUntil, id)
+			if dbErr != nil {
+				slog.Error("ask review: update error", "error", dbErr)
+				sendError("Failed to update listing status.")
+				return
+			}
 
 			json.NewEncoder(w).Encode(map[string]string{
 				"status":     "success",
-				"message":    "Disa imazhe nuk kaluan moderimin. Hiqni imazhet e refuzuara dhe provoni përsëri.",
-				"new_status": "pending",
+				"message":    "Postimi u aktivua. Disa imazhe u refuzuan — mund t'i hiqni dhe të ngarkoni të reja.",
+				"new_status": "active",
 			})
 		}
 	}
@@ -669,7 +674,7 @@ func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listi
 		result, err := h.callKimiVision(filePath)
 		if err != nil {
 			slog.Error("audit images: Kimi error", "media_id", mr.ID, "error", err)
-			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				fmt.Sprintf("API error: %v", err), mr.ID)
 			allPassed = false
 			continue
@@ -684,12 +689,12 @@ func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listi
 				reason = reason[:512]
 			}
 			slog.Warn("audit images: media FAIL", "media_id", mr.ID, "reason", reason)
-			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				reason, mr.ID)
 			allPassed = false
 		} else {
 			slog.Info("audit images: media pass", "media_id", mr.ID)
-			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, mr.ID)
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'approved', status = 'active', to_audit = false WHERE id = $1`, mr.ID)
 		}
 	}
 

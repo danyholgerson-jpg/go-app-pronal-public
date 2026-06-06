@@ -87,7 +87,7 @@ func HandleImageAudit(db *sql.DB, kimiAPIKey, kimiVisionModel, imagesBasePath st
 				if len(reason) > 512 {
 					reason = reason[:512]
 				}
-				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					reason, item.ID)
 				allPassed = false
 				continue
@@ -102,12 +102,12 @@ func HandleImageAudit(db *sql.DB, kimiAPIKey, kimiVisionModel, imagesBasePath st
 					reason = reason[:512]
 				}
 				slog.Info("image audit: media FAIL", "media_id", item.ID, "reason", reason)
-				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					reason, item.ID)
 				allPassed = false
 			} else {
 				slog.Info("image audit: media pass", "media_id", item.ID)
-				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, item.ID)
+				db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'approved', status = 'active', to_audit = false WHERE id = $1`, item.ID)
 			}
 		}
 
@@ -115,7 +115,8 @@ func HandleImageAudit(db *sql.DB, kimiAPIKey, kimiVisionModel, imagesBasePath st
 			db.ExecContext(ctx, `UPDATE listings SET audit_images = false WHERE id = $1`, p.ListingID)
 			slog.Info("image audit: all passed", "listing_id", p.ListingID)
 		} else {
-			slog.Warn("image audit: some images failed", "listing_id", p.ListingID)
+			// Listing is already active — keep audit_images=true so cron re-audits failed images
+			slog.Warn("image audit: some images failed, audit_images kept true for re-audit", "listing_id", p.ListingID)
 		}
 
 		return nil
