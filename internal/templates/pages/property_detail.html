@@ -161,6 +161,9 @@
         {{if .Listing.IsNew}}<span class="badge-sep-detail"></span><span class="badge-detail bg-new"><span class="badge-dot-detail new"></span>New</span>{{end}}
         {{if .ListedByStr}}<span class="badge-sep-detail"></span><span class="badge-detail bg-owner"><span class="badge-dot-detail" style="background:rgba(255,255,255,0.5);box-shadow:none;"></span>{{if eq .ListedByStr "agent"}}Agent{{else}}Pronar{{end}}</span>{{end}}
       </div>
+      <button class="detail-fav-btn" id="detailFavBtn" onclick="toggleDetailFav()" style="position:absolute;top:18px;right:18px;z-index:10;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:all 0.15s;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
       <div class="gallery-offer-badge">
         <span class="badge-detail bg-{{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"><span class="badge-dot-detail {{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"></span>{{if eq .Listing.OfferType "sale"}}For Sale{{else}}For Rent{{end}}</span>
       </div>
@@ -370,11 +373,48 @@ function sendContact(e,id){
   return false;
 }
 </script>
+<script>
+var listingId = {{if .Listing}}{{.Listing.ID}}{{else}}0{{end}};
+
+function toggleDetailFav(){
+  var btn = document.getElementById('detailFavBtn');
+  btn.disabled = true;
+  var form = new URLSearchParams();
+  form.append('listing_id', listingId);
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  var csrf = meta ? meta.getAttribute('content') : '';
+  if(csrf) form.append('_csrf', csrf);
+  var headers = {'Content-Type':'application/x-www-form-urlencoded'};
+  if(csrf) headers['X-CSRF-Token'] = csrf;
+  fetch('/api/favorites/toggle', {method:'POST', headers:headers, body:form.toString()})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      btn.disabled = false;
+      if(data.favorited === true) btn.classList.add('fav-active');
+      else btn.classList.remove('fav-active');
+    })
+    .catch(function(){ btn.disabled = false; });
+}
+
+// Check if this listing is already favorited
+fetch('/api/favorites/ids')
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    var ids = data.ids || [];
+    if(ids.indexOf(listingId) !== -1) document.getElementById('detailFavBtn').classList.add('fav-active');
+  })
+  .catch(function(){});
+</script>
 {{else}}
 <div style="text-align:center;padding:80px 20px">
   <h2 style="color:var(--muted)">Post not found</h2>
   <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">Kthehu te lista</a>
 </div>
 {{end}}
+<style>
+.detail-fav-btn.fav-active { color: #E85D26; }
+.detail-fav-btn.fav-active svg { fill: #E85D26; }
+.detail-fav-btn:hover { transform: scale(1.1); color: #E85D26; }
+</style>
 </body>
 </html>

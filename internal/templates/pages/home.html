@@ -493,6 +493,26 @@
       font-weight: 800;
       letter-spacing: -0.3px;
     }
+    .card-fav-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      z-index: 5;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .card-fav-btn:hover { transform: scale(1.1); color: #E85D26; }
+    .card-fav-btn.fav-active { color: #E85D26; }
+    .card-fav-btn.fav-active svg { fill: #E85D26; }
 
     .card-offer-badge {
       position: absolute;
@@ -1198,6 +1218,7 @@ var currentLang = '{{.Lang}}';
 var drawMap = null;
 var drawLayer = null;
 var areaDebounceTimer = null;
+var favoriteIds = [];
 
 // ─── INITIAL LOAD ───
 document.addEventListener('DOMContentLoaded', function(){
@@ -1208,6 +1229,7 @@ document.addEventListener('DOMContentLoaded', function(){
   setView('list');
   initAreaAutocomplete();
   initDrawMap();
+  loadFavoriteIds();
 });
 
 // ─── SKELETONS ───
@@ -1307,6 +1329,45 @@ function buildApiQueryFromSidebar(){
   return params.join('&');
 }
 
+// ─── FAVORITES ───
+function loadFavoriteIds(){
+  fetch('/api/favorites/ids')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      favoriteIds = data.ids || [];
+      // Update existing heart buttons without rebuilding cards
+      document.querySelectorAll('.card-fav-btn').forEach(function(btn){
+        var id = parseInt(btn.getAttribute('data-id'));
+        if(favoriteIds.indexOf(id) !== -1) btn.classList.add('fav-active');
+      });
+    })
+    .catch(function(){ favoriteIds = []; });
+}
+
+function toggleFavorite(listingId, btn){
+  btn.disabled = true;
+  var form = new URLSearchParams();
+  form.append('listing_id', listingId);
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  var csrf = meta ? meta.getAttribute('content') : '';
+  if(csrf) form.append('_csrf', csrf);
+  var headers = {'Content-Type':'application/x-www-form-urlencoded'};
+  if(csrf) headers['X-CSRF-Token'] = csrf;
+  fetch('/api/favorites/toggle', {method:'POST', headers:headers, body:form.toString()})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      btn.disabled = false;
+      if(data.favorited === true){
+        favoriteIds.push(listingId);
+        btn.classList.add('fav-active');
+      } else if(data.favorited === false){
+        favoriteIds = favoriteIds.filter(function(id){ return id !== listingId; });
+        btn.classList.remove('fav-active');
+      }
+    })
+    .catch(function(){ btn.disabled = false; });
+}
+
 // ─── LOAD LISTINGS ───
 function loadListings(reset){
   if(isLoading) return;
@@ -1394,6 +1455,7 @@ function renderListings(){
         '<div class="card-badges">'+topBadges+listedByLabel+'</div>'+
         '<div class="card-offer-badge"><span class="badge bg-'+offerDot+'"><span class="badge-dot '+offerDot+'"></span>'+offerLabel+'</span></div>'+
         '<div class="card-price-pill">'+priceStr+'</div>'+
+        '<button class="card-fav-btn" onclick="event.preventDefault();event.stopPropagation();toggleFavorite('+l.id+',this)" data-id="'+l.id+'"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>'+
       '</div>'+
       '<div class="card-body">'+
         '<div class="card-type-label">'+l.type+'</div>'+

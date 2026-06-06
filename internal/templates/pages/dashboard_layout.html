@@ -767,6 +767,9 @@
             <a href="/balance" class="sidebar-nav-link {{if eq $currentPath "/balance"}}active{{end}}">
                 <i data-lucide="credit-card"></i> {{if eq .UserType "agent"}}Bilanci i Agjencisë{{else}}Bilanci{{end}}
             </a>
+            <a href="/favorites" class="sidebar-nav-link {{if eq $currentPath "/favorites"}}active{{end}}">
+                <i data-lucide="heart"></i> Të preferuarat
+            </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -842,6 +845,9 @@
             {{end}}
             <a href="/balance" class="dash-mobile-nav-link {{if eq $currentPath "/balance"}}active{{end}}">
                 <i data-lucide="credit-card"></i> {{if eq .UserType "agent"}}Bilanci i Agjencisë{{else}}Bilanci{{end}}
+            </a>
+            <a href="/favorites" class="dash-mobile-nav-link {{if eq $currentPath "/favorites"}}active{{end}}">
+                <i data-lucide="heart"></i> Të preferuarat
             </a>
         </div>
         <div class="dash-mobile-nav-footer">

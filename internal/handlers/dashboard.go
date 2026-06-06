@@ -543,6 +543,25 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// FavoritesPage renders the user's favorited listings.
+func (h *DashboardHandler) FavoritesPage(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAuth(w, r) {
+		return
+	}
+	user := h.getUser(w, r)
+	if user == nil {
+		return
+	}
+
+	h.renderTemplate(w, r, "favorites.html", map[string]interface{}{
+		"User":       user,
+		"Lang":       user.Lang,
+		"UserType":   user.UserType,
+		"PageTitle":  "Të preferuarat",
+		"CurrentPath": r.URL.Path,
+	})
+}
+
 // ─── API HANDLERS ─────────────────────────────────────────
 
 // APIUpdateProfile handles profile form submission (POST).

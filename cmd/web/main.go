@@ -125,6 +125,10 @@ func main() {
 		ImagesBasePath:  "/var/www/html/pronal",
 	}
 
+	favoriteHandler := &handlers.FavoritesHandler{
+		FavoriteModel: models.NewFavoriteModel(db),
+	}
+
 	r := chi.NewRouter()
 
 	// Middleware
@@ -192,6 +196,7 @@ func main() {
 	r.Post("/api/posts/update-simple", dashboardHandler.UpdatePostSimple)
 	r.Get("/edit-post/{id}", dashboardHandler.EditPostPage)
 	r.Get("/balance", dashboardHandler.BalancePage)
+	r.Get("/favorites", dashboardHandler.FavoritesPage)
 	r.Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
 	r.Post("/api/profile/send-verification-email", dashboardHandler.APISendVerificationEmail)
 	r.Post("/api/profile/verify-email-otp", dashboardHandler.APIVerifyEmailOTP)
@@ -285,6 +290,11 @@ func main() {
 
 	// Ask for review proxy
 	r.Post("/api/posts/ask-review", aiHandler.AskReview)
+
+	// Favorites
+	r.Post("/api/favorites/toggle", favoriteHandler.ToggleFavorite)
+	r.Get("/api/favorites/ids", favoriteHandler.ListFavoriteIDs)
+	r.Get("/api/favorites/list", favoriteHandler.ListFavoriteListings)
 
 	// Cron job routes (protected — triggered via HTTP or internal)
 	r.Get("/cron/run-all", func(w http.ResponseWriter, r *http.Request) {
