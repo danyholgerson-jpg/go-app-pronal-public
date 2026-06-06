@@ -1,0 +1,2919 @@
+<html lang="en" data-qb-installed="true"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Primary Meta Tags -->
+    <title>PapaJSON Tools - Format, Validate, Query &amp; Transform JSON Data</title>
+    <meta name="title" content="PapaJSON Tools - Format, Validate, Query &amp; Transform JSON Data">
+    <meta name="description" content="Free online JSON tools suite: formatter, validator, minifier, query builder, Excel converter, and API tester. Transform, analyze and manipulate JSON data easily.">
+    <meta name="keywords" content="JSON formatter, JSON validator, JSON to Excel, Excel to JSON, JSON query builder, JSON minifier, JSON tree viewer, API tester, JSON tools">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://papajson.com/tools.html">
+    <meta property="og:title" content="PapaJSON Tools - Format, Validate, Query &amp; Transform JSON Data">
+    <meta property="og:description" content="Free online JSON tools suite: formatter, validator, minifier, query builder, Excel converter, and API tester. Transform and analyze JSON data easily.">
+    <meta property="og:image" content="https://papajson.com/images/papajson-preview.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://papajson.com/tools.html">
+    <meta property="twitter:title" content="PapaJSON Tools - Format, Validate, Query &amp; Transform JSON Data">
+    <meta property="twitter:description" content="Free online JSON tools suite: formatter, validator, minifier, query builder, Excel converter, and API tester. Transform and analyze JSON data easily.">
+    <meta property="twitter:image" content="https://papajson.com/images/papajson-preview.png">
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://papajson.com/tools.html">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "PapaJSON Tools",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "Comprehensive JSON tools suite for formatting, validation, querying, and data transformation",
+      "softwareVersion": "1.0.0",
+      "url": "https://papajson.com/tools.html",
+      "features": [
+        "JSON Formatting and Validation",
+        "JSON to Excel Conversion",
+        "Excel to JSON Conversion",
+        "JSON Query Builder",
+        "JSON Tree Visualization",
+        "API Testing Interface",
+        "Google Sheets Integration",
+        "JSON Minification"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "PapaJSON"
+      },
+      "browserRequirements": "Requires JavaScript. Works in all modern browsers.",
+      "permissions": "No installation required. Works directly in browser."
+    }
+    </script>
+
+    <!-- Add your existing styles here -->
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --light: #ecf0f1;
+            --font-heading: 'Playfair Display', serif;
+            --font-body: 'Open Sans', sans-serif;
+        }
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-top: 20px;
+        }
+        .input-area {
+            margin-bottom: 16px;
+        }
+        textarea {
+            width: calc(100% - 2px); /* Subtract border width */
+            height: 200px;
+            padding: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            border: 2px solid gray;
+            color: gray;
+            background-color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:disabled {
+            background-color: #f1f1f1;
+            border-color: #ddd;
+            color: #999;
+            cursor: not-allowed;
+        }
+        button:not(:disabled):hover {
+            background-color: #f8f9fa;
+            border-color: #666;
+        }
+        button.active {
+            background-color: #3498db;
+            border-color: #3498db;
+            color: white;
+        }
+        .section {
+            display: none;
+            padding: 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            position: relative;
+            scroll-margin-top: 100px; /* Increased margin to keep buttons in view */
+        }
+        .section.visible {
+            display: block !important;
+            border-top: 3px solid #3498db;
+        }
+        pre {
+            background: #f3f4f6;
+            padding: 12px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: #fff;
+            cursor: pointer;
+        }
+        th.asc::after { content: ' 🔼'; }
+        th.desc::after { content: ' 🔽'; }
+        
+        .section.visible {
+            display: block !important;
+        }
+        .filter-actions {
+            margin-top: 10px;
+        }
+
+        .filter-actions button {
+            margin-right: 8px;
+            padding: 6px 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .filter-actions button:hover {
+            background-color: #2980b9;
+        }
+        /* Previous styles remain the same */
+        .data-type-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        
+        .data-type-table th, .data-type-table td {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        
+        .data-type-table th {
+            background-color: #f3f4f6;
+            font-weight: bold;
+        }
+        
+        .type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: white;
+        }
+        
+        .type-string { background-color: #3498db; }
+        .type-number { background-color: #27ae60; }
+        .type-boolean { background-color: #e74c3c; }
+        .type-array { background-color: #9b59b6; }
+        .type-object { background-color: #f1c40f; }
+        .type-null { background-color: #95a5a6; }
+
+        .type-integer { background-color: #2ecc71; }
+        .type-float { background-color: #27ae60; }
+        .type-date { background-color: #e67e22; }
+        .type-datetime { background-color: #d35400; }
+
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .btn {
+            border: 2px solid gray;
+            color: gray;
+            background-color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-btn-wrapper:hover .btn {
+            background-color: #f8f9fa;
+            border-color: #666;
+        }
+
+        /* Query section select and input styling */
+        .query-line select,
+        .query-line input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+            transition: all 0.2s ease;
+            min-width: 150px;
+        }
+
+        .query-line select:hover,
+        .query-line input:hover {
+            border-color: #3498db;
+        }
+
+        .query-line select:focus,
+        .query-line input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        /* Style for operator label in query lines */
+        .query-line span {
+            padding: 6px 12px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            color: #666;
+            font-weight: bold;
+            margin: 0 8px;
+        }
+
+        /* Query group styling */
+        .query-group {
+            background-color: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .query-group-header {
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .query-group-type {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+            font-weight: bold;
+        }
+
+        /* Query line spacing */
+        .query-line {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Query buttons container */
+        .query-buttons {
+            display: flex;
+            gap: 8px;
+            margin-left: 8px;
+        }
+
+        /* Active section indicator */
+        .section.visible {
+            border-top: 3px solid #3498db;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .url-input-wrapper input[type="text"] {
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .url-input-wrapper input[type="text"]:hover {
+            border-color: #666;
+        }
+
+        .url-input-wrapper input[type="text"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        .valueInput {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+            transition: all 0.2s ease;
+            min-width: 150px;
+        }
+
+        .valueHelper {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+            transition: all 0.2s ease;
+            min-width: 150px;
+            color: #666;
+        }
+
+        .valueInput:hover,
+        .valueHelper:hover {
+            border-color: #3498db;
+        }
+
+        .valueInput:focus,
+        .valueHelper:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        /* Tree view styles */
+        .tree-container {
+            padding: 20px;
+            font-family: monospace;
+        }
+
+        .tree-node {
+            padding: 2px 0;
+        }
+
+        .tree-content {
+            display: inline-block;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin: 2px 0;
+        }
+
+        .tree-key {
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .tree-value {
+            color: #e74c3c;
+        }
+
+        .tree-type {
+            color: #7f8c8d;
+            font-style: italic;
+            font-size: 0.9em;
+        }
+
+        .tree-line {
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .tree-line::before {
+            content: "";
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #bdc3c7;
+        }
+
+        .tree-line:last-child::before {
+            height: 50%;
+        }
+
+        .tree-line::after {
+            content: "";
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            width: 15px;
+            height: 2px;
+            background: #bdc3c7;
+        }
+
+        .tree-toggle {
+            cursor: pointer;
+            color: #3498db;
+            user-select: none;
+        }
+
+        .tree-toggle:hover {
+            color: #2980b9;
+        }
+
+        .tree-collapsed .tree-children {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        /* ... existing styles ... */
+
+        .error-message {
+            background-color: #fff0f0;
+            border: 1px solid #ffd7d7;
+            border-radius: 4px;
+            margin: 10px 0;
+            padding: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .error-icon {
+            font-size: 20px;
+        }
+
+        .error-content h4 {
+            color: #d63301;
+            margin: 0 0 5px 0;
+        }
+
+        .error-details {
+            color: #666;
+            margin: 0;
+            font-family: monospace;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .error-message.show {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* Style for the line numbers */
+        .line-numbers {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            background: #f8f9fa;
+            border-right: 1px solid #ddd;
+            color: #999;
+            padding: 8px 5px;
+            text-align: right;
+            user-select: none;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        /* Adjust textarea to make room for line numbers */
+        .textarea-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .textarea-wrapper textarea {
+            padding-left: 50px;
+            white-space: pre;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .header {
+            padding: 0.5rem 2rem;
+            background: white;
+            box-shadow: 0 1px 10px rgba(0,0,0,0.03);
+            margin-bottom: 2rem;
+        }
+
+        .header-content {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            width: 130px;
+            height: 40px;
+            margin: 0;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+        }
+
+        /* New button styles to match page.tsx */
+        .upload-btn-wrapper .btn,
+        .toolbar button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          height: 40px;
+          padding: 0.5rem 1rem;
+          background-color: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 0.5rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: var(--primary);
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .upload-btn-wrapper .btn:hover,
+        .toolbar button:hover:not(:disabled) {
+          background-color: #f8fafc;
+          border-color: #cbd5e1;
+        }
+
+        .toolbar button {
+          background-color: #f1f5f9;
+          border-color: transparent;
+        }
+
+        .toolbar button:hover:not(:disabled) {
+          background-color: #e2e8f0;
+        }
+
+        .toolbar button.active {
+          background-color: var(--accent);
+          color: white;
+          border-color: var(--accent);
+        }
+
+        /* Icon styles for buttons */
+        .btn-icon {
+          width: 1rem;
+          height: 1rem;
+          stroke: currentColor;
+          stroke-width: 2;
+          fill: none;
+        }
+
+        /* Update disabled button styles */
+        .toolbar button:disabled {
+          background-color: #f1f5f9;
+          color: #94a3b8;
+          cursor: not-allowed;
+          opacity: 0.7;
+        }
+
+        /* Make buttons wrap on mobile */
+        @media (max-width: 640px) {
+          .toolbar {
+            flex-wrap: wrap;
+            justify-content: center;
+          }
+        }
+
+        /* ... existing styles ... */
+
+        /* Update all section buttons to match the style */
+        .copy-btn,
+        .section button,
+        #addQueryGroup,
+        .query-buttons button,
+        .filter-actions button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          height: 40px;
+          padding: 0.5rem 1rem;
+          background-color: #f1f5f9;
+          border: 1px solid transparent;
+          border-radius: 0.5rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: var(--primary);
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .copy-btn:hover,
+        .section button:hover,
+        #addQueryGroup:hover,
+        .query-buttons button:hover,
+        .filter-actions button:hover {
+          background-color: #e2e8f0;
+        }
+
+        /* Style for buttons in query section */
+        .query-buttons {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+        }
+
+        /* Update config selector buttons */
+        #urlConfigSelector button,
+        #apiConfigSelector button,
+        #gsheetConfigSelector button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          height: 40px;
+          padding: 0.5rem 1rem;
+          background-color: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 0.5rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: var(--primary);
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        #urlConfigSelector button:hover,
+        #apiConfigSelector button:hover,
+        #gsheetConfigSelector button:hover {
+          background-color: #f8fafc;
+          border-color: #cbd5e1;
+        }
+
+        /* Make button groups responsive */
+        @media (max-width: 640px) {
+          .query-buttons,
+          .filter-actions {
+            justify-content: center;
+          }
+        }
+
+        /* Update the upload buttons container styles */
+        .upload-buttons {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 16px;
+          flex-wrap: wrap;  /* Allow wrapping on mobile */
+        }
+
+        /* Make upload buttons take full width on mobile */
+        @media (max-width: 640px) {
+          .upload-buttons {
+            flex-direction: column;
+            width: 100%;
+            gap: 8px;
+          }
+
+          .upload-btn-wrapper {
+            width: 100%;
+          }
+
+          .upload-btn-wrapper .btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+
+        /* ... existing styles ... */
+
+        /* API Form styles */
+        .api-form {
+          background: var(--code-bg);
+          padding: 1.5rem;
+          border-radius: 0.5rem;
+          border: 1px solid var(--border-color);
+        }
+
+        .api-form .form-grid {
+          display: grid;
+          gap: 1rem;
+        }
+
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .form-group label {
+          font-size: 0.875rem;
+          font-weight: 600;
+          color: var(--primary);
+        }
+
+        .form-group input,
+        .form-group select {
+          padding: 0.5rem 1rem;
+          border: 1px solid var(--border-color);
+          border-radius: 0.5rem;
+          font-size: 0.875rem;
+          background: white;
+          color: var(--primary);
+          transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+          outline: none;
+          border-color: var(--accent);
+          box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+        }
+
+        /* Update API form buttons to match other buttons */
+        .api-form .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          height: 40px;
+          padding: 0.5rem 1rem;
+          background-color: white;
+          border: 1px solid var(--border-color);
+          border-radius: 0.5rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: var(--primary);
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .api-form .btn:hover {
+          background-color: #f8fafc;
+          border-color: #cbd5e1;
+        }
+
+        /* API form button group */
+        .api-form .btn-group {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+          margin-top: 1rem;
+        }
+
+        /* Responsive styles for API form */
+        @media (max-width: 768px) {
+          .api-form {
+            padding: 1rem;
+          }
+
+          .api-form .form-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .api-form .btn-group {
+            flex-direction: column;
+          }
+
+          .api-form .btn {
+            width: 100%;
+          }
+
+          .form-group input,
+          .form-group select {
+            width: 100%;
+          }
+        }
+
+        /* Hide input containers by default */
+        #urlInputContainer,
+        #apiInputContainer,
+        #googleSheetInputContainer {
+            display: none;
+        }
+
+        /* Textarea expand/minimize styles */
+        .textarea-wrapper {
+            position: relative;
+        }
+
+        .textarea-controls {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            z-index: 2;
+            display: flex;
+            gap: 5px;
+        }
+
+        .textarea-controls button {
+            width: 28px;
+            height: 28px;
+            padding: 5px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .textarea-controls button:hover {
+            opacity: 1;
+            background-color: #f8f9fa;
+            border-color: #ccc;
+        }
+
+        .textarea-wrapper.expanded textarea {
+            height: 500px;
+        }
+
+        .textarea-wrapper.minimized textarea {
+            height: 100px;
+        }
+
+        /* Add these styles in the existing <style> section */
+        /* Add container for input area and ad space */
+        .input-container {
+            display: flex;
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            align-items: flex-start; /* Align items to top */
+        }
+
+        /* Update input area styles */
+        .input-area {
+            width: 50%;
+            box-sizing: border-box;
+        }
+
+        /* Add advertisement area styles */
+        .advertisement-area {
+            width: 50%;
+            box-sizing: border-box;
+            background: #f8f9fa;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            color: #94a3b8;
+            font-size: 0.875rem;
+        }
+
+        /* Responsive styles */
+        @media (max-width: 768px) {
+            .input-container {
+                flex-direction: column;
+            }
+
+            .input-area {
+                width: 100%;
+            }
+
+            .advertisement-area {
+                display: none;
+            }
+        }
+
+        /* Add smooth scroll behavior to the document */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Add these new styles */
+        #jsonInput::selection {
+            background-color: #ffd7007a; /* Light yellow background for selection */
+            color: #2c3e50; /* Dark text color for better readability */
+        }
+
+        .error-message code {
+            background-color: #ffd7007a;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        /* ... existing styles ... */
+
+        .scroll-to-error:hover {
+            color: #2980b9 !important;
+            text-decoration: none !important;
+        }
+
+        .error-message {
+            /* ... existing error-message styles ... */
+            margin-bottom: 1rem;
+        }
+
+        /* Update the primary button style */
+        .btn.primary {
+            background-color: var(--accent);
+            color: white;
+            border: 1px solid var(--accent);
+            font-weight: 500;
+        }
+
+        .btn.primary:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+
+        /* ... existing styles ... */
+
+        /* Update toolbar-style button styles */
+        .toolbar-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            height: 40px;
+            padding: 0.5rem 1rem;
+            background-color: #f1f5f9;
+            border: 1px solid transparent;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .toolbar-btn:hover:not(:disabled) {
+            background-color: #e2e8f0;
+        }
+
+        .toolbar-btn.primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .toolbar-btn.primary:hover:not(:disabled) {
+            background-color: #2980b9;
+        }
+
+        /* Update the button containers to match toolbar style */
+        .button-container {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* ... existing styles ... */
+
+        /* Update styles for header and parameter rows */
+        .header-row,
+        .parameter-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* Container styles for headers and parameters */
+        #customHeadersContainer,
+        #parameterContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+
+        /* Input styles for headers and parameters */
+        .header-name,
+        .header-value,
+        .parameter-name,
+        .parameter-value {
+            flex: 1;
+            min-width: 0; /* Allows inputs to shrink below their default min-width */
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        /* Button styles for add/remove */
+        .add-header,
+        .remove-header,
+        .add-parameter,
+        .remove-parameter {
+            flex-shrink: 0; /* Prevents buttons from shrinking */
+            width: 40px;
+            padding: 8px;
+        }
+
+        /* Mobile responsive styles */
+        @media (max-width: 640px) {
+            .header-row,
+            .parameter-row {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .header-name,
+            .header-value,
+            .parameter-name,
+            .parameter-value {
+                width: calc(50% - 4px); /* Take up half the width minus gap */
+                min-width: 120px;
+            }
+
+            .add-header,
+            .remove-header,
+            .add-parameter,
+            .remove-parameter {
+                width: 36px;
+                height: 36px;
+                padding: 6px;
+            }
+
+            /* Form group label adjustments */
+            .form-group label {
+                display: block;
+                margin-bottom: 8px;
+                font-weight: 500;
+            }
+
+            /* Container spacing */
+            #customHeadersContainer,
+            #parameterContainer {
+                margin-top: 12px;
+            }
+        }
+
+        /* Even smaller screens */
+        @media (max-width: 480px) {
+            .header-name,
+            .header-value,
+            .parameter-name,
+            .parameter-value {
+                width: 100%; /* Stack inputs vertically */
+            }
+
+            .header-row,
+            .parameter-row {
+                padding: 8px;
+                background: #f8f9fa;
+                border-radius: 8px;
+            }
+
+            .add-header,
+            .remove-header,
+            .add-parameter,
+            .remove-parameter {
+                margin-left: auto; /* Align buttons to the right */
+            }
+        }
+
+        /* Update textarea styles */
+        #jsonInput {
+            width: 100%;
+            height: 200px;
+            padding: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre;
+            tab-size: 2;
+            -moz-tab-size: 2;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        /* Update textarea placeholder style to remove indentation */
+        #jsonInput::placeholder {
+            white-space: pre;
+            padding: 0;
+            font-family: monospace;
+        }
+
+        /* Update the textarea wrapper */
+        .textarea-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        /* Update textarea expanded/minimized states */
+        .textarea-wrapper.expanded #jsonInput {
+            height: 500px;
+        }
+
+        .textarea-wrapper.minimized #jsonInput {
+            height: 100px;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&amp;family=Open+Sans:wght@300;400&amp;display=swap" rel="stylesheet">
+</head>
+<body cz-shortcut-listen="true">
+    <!-- Add semantic HTML structure -->
+    <header class="header">
+        <div class="header-content">
+            <a href="index.html">
+                <svg class="logo" viewBox="0 0 200 60">
+                    <text x="20" y="40" font-family="Playfair Display" font-size="32" fill="#2c3e50">
+                        Papa<tspan fill="#3498db">Json</tspan>
+                    </text>
+                </svg>
+            </a>
+            <nav class="nav-links">
+                <a href="tools.html">Tools</a>
+                <a href="docs.html">Documentation</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Add ARIA labels and roles for accessibility -->
+        <section class="upload-container" aria-label="File upload options">
+            <div class="upload-buttons">
+                <!-- Remove inline styles from this div since we're using the class styles -->
+                <div class="upload-btn-wrapper">
+                    <button class="btn">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Upload Excel
+                    </button>
+                    <input type="file" id="excelFileInput" accept=".xlsx, .xls">
+                </div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <path d="M10 12h4"></path>
+                            <path d="M10 16h4"></path>
+                            <path d="M10 8h4"></path>
+                        </svg>
+                        Upload JSON
+                    </button>
+                    <input type="file" id="jsonFileInput" accept=".json">
+                </div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn" id="showUrlInputBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        Get Data from URL
+                    </button>
+                </div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn" id="showApiInputBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M2 12h20"></path>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        Get Data from API
+                    </button>
+                </div>
+                <div class="upload-btn-wrapper">
+                    <button class="btn" id="showGoogleSheetBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24">
+                            <path d="M3 3h18v18H3z"></path>
+                            <path d="M3 9h18"></path>
+                            <path d="M3 15h18"></path>
+                            <path d="M9 9v12"></path>
+                        </svg>
+                        Get Data from Google Sheet
+                    </button>
+                </div>
+            </div>
+            <div id="urlInputContainer" style="display: none; margin-top: 10px;">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+                    <input type="text" id="jsonUrl" placeholder="https://microsoftedge.github.io/Demos/json-dummy-data/64KB.json" style="padding: 8px 12px; border: 2px solid gray; border-radius: 8px; flex-grow: 1;">
+                    <div class="button-container">
+                        <button class="toolbar-btn primary" id="fetchUrlBtn">Fetch</button>
+                        <button class="toolbar-btn" id="saveUrlConfigBtn">Save Config</button>
+                        <button class="toolbar-btn" id="loadUrlConfigBtn">Load Config</button>
+                        <button class="toolbar-btn" id="cancelUrlBtn">Cancel</button>
+                    </div>
+                </div>
+                <div id="urlConfigSelector" style="display: none; margin-top: 10px;">
+                    <select id="savedUrlConfigs" style="padding: 8px; border: 2px solid #ddd; border-radius: 6px; margin-right: 10px;">
+                        <option value="">Select a saved configuration...</option>
+                    </select>
+                    <button class="toolbar-btn" id="deleteUrlConfigBtn">Delete</button>
+                </div>
+            </div>
+            <div id="apiInputContainer" style="margin-top: 10px;">
+                <div class="api-form" style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                    <div style="display: grid; gap: 15px;">
+                        <!-- Endpoint Input -->
+                        <div class="form-group">
+                            <label for="apiEndpoint">API Endpoint:</label>
+                            <input type="text" id="apiEndpoint" placeholder="https://api.example.com/data" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 6px;">
+                        </div>
+
+                        <!-- Method Selection -->
+                        <div class="form-group">
+                            <label for="apiMethod">Method:</label>
+                            <select id="apiMethod" onchange="handleMethodChange()" style="padding: 8px; border: 2px solid #ddd; border-radius: 6px;">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="PATCH">PATCH</option>
+                                <option value="DELETE">DELETE</option>
+                            </select>
+                        </div>
+
+                        <!-- Auth Type Selection -->
+                        <div class="form-group">
+                            <label for="authType">Auth Type:</label>
+                            <select id="authType" style="padding: 8px; border: 2px solid #ddd; border-radius: 6px;">
+                                <option value="no_auth">No Auth</option>
+                                <option value="basic_auth">Basic Authentication</option>
+                                <option value="oauth2">OAuth 2.0</option>
+                                <option value="api_key">API Key</option>
+                            </select>
+                        </div>
+
+                        <!-- Request Body Container -->
+                        <div class="form-group" id="requestBodyContainer" style="display: none;">
+                            <label for="requestBody">Request Body:</label>
+                            <textarea id="requestBody" placeholder="Enter JSON request body..." style="width: 100%; height: 100px; padding: 8px; border: 2px solid #ddd; border-radius: 6px;"></textarea>
+                        </div>
+
+                        <!-- Auth Fields (dynamically shown/hidden based on selection) -->
+                        <div id="authFields" style="display: grid; gap: 10px;">
+                            <!-- Basic Auth Fields -->
+                            <div id="basicAuthFields" style="display: none;">
+                                <div class="form-group">
+                                    <label for="basicUsername">Username:</label>
+                                    <input type="text" id="basicUsername" placeholder="Username">
+                                </div>
+                                <div class="form-group">
+                                    <label for="basicPassword">Password:</label>
+                                    <input type="password" id="basicPassword" placeholder="Password">
+                                </div>
+                            </div>
+
+                            <!-- OAuth 2.0 Fields -->
+                            <div id="oauth2Fields" style="display: none;">
+                                <div class="form-group">
+                                    <label for="oauthToken">Token:</label>
+                                    <input type="text" id="oauthToken" placeholder="OAuth Token">
+                                </div>
+                                <div class="form-group">
+                                    <label for="headerPrefix">Header Prefix:</label>
+                                    <input type="text" id="headerPrefix" value="Bearer" placeholder="Bearer">
+                                </div>
+                            </div>
+
+                            <!-- API Key Fields -->
+                            <div id="apiKeyFields" style="display: none;">
+                                <div class="form-group">
+                                    <label for="apiKeyName">Key:</label>
+                                    <input type="text" id="apiKeyName" placeholder="API Key Name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="apiKeyValue">Value:</label>
+                                    <input type="text" id="apiKeyValue" placeholder="API Key Value">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Custom Headers:</label>
+                            <div id="customHeadersContainer" style="display: grid; gap: 10px;">
+                                <div class="header-row" style="display: flex; gap: 10px; align-items: center;">
+                                    <input type="text" placeholder="Header Name" class="header-name" style="flex: 1;">
+                                    <input type="text" placeholder="Header Value" class="header-value" style="flex: 1;">
+                                    <button type="button" class="btn add-header" onclick="addHeaderRow(this)">+</button>
+                                    <button type="button" class="btn remove-header" onclick="removeHeaderRow(this)" style="display: none;">-</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add this after the custom headers section in the API form -->
+                        <div class="form-group">
+                            <label>Custom Parameters:</label>
+                            <div id="parameterContainer" style="display: grid; gap: 10px;">
+                                <div class="parameter-row" style="display: flex; gap: 10px; align-items: center;">
+                                    <input type="text" placeholder="Parameter Name" class="parameter-name" style="flex: 1;">
+                                    <input type="text" placeholder="Parameter Value" class="parameter-value" style="flex: 1;">
+                                    <button type="button" class="btn add-parameter" onclick="addParameterRow(this)">+</button>
+                                    <button type="button" class="btn remove-parameter" onclick="removeParameterRow(this)" style="display: none;">-</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <div class="button-container">
+                                <button class="toolbar-btn primary" id="sendApiBtn">Send Request</button>
+                                <button class="toolbar-btn" id="saveApiConfigBtn">Save Config</button>
+                                <button class="toolbar-btn" id="loadApiConfigBtn">Load Config</button>
+                                <button class="toolbar-btn" id="cancelApiBtn">Cancel</button>
+                            </div>
+                        </div>
+                        <div id="apiConfigSelector" style="display: none; margin-top: 10px;">
+                            <select id="savedApiConfigs" style="padding: 8px; border: 2px solid #ddd; border-radius: 6px; margin-right: 10px;">
+                                <option value="">Select a saved configuration...</option>
+                            </select>
+                            <button class="toolbar-btn" id="deleteApiConfigBtn">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="googleSheetInputContainer" style="display: none; margin-top: 10px;">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+                    <input type="text" id="googleSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=sharing" style="padding: 8px 12px; border: 2px solid gray; border-radius: 8px; flex-grow: 1;">
+                    <div class="button-container">
+                        <button class="toolbar-btn primary" id="fetchGoogleSheetBtn">Fetch</button>
+                        <button class="toolbar-btn" id="saveGSheetConfigBtn">Save Config</button>
+                        <button class="toolbar-btn" id="loadGSheetConfigBtn">Load Config</button>
+                        <button class="toolbar-btn" id="cancelGSheetBtn">Cancel</button>
+                    </div>
+                </div>
+                <div id="gsheetConfigSelector" style="display: none; margin-top: 10px;">
+                    <select id="savedGSheetConfigs" style="padding: 8px; border: 2px solid #ddd; border-radius: 6px; margin-right: 10px;">
+                        <option value="">Select a saved configuration...</option>
+                    </select>
+                    <button class="toolbar-btn" id="deleteGSheetConfigBtn">Delete</button>
+                </div>
+            </div>
+        </section>
+
+        <div class="input-container">
+            <section class="input-area" aria-label="JSON input">
+                <div class="textarea-wrapper">
+                    <div class="textarea-controls">
+                        <button onclick="copyTextarea()" id="copyBtn" title="Copy">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                        <button onclick="expandTextarea()" id="expandBtn" title="Expand">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+                            </svg>
+                        </button>
+                        <button onclick="minimizeTextarea()" id="minimizeBtn" title="Minimize" style="display: none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <textarea id="jsonInput" placeholder="{
+  &quot;name&quot;: &quot;PapaJson&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;features&quot;: {
+    &quot;parsing&quot;: true,
+    &quot;validation&quot;: true,
+    &quot;formatting&quot;: true
+  }
+}" aria-label="JSON input area" role="textbox"></textarea>
+                </div>
+            </section>
+            <aside class="advertisement-area">
+                <div>
+                  
+                </div>
+            </aside>
+        </div>
+
+        <!-- Add this error message div after your JSON input area -->
+        <div id="jsonErrorMessage" class="error-message" style="display: none;">
+          <div class="error-icon">⚠️</div>
+          <div class="error-content">
+            <h4>Invalid JSON</h4>
+            <p class="error-details"></p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+            <button id="formatBtn" disabled="">
+                Validate &amp; Format
+            </button>
+            <button id="minifyBtn" disabled="">
+                Minify
+            </button>
+            <button id="interpreterBtn" disabled="">
+                JSON Interpreter
+            </button>
+            <button id="treeBtn" disabled="">
+                JSON Tree
+            </button>
+            <button id="queryBtn" disabled="">
+                Query JSON
+            </button>
+            <button id="differBtn" disabled="">
+                JSON Differ
+            </button>
+    <button id="jsonToXmlBtn" disabled="">
+        JSON To XML
+    </button>
+            <button id="downloadExcelBtn" disabled="">
+                Download Excel
+            </button>
+        </div>
+
+        <div id="formatSection" class="section">
+            <button class="copy-btn" onclick="copyContent('formatOutput')">
+                <svg class="btn-icon" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy
+            </button>
+            <h3>Formatted JSON</h3>
+            <pre id="formatOutput"></pre>
+        </div>
+        
+        <div id="interpreterSection" class="section">
+            <h3>JSON Structure Analysis</h3>
+            <div id="interpreterOutput"></div>
+        </div>
+        
+        <div id="minifySection" class="section">
+            <button class="copy-btn" onclick="copyContent('minifyOutput')">
+                <svg class="btn-icon" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy
+            </button>
+            <h3>Minified JSON</h3>
+            <pre id="minifyOutput"></pre>
+        </div>
+
+        <div id="tableSection" class="section">
+            <h3>JSON Table</h3>
+            <div id="tableRowCount" class="row-count"></div>
+            <div id="mainTableOutput"></div>
+        </div>
+
+        <div id="querySection" class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="margin: 0;">Query JSON</h3>
+                <div class="query-buttons">
+                    <button onclick="resetTable()">Reset Table</button>
+                    <button onclick="copyFilteredJSON()">Copy Filtered JSON</button>
+                    <button onclick="downloadFilteredJSON()">Download Filtered JSON</button>
+                    <button onclick="downloadFilteredExcel()">Download as Excel</button>
+                </div>
+            </div>
+            <div id="breadcrumbs"></div>
+            <div id="queryBuilder"></div>
+            <button id="addQueryGroup" onclick="addQueryGroup()">Add Query Group</button>
+            <button onclick="executeQuery()">Execute Query</button>
+            <div id="queryRowCount" class="row-count"></div>
+            <div id="queryTableOutput"></div>
+        </div>
+
+        <div id="treeSection" class="section">
+            <h3>JSON Tree Structure</h3>
+            <div id="treeOutput"></div>
+        </div>
+
+        <!-- Add this new section after the query section -->
+        <div id="differSection" class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="margin: 0;">JSON Differ</h3>
+            </div>
+            <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+                <div style="flex: 1;">
+                    <h4>Original JSON</h4>
+                    <textarea id="originalJson" style="width: 100%; height: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;" placeholder="Paste original JSON here..."></textarea>
+                </div>
+                <div style="flex: 1;">
+                    <h4>New JSON</h4>
+                    <textarea id="newJson" style="width: 100%; height: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;" placeholder="Paste new JSON here..."></textarea>
+                </div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <button onclick="compareJson()" class="toolbar-btn primary">Compare</button>
+                <button onclick="formatBothJson()" class="toolbar-btn">Format Both</button>
+                <button onclick="clearDiffer()" class="toolbar-btn">Clear</button>
+            </div>
+            <div id="diffOutput" style="font-family: monospace; white-space: pre-wrap;"></div>
+        </div>
+<!-- Add this new section after the query section -->
+<div id="jsonToXmlSection" class="section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="margin: 0;">JSON To XML</h3>
+    </div>
+    <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+        <div style="flex: 1;">
+            <h4>JSON Input</h4>
+            <textarea id="jsonToXmlInput" style="width: 100%; height: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;" placeholder="Paste JSON here..."></textarea>
+        </div>
+        <div style="flex: 1;">
+            <h4>XML Output</h4>
+            <textarea id="xmlOutput" style="width: 100%; height: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace;" placeholder="XML output will appear here..." readonly=""></textarea>
+        </div>
+    </div>
+    <div style="margin-bottom: 20px;">
+        <button onclick="convertJsonToXml()" class="toolbar-btn primary">Convert</button>
+        <button onclick="formatJsonInput()" class="toolbar-btn">Format JSON</button>
+        <button onclick="clearJsonToXml()" class="toolbar-btn">Clear</button>
+    </div>
+</div>	
+    </main>
+
+    <footer>
+        <p>© 2025 PapaJSON. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+// Existing Variables
+let isValidJSON = false;
+let parsedJSON = null;
+let jsonFields = [];
+let originalJSONTable = '';
+let mainArrays = []; // Store potential queryable arrays
+let currentArray = null; // Currently selected array for querying
+
+const buttons = {
+    format: document.getElementById('formatBtn'),
+    interpreter: document.getElementById('interpreterBtn'),
+    tree: document.getElementById('treeBtn'),
+    minify: document.getElementById('minifyBtn'),
+    query: document.getElementById('queryBtn'),
+    downloadExcel: document.getElementById('downloadExcelBtn'),
+    differ: document.getElementById('differBtn'),
+    jsonToXml: document.getElementById('jsonToXmlBtn') // Added JSON To XML button
+};
+
+const sections = {
+    format: document.getElementById('formatSection'),
+    minify: document.getElementById('minifySection'),
+    interpreter: document.getElementById('interpreterSection'),
+    tree: document.getElementById('treeSection'),
+    query: document.getElementById('querySection'),
+    table: document.getElementById('tableSection'),
+    differ: document.getElementById('differSection'),
+    jsonToXml: document.getElementById('jsonToXmlSection') // Added JSON To XML section
+};
+
+// Add click handlers for all buttons
+Object.entries(buttons).forEach(([name, button]) => {
+    button.addEventListener('click', () => {
+        showSection(name);
+    });
+});
+
+// JSON Input Listener
+function validateJSON(jsonString) {
+    const errorMessage = document.getElementById('jsonErrorMessage');
+    const errorDetails = errorMessage.querySelector('.error-details');
+    const textarea = document.getElementById('jsonInput');
+
+    // Remove any existing highlights
+    textarea.style.color = 'inherit';
+
+    try {
+        JSON.parse(jsonString);
+        errorMessage.style.display = 'none';
+
+        // Enable the jsonToXmlBtn button
+        buttons.jsonToXml.disabled = false;
+        buttons.jsonToXml.style.backgroundColor = 'white';
+        buttons.jsonToXml.style.borderColor = 'gray';
+        buttons.jsonToXml.style.color = 'gray';
+
+        // Bring JSON from jsonInput to the "JSON Input" section of JSON to XML
+        const jsonToXmlInput = document.getElementById('jsonToXmlInput');
+        jsonToXmlInput.value = jsonString;
+
+        return true;
+    } catch (e) {
+        errorMessage.style.display = 'flex';
+        errorMessage.classList.add('show');
+
+        // Disable the jsonToXmlBtn button if JSON is invalid
+        buttons.jsonToXml.disabled = true;
+        buttons.jsonToXml.style.backgroundColor = '#f1f1f1';
+        buttons.jsonToXml.style.borderColor = '#ddd';
+        buttons.jsonToXml.style.color = '#999';
+
+        // Get the position from the error message
+        const position = e.message.match(/position (\d+)/)?.[1];
+
+        // Find the last valid key-value pair before the error
+        let lastValidPair = '';
+        let startPos = 0;
+        let endPos = 0;
+
+        if (position) {
+            const textBeforeError = jsonString.substring(0, parseInt(position));
+            const keyValueMatch = textBeforeError.match(/"([^"]+)"\s*:\s*("[^"]*"|[^,}\s]+)/g);
+            if (keyValueMatch) {
+                lastValidPair = keyValueMatch[keyValueMatch.length - 1];
+                // Find the position of the last key-value pair
+                startPos = textBeforeError.lastIndexOf(lastValidPair);
+                endPos = startPos + lastValidPair.length;
+
+                // Create a highlighted version of the textarea content
+                const beforeHighlight = jsonString.substring(0, startPos);
+                const highlight = jsonString.substring(startPos, endPos);
+                const afterHighlight = jsonString.substring(endPos);
+
+                // Replace textarea content with highlighted version
+                const highlightedText = `${beforeHighlight}${highlight}${afterHighlight}`;
+                textarea.value = highlightedText;
+
+                // Set selection range to highlight the key-value pair
+                textarea.setSelectionRange(startPos, endPos);
+            }
+        }
+
+        const errorText = e.message.replace(/^JSON\.parse: /, '');
+        errorDetails.innerHTML = `
+            ${errorText}<br>
+            ${lastValidPair ? `
+                <br>Last valid key-value pair: <code>${lastValidPair}</code><br>
+                <a href="#" class="scroll-to-error" style="color: #3498db; text-decoration: underline; margin-top: 8px; display: inline-block;">Take me to the error in textarea</a>
+            ` : ''}
+        `;
+
+        // Add click handler for the "Take me to error" link
+        const scrollLink = errorDetails.querySelector('.scroll-to-error');
+        if (scrollLink) {
+            scrollLink.onclick = (e) => {
+                e.preventDefault();
+                textarea.focus();
+                textarea.setSelectionRange(startPos, endPos);
+
+                // Calculate the line number to scroll to
+                const textBeforeError = textarea.value.substring(0, startPos);
+                const lineNumber = textBeforeError.split('\n').length;
+
+                // Scroll to the error line
+                const lineHeight = parseInt(getComputedStyle(textarea).lineHeight);
+                textarea.scrollTop = (lineNumber - 1) * lineHeight;
+            };
+        }
+
+        return false;
+    }
+}
+
+// Update the existing input event listener to include validation
+document.getElementById('jsonInput').addEventListener('input', function (e) {
+    // Clear all sections first
+    clearAllSections();
+
+    const formatBtn = document.getElementById('formatBtn');
+
+    // Enable format button if there's any text
+    if (e.target.value.trim()) {
+        formatBtn.disabled = false;
+        formatBtn.style.backgroundColor = 'white';
+        formatBtn.style.borderColor = 'gray';
+        formatBtn.style.color = 'gray';
+
+        // Also enable the differ and jsonToXml buttons
+        buttons.differ.disabled = false;
+        buttons.differ.style.backgroundColor = 'white';
+        buttons.differ.style.borderColor = 'gray';
+        buttons.differ.style.color = 'gray';
+
+        buttons.jsonToXml.disabled = false; // Enable jsonToXml button
+        buttons.jsonToXml.style.backgroundColor = 'white';
+        buttons.jsonToXml.style.borderColor = 'gray';
+        buttons.jsonToXml.style.color = 'gray';
+    } else {
+        formatBtn.disabled = true;
+        formatBtn.style.backgroundColor = '#f1f1f1';
+        formatBtn.style.borderColor = '#ddd';
+        formatBtn.style.color = '#999';
+
+        // Also disable the differ and jsonToXml buttons
+        buttons.differ.disabled = true;
+        buttons.differ.style.backgroundColor = '#f1f1f1';
+        buttons.differ.style.borderColor = '#ddd';
+        buttons.differ.style.color = '#999';
+
+        buttons.jsonToXml.disabled = true; // Disable jsonToXml button
+        buttons.jsonToXml.style.backgroundColor = '#f1f1f1';
+        buttons.jsonToXml.style.borderColor = '#ddd';
+        buttons.jsonToXml.style.color = '#999';
+    }
+
+    // Add JSON validation
+    if (validateJSON(e.target.value)) {
+        // If JSON is valid, also update the Original JSON textarea in differ section
+        const originalJsonTextarea = document.getElementById('originalJson');
+        try {
+            // Format the JSON before setting it
+            const formattedJson = JSON.stringify(JSON.parse(e.target.value), null, 2);
+            originalJsonTextarea.value = formattedJson;
+        } catch (error) {
+            console.error('Error formatting JSON:', error);
+        }
+    }
+
+    // Handle other buttons based on JSON validity
+    try {
+        parsedJSON = JSON.parse(e.target.value);
+        isValidJSON = true;
+
+        // Find all arrays in the JSON structure
+        mainArrays = findArraysInJSON(parsedJSON);
+
+        // Set current array to the first found array if available
+        if (mainArrays.length > 0) {
+            currentArray = mainArrays[0].array;
+            enableButtons();
+        } else {
+            // Only enable format and minify if no arrays found
+            currentArray = null;
+            buttons.format.disabled = false;
+            buttons.minify.disabled = false;
+            buttons.interpreter.disabled = true;
+            buttons.query.disabled = true;
+            buttons.downloadExcel.disabled = true;
+        }
+    } catch {
+        isValidJSON = false;
+        currentArray = null;
+        disableOtherButtons();
+    }
+});
+
+// New function to disable other buttons except format
+function disableOtherButtons() {
+    Object.entries(buttons).forEach(([name, button]) => {
+        if (name !== 'format') {
+            button.disabled = true;
+            button.style.backgroundColor = '#f1f1f1';
+            button.style.borderColor = '#ddd';
+            button.style.color = '#999';
+            button.classList.remove('active');
+        }
+    });
+    Object.values(sections).forEach(section => {
+        section.classList.remove('visible');
+    });
+}
+
+function enableButtons() {
+    Object.values(buttons).forEach(btn => {
+        btn.disabled = false;
+        btn.style.backgroundColor = 'white';
+        btn.style.borderColor = 'gray';
+        btn.style.color = 'gray';
+    });
+}
+
+function disableButtons() {
+    Object.values(buttons).forEach(btn => {
+        btn.disabled = true;
+        btn.style.backgroundColor = '#f1f1f1';
+        btn.style.borderColor = '#ddd';
+        btn.style.color = '#999';
+        btn.classList.remove('active');
+    });
+    Object.values(sections).forEach(section => {
+        section.classList.remove('visible');
+    });
+}
+
+function showSection(sectionName) {
+    // Remove active class and reset colors for all buttons
+    Object.entries(buttons).forEach(([name, button]) => {
+        button.classList.remove('active');
+        if (!button.disabled) {
+            button.style.backgroundColor = 'white';
+            button.style.borderColor = 'gray';
+            button.style.color = 'gray';
+        }
+    });
+
+    // Remove visible class from all sections
+    Object.values(sections).forEach(section => {
+        section.classList.remove('visible');
+    });
+
+    // Add active class to clicked button and show corresponding section
+    if (buttons[sectionName]) {
+        buttons[sectionName].classList.add('active');
+        buttons[sectionName].style.backgroundColor = '#3498db';
+        buttons[sectionName].style.borderColor = '#3498db';
+        buttons[sectionName].style.color = 'white';
+    }
+    if (sections[sectionName]) {
+        sections[sectionName].classList.add('visible');
+        // Add small delay to ensure content is rendered before scrolling
+        setTimeout(() => {
+            sections[sectionName].scrollIntoView({
+                behavior: 'smooth',
+                block: 'start' // Align to the top
+            });
+        }, 100);
+    }
+
+    if (sectionName === 'query' && currentArray) {
+        const queryTableOutput = document.getElementById('queryTableOutput');
+        queryTableOutput.innerHTML = createTable(currentArray);
+
+        const queryRowCount = document.getElementById('queryRowCount');
+        queryRowCount.textContent = `Showing ${currentArray.length} rows`;
+    }
+}
+
+// Add click handler for jsonToXml button
+buttons.jsonToXml.addEventListener('click', () => {
+    showSection('jsonToXml');
+});
+
+
+
+
+    buttons.format.addEventListener('click', () => {
+        showSection('format');
+        document.getElementById('formatOutput').textContent = JSON.stringify(parsedJSON, null, 2);
+    });
+
+    buttons.minify.addEventListener('click', () => {
+        showSection('minify');
+        document.getElementById('minifyOutput').textContent = JSON.stringify(parsedJSON);
+    });
+
+    // Add click handler for interpreter button
+    buttons.interpreter.addEventListener('click', () => {
+        showSection('interpreter');
+        interpretJSON();
+    });
+
+    buttons.query.addEventListener('click', () => {
+        showSection('query');
+        
+        // If we have multiple arrays, show array selector
+        if (mainArrays.length > 1) {
+            const arraySelector = document.createElement('div');
+            arraySelector.className = 'array-selector';
+            arraySelector.style.marginBottom = '16px';
+            
+            arraySelector.innerHTML = `
+                <label for="arraySelect">Select data array to query: </label>
+                <select id="arraySelect" style="margin-left: 8px;">
+                    ${mainArrays.map((arr, index) => `
+                        <option value="${index}">
+                            ${arr.path} (${arr.length} items)
+                        </option>
+                    `).join('')}
+                </select>
+            `;
+            
+            const querySection = document.getElementById('querySection');
+            querySection.insertBefore(arraySelector, querySection.firstChild);
+            
+            // Handle array selection
+            document.getElementById('arraySelect').addEventListener('change', (e) => {
+                currentArray = mainArrays[e.target.value].array;
+                updateQueryBuilder();
+            });
+            
+            // Set initial array
+            currentArray = mainArrays[0].array;
+        } else if (mainArrays.length === 1) {
+            currentArray = mainArrays[0].array;
+        }
+        
+        updateQueryBuilder();
+    });
+
+    buttons.downloadExcel.addEventListener('click', () => {
+        try {
+            if (!currentArray) {
+                throw new Error('No valid data array selected');
+            }
+            const worksheet = XLSX.utils.json_to_sheet(currentArray);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "JSON Data");
+            XLSX.writeFile(workbook, "json_data.xlsx");
+        } catch (error) {
+            alert(`Error: ${error.message}`);
+        }
+    });
+
+    function copyContent(elementId) {
+        const element = document.getElementById(elementId);
+        const text = element.textContent;
+        
+        // Create temporary textarea
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        
+        try {
+            // Select and copy
+            textarea.select();
+            document.execCommand('copy');
+            alert('Content copied to clipboard!');
+        } catch (err) {
+            console.error('Failed to copy:', err);
+            alert('Failed to copy content');
+        } finally {
+            // Clean up
+            document.body.removeChild(textarea);
+        }
+    }
+
+    function copyFilteredJSON() {
+        if (!currentFilteredResults || currentFilteredResults.length === 0) {
+            alert("No filtered results to copy");
+            return;
+        }
+        
+        const jsonStr = JSON.stringify(currentFilteredResults, null, 2);
+        
+        // Create temporary textarea
+        const textarea = document.createElement('textarea');
+        textarea.value = jsonStr;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        
+        try {
+            // Select and copy
+            textarea.select();
+            document.execCommand('copy');
+            alert('Filtered JSON copied to clipboard!');
+        } catch (err) {
+            console.error('Failed to copy:', err);
+            alert('Failed to copy filtered JSON');
+        } finally {
+            // Clean up
+            document.body.removeChild(textarea);
+        }
+    }
+
+    function createTable(data) {
+        if (!Array.isArray(data) || data.length === 0) return '<p>No data to display</p>';
+        
+        // Function to get all possible nested paths
+        function getNestedPaths(obj, prefix = '') {
+            let paths = [];
+            
+            for (const key in obj) {
+                if (obj[key] && typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
+                    // For nested objects, recurse and add all sub-paths
+                    const subPaths = getNestedPaths(obj[key], prefix ? `${prefix}.${key}` : key);
+                    paths = paths.concat(subPaths);
+                } else {
+                    // For non-object values, add the full path
+                    paths.push(prefix ? `${prefix}.${key}` : key);
+                }
+            }
+            
+            return paths;
+        }
+
+        // Get all possible paths from the first row
+        const allPaths = getNestedPaths(data[0]);
+        
+        // Create table header
+        let table = '<table><tr><th>#</th>';
+        allPaths.forEach(path => {
+            table += `<th>${path}</th>`;
+        });
+        table += '</tr>';
+        
+        // Function to get value by path
+        function getValueByPath(obj, path) {
+            return path.split('.').reduce((acc, part) => {
+                if (acc === null || acc === undefined) return '';
+                return acc[part];
+            }, obj);
+        }
+        
+        // Create table rows
+        data.forEach((row, index) => {
+            table += `<tr><td>${index + 1}</td>`;
+            allPaths.forEach(path => {
+                const value = getValueByPath(row, path);
+                const cellContent = value !== null && value !== undefined ? 
+                    JSON.stringify(value) : '';
+                table += `<td>${cellContent}</td>`;
+            });
+            table += '</tr>';
+        });
+        
+        table += '</table>';
+        return table;
+    }
+
+    function addQueryGroup() {
+        const queryBuilder = document.getElementById('queryBuilder');
+        const groupId = `queryGroup${Date.now()}`;
+        const group = document.createElement('div');
+        group.className = 'query-group';
+        group.id = groupId;
+
+        group.innerHTML = `
+            <div class="query-group-header">
+                <select class="query-group-type">
+                    <option value="AND">Main AND</option>
+                    <option value="OR">Main OR</option>
+                </select>
+                <button onclick="deleteQueryGroup('${groupId}')">Delete Group</button>
+            </div>
+            <div class="query-lines"></div>
+        `;
+
+        queryBuilder.appendChild(group);
+        addQueryLine(groupId); // Add initial query line
+    }
+
+    // Query Line Creation
+    function addQueryLine(groupId, operatorType = 'AND') {
+        const queryLines = document.querySelector(`#${groupId} .query-lines`);
+        const queryLineId = `queryLine${Date.now()}`;
+        const queryLine = document.createElement('div');
+        queryLine.className = 'query-line';
+        queryLine.id = queryLineId;
+        queryLine.dataset.operator = operatorType;
+
+        const operatorLabel = queryLines.children.length > 0 ? 
+            `<span class="operator-label">${operatorType}</span>` : '';
+
+        queryLine.innerHTML = `
+            ${operatorLabel}
+            <select class="fieldSelect"></select>
+            <select class="operatorSelect"></select>
+            <input type="text" class="valueInput" placeholder="Enter value...">
+            <select class="valueHelper" onchange="updateValueFromHelper('${queryLineId}')">
+                <option value="">Select a value...</option>
+            </select>
+            <button onclick="addQueryLine('${groupId}', 'AND')">AND</button>
+            <button onclick="addQueryLine('${groupId}', 'OR')">OR</button>
+            <button onclick="deleteQueryLine('${queryLineId}')">Delete</button>
+        `;
+
+        queryLines.appendChild(queryLine);
+        populateFieldSelect(queryLineId);
+    }
+
+    // Populate Field Select Dropdown
+    function populateFieldSelect(queryLineId) {
+        const fieldSelect = document.querySelector(`#${queryLineId} .fieldSelect`);
+        const valueInput = document.querySelector(`#${queryLineId} .valueInput`);
+        
+        if (!currentArray || !Array.isArray(currentArray) || currentArray.length === 0) return;
+
+        // Function to get all possible paths including nested ones
+        function getAllPaths(obj, prefix = '') {
+            let paths = [];
+            
+            for (const key in obj) {
+                if (obj[key] && typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
+                    // For nested objects, add both the object itself and its properties
+                    paths.push(prefix ? `${prefix}.${key}` : key);
+                    const subPaths = getAllPaths(obj[key], prefix ? `${prefix}.${key}` : key);
+                    paths = paths.concat(subPaths);
+                } else {
+                    paths.push(prefix ? `${prefix}.${key}` : key);
+                }
+            }
+            
+            return paths;
+        }
+
+        // Get all possible paths from the first row
+        jsonFields = getAllPaths(currentArray[0]);
+        
+        // Create options for each path
+        fieldSelect.innerHTML = jsonFields
+            .map(field => `<option value="${field}">${field}</option>`)
+            .join('');
+
+        // Set an event listener to detect column type change
+        fieldSelect.addEventListener('change', () => {
+            valueInput.value = '';
+            updateOperatorSelect(queryLineId);
+            populateValueSelect(queryLineId);
+        });
+
+        // Initial call to update operator and values
+        updateOperatorSelect(queryLineId);
+        populateValueSelect(queryLineId);
+    }
+
+    // Update Operator Dropdown Based on Field Type
+    function updateOperatorSelect(queryLineId) {
+        const fieldSelect = document.querySelector(`#${queryLineId} .fieldSelect`);
+        const operatorSelect = document.querySelector(`#${queryLineId} .operatorSelect`);
+        const field = fieldSelect.value;
+
+        const fieldType = getFieldType(field);
+
+        const operators = {
+            string: [
+                { value: 'equals', label: 'equals' },
+                { value: 'contains', label: 'contains' },
+                { value: 'does not contain', label: 'does not contain' },
+                { value: 'starts with', label: 'starts with' },
+                { value: 'ends with', label: 'ends with' },
+                { value: 'is empty', label: 'is empty' },
+                { value: 'is not empty', label: 'is not empty' }
+            ],
+            number: [
+                { value: '=', label: 'equals' },
+                { value: '!=', label: 'not equals' },
+                { value: '>', label: 'greater than' },
+                { value: '<', label: 'less than' },
+                { value: '>=', label: 'greater than or equal' },
+                { value: '<=', label: 'less than or equal' }
+            ],
+            boolean: [
+                { value: '=', label: 'is' },
+                { value: '!=', label: 'is not' }
+            ],
+            date: [
+                { value: '=', label: 'on' },
+                { value: '<', label: 'before' },
+                { value: '>', label: 'after' },
+                { value: '<=', label: 'at or before' },
+                { value: '>=', label: 'at or after' },
+                { value: 'is empty', label: 'is empty' },
+                { value: 'is not empty', label: 'is not empty' }
+            ],
+            datetime: [
+                { value: '=', label: 'on' },
+                { value: '<', label: 'before' },
+                { value: '>', label: 'after' },
+                { value: '<=', label: 'at or before' },
+                { value: '>=', label: 'at or after' },
+                { value: 'is empty', label: 'is empty' },
+                { value: 'is not empty', label: 'is not empty' }
+            ],
+            array: [
+                { value: 'contains', label: 'contains' },
+                { value: 'does not contain', label: 'does not contain' },
+                { value: 'is empty', label: 'is empty' },
+                { value: 'is not empty', label: 'is not empty' }
+            ]
+        };
+
+        // Get the appropriate operators for the field type
+        const fieldOperators = operators[fieldType] || operators.string;
+
+        // Update operator select options
+        operatorSelect.innerHTML = fieldOperators
+            .map(op => `<option value="${op.value}">${op.label}</option>`)
+            .join('');
+
+        // Update the value helper after changing operators
+        populateValueSelect(queryLineId);
+    }
+
+    // Add helper function to check if a field is a date field
+    function isDateField(field) {
+        if (!currentArray || !currentArray[0]) return false;
+        const value = currentArray[0][field];
+        return typeof value === 'string' && (isDateString(value) || isDateTimeString(value));
+    }
+
+    // Populate Values for Selected Field
+    function populateValueSelect(queryLineId) {
+        const fieldSelect = document.querySelector(`#${queryLineId} .fieldSelect`);
+        const valueHelper = document.querySelector(`#${queryLineId} .valueHelper`);
+        const field = fieldSelect.value;
+
+        if (!currentArray || !Array.isArray(currentArray)) return;
+
+        // Get unique values for the selected field using the path
+        const uniqueValues = [...new Set(currentArray
+            .map(item => getValueByPath(item, field)) // Use getValueByPath instead of direct access
+            .filter(value => value !== null && value !== undefined)
+        )];
+        
+        // Sort based on value type
+        uniqueValues.sort((a, b) => {
+            if (typeof a === 'number' && typeof b === 'number') {
+                return a - b;
+            }
+            if (typeof a === 'string' && typeof b === 'string') {
+                return a.localeCompare(b);
+            }
+            return 0;
+        });
+
+        // Create options HTML
+        valueHelper.innerHTML = '<option value="">Select a value...</option>' + 
+            uniqueValues.map(value => {
+                const displayValue = typeof value === 'object' ? JSON.stringify(value) : value;
+                // Ensure the value attribute is properly escaped for HTML
+                const escapedValue = typeof value === 'string' ? 
+                    value.replace(/"/g, '&quot;') : 
+                    value;
+                return `<option value="${escapedValue}">${displayValue}</option>`;
+            }).join('');
+    }
+
+    // Function to Detect Column Type
+    function getFieldType(field) {
+        if (!currentArray || !currentArray[0]) return 'string';
+        
+        // Get value using the path
+        const value = field.split('.').reduce((obj, key) => {
+            return obj && obj[key];
+        }, currentArray[0]);
+        
+        if (value === null || value === undefined) return 'string';
+        if (typeof value === 'string') {
+            if (isDateTimeString(value)) return 'datetime';
+            if (isDateString(value)) return 'date';
+            return 'string';
+        }
+        if (typeof value === 'number') return 'number';
+        if (typeof value === 'boolean') return 'boolean';
+        if (Array.isArray(value)) return 'array';
+        return 'string';
+    }
+
+    function deleteQueryGroup(groupId) {
+        document.getElementById(groupId).remove();
+    }
+
+    function deleteQueryLine(queryLineId) {
+        document.getElementById(queryLineId).remove();
+    }
+
+    // Variable to store filtered results
+    let currentFilteredResults = [];
+
+    // Update executeQuery function to store filtered results
+    function executeQuery() {
+        if (!currentArray || !Array.isArray(currentArray)) {
+            console.error("No valid array selected for querying.");
+            alert("Please select a valid data array to query.");
+            return;
+        }
+
+        const breadcrumbs = [];
+        const queryBuilder = document.getElementById('queryBuilder');
+        const queryGroups = queryBuilder.querySelectorAll('.query-group');
+        
+        let finalResults = [...currentArray];
+        
+        queryGroups.forEach(group => {
+            const groupType = group.querySelector('.query-group-type').value;
+            const queryLines = group.querySelectorAll('.query-line');
+            const groupFilters = [];
+            
+            let currentResults = [];
+            let tempResults = groupType === 'AND' ? [...currentArray] : [];
+
+            queryLines.forEach((line, index) => {
+                const field = line.querySelector('.fieldSelect').value;
+                const operator = line.querySelector('.operatorSelect').value;
+                const value = line.querySelector('.valueInput').value;
+                const lineOperator = line.dataset.operator || 'AND';
+
+                if (!field || !operator || value === undefined) return;
+
+                const filterText = `${index > 0 ? lineOperator + ' ' : ''}${field} ${operator} "${value}"`;
+                groupFilters.push(filterText);
+
+                const lineResults = currentArray.filter(row => {
+                    const fieldValue = getValueByPath(row, field);
+                    
+                    // Handle date/datetime comparisons
+                    if (isDateField(field)) {
+                        const rowDate = new Date(fieldValue);
+                        const compareDate = new Date(value);
+                        
+                        if (isNaN(rowDate.getTime()) || isNaN(compareDate.getTime())) {
+                            return operator === 'is empty' ? !fieldValue : operator === 'is not empty' ? !!fieldValue : false;
+                        }
+
+                        switch (operator) {
+                            case '=': return rowDate.getTime() === compareDate.getTime();
+                            case '<': return rowDate < compareDate;
+                            case '>': return rowDate > compareDate;
+                            case '<=': return rowDate <= compareDate;
+                            case '>=': return rowDate >= compareDate;
+                            default: return false;
+                        }
+                    }
+                    
+                    // Handle other types
+                    switch (operator) {
+                        case 'equals': return fieldValue == value;
+                        case 'contains': return String(fieldValue).includes(value);
+                        case 'does not contain': return !String(fieldValue).includes(value);
+                        case 'starts with': return String(fieldValue).startsWith(value);
+                        case 'ends with': return String(fieldValue).endsWith(value);
+                        case '=': return fieldValue == value;
+                        case '!=': return fieldValue != value;
+                        case '>': return fieldValue > value;
+                        case '<': return fieldValue < value;
+                        case '>=': return fieldValue >= value;
+                        case '<=': return fieldValue <= value;
+                        case 'is empty': return !fieldValue;
+                        case 'is not empty': return !!fieldValue;
+                        default: return false;
+                    }
+                });
+
+                if (index === 0) {
+                    currentResults = lineResults;
+                } else {
+                    if (lineOperator === 'AND') {
+                        currentResults = currentResults.filter(row => lineResults.includes(row));
+                    } else if (lineOperator === 'OR') {
+                        currentResults = [...new Set([...currentResults, ...lineResults])];
+                    }
+                }
+            });
+
+            if (groupFilters.length > 0) {
+                breadcrumbs.push(`(${groupFilters.join(' ')})`);
+            }
+
+            if (groupType === 'AND') {
+                finalResults = finalResults.filter(row => currentResults.includes(row));
+            } else if (groupType === 'OR') {
+                finalResults = [...new Set([...finalResults, ...currentResults])];
+            }
+        });
+
+        const breadcrumbsContainer = document.getElementById('breadcrumbs');
+        if (breadcrumbs.length > 0) {
+            breadcrumbsContainer.innerHTML = `<div class="active-filters">Active Filters: ${breadcrumbs.join(' ')}</div>`;
+        } else {
+            breadcrumbsContainer.innerHTML = '';
+        }
+
+        // Store the filtered results
+        currentFilteredResults = finalResults;
+
+        // Update the table with the filtered results
+        const queryTableOutput = document.getElementById('queryTableOutput');
+        queryTableOutput.innerHTML = createSortableTable(finalResults);
+        
+        // Add click handlers for sorting
+        queryTableOutput.querySelectorAll('th.sortable').forEach(th => {
+            th.addEventListener('click', () => {
+                const path = th.getAttribute('data-path');
+                const isAscending = !th.classList.contains('asc');
+                sortTable(path, isAscending);
+            });
+        });
+
+        const queryRowCount = document.getElementById('queryRowCount');
+        queryRowCount.textContent = `Showing ${finalResults.length} rows`;
+    }
+
+    // Helper function to get value by path (used in executeQuery)
+    function getValueByPath(obj, path) {
+        return path.split('.').reduce((acc, part) => {
+            if (acc === null || acc === undefined) return '';
+            return acc[part];
+        }, obj);
+    }
+
+    // Function to download filtered JSON as file
+    function downloadFilteredJSON() {
+        if (!currentFilteredResults || currentFilteredResults.length === 0) {
+            alert("No filtered results to download");
+            return;
+        }
+        
+        const jsonStr = JSON.stringify(currentFilteredResults, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'filtered_data.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // Function to download filtered results as Excel
+    function downloadFilteredExcel() {
+        if (!currentFilteredResults || currentFilteredResults.length === 0) {
+            alert("No filtered results to download");
+            return;
+        }
+        
+        try {
+            const worksheet = XLSX.utils.json_to_sheet(currentFilteredResults);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Filtered Data");
+            XLSX.writeFile(workbook, "filtered_data.xlsx");
+        } catch (error) {
+            alert(`Error creating Excel file: ${error.message}`);
+        }
+    }
+
+    // Update resetTable function to clear filtered results
+    function resetTable() {
+        currentFilteredResults = [...parsedJSON]; // Reset to original data
+        const queryTableOutput = document.getElementById('queryTableOutput');
+        queryTableOutput.innerHTML = createTable(parsedJSON);
+        
+        const queryRowCount = document.getElementById('queryRowCount');
+        queryRowCount.textContent = `Showing ${parsedJSON.length} rows`;
+    }
+
+    function copyFilterJSON(results) {
+        const jsonStr = JSON.stringify(results, null, 2);
+        navigator.clipboard.writeText(jsonStr)
+            .then(() => alert('Filter results copied to clipboard!'))
+            .catch(err => console.error('Failed to copy:', err));
+    }
+
+    function downloadFilterExcel(results) {
+        try {
+            const worksheet = XLSX.utils.json_to_sheet(results);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Filtered Data");
+            XLSX.writeFile(workbook, "filtered_data.xlsx");
+        } catch (error) {
+            alert(`Error: ${error.message}`);
+        }
+    }
+
+    // Function to check if a string is a valid date
+    function isValidDate(value) {
+        const date = new Date(value);
+        return date instanceof Date && !isNaN(date);
+    }
+
+    // Function to determine if a string matches common date formats
+    function isDateString(value) {
+        // Common date formats
+        const datePatterns = [
+            /^\d{4}-\d{2}-\d{2}$/, // YYYY-MM-DD
+            /^\d{2}\/\d{2}\/\d{4}$/, // DD/MM/YYYY or MM/DD/YYYY
+            /^\d{4}\/\d{2}\/\d{2}$/ // YYYY/MM/DD
+        ];
+        return datePatterns.some(pattern => pattern.test(value));
+    }
+
+    // Function to determine if a string matches common datetime formats
+    function isDateTimeString(value) {
+        // Common datetime formats
+        const dateTimePatterns = [
+            /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}/, // YYYY-MM-DD HH:mm:ss or YYYY-MM-DDTHh:mm:ss
+            /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}.\d{3}Z?/, // ISO format with milliseconds
+            /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[+-]\d{2}:?\d{2}/ // With timezone
+        ];
+        return dateTimePatterns.some(pattern => pattern.test(value));
+    }
+
+    // Updated function to get detailed type information
+    function getDetailedType(value) {
+        if (value === null) return 'null';
+        if (Array.isArray(value)) {
+            if (value.length === 0) return 'array (empty)';
+            const sampleType = getDetailedType(value[0]);
+            return `array of ${sampleType}`;
+        }
+        if (typeof value === 'object') return 'object';
+        if (typeof value === 'string') {
+            if (isDateTimeString(value)) return 'datetime';
+            if (isDateString(value)) return 'date';
+            return 'string';
+        }
+        if (typeof value === 'number') {
+            if (Number.isInteger(value)) return 'integer';
+            return 'float';
+        }
+        return typeof value;
+    }
+
+    // Updated function to get sample value as string
+    function getSampleValue(value) {
+        if (value === null) return 'null';
+        if (Array.isArray(value)) {
+            if (value.length === 0) return '[]';
+            return `[${value.slice(0, 3).map(v => String(v)).join(', ')}${value.length > 3 ? ', ...' : ''}]`;
+        }
+        if (typeof value === 'object') return JSON.stringify(value);
+        if (typeof value === 'string') {
+            if (isDateTimeString(value) || isDateString(value)) {
+                return value;
+            }
+            return `"${value}"`;
+        }
+        return String(value);
+    }
+
+    // Function to get type description
+    function getTypeDescription(type, value) {
+        switch(type) {
+            case 'integer':
+                return 'Whole number';
+            case 'float':
+                return 'Decimal number';
+            case 'date':
+                return 'Date only';
+            case 'datetime':
+                return 'Date with time';
+            case 'string':
+                return 'Text';
+            case 'boolean':
+                return 'True/False';
+            case 'null':
+                return 'No value';
+            default:
+                if (type.startsWith('array')) return 'List of values';
+                return type;
+        }
+    }
+
+    // Update interpret JSON function
+    function interpretJSON() {
+        const interpreterOutput = document.getElementById('interpreterOutput');
+        
+        if (!parsedJSON) {
+            interpreterOutput.innerHTML = '<p>No valid JSON data to analyze</p>';
+            return;
+        }
+
+        let html = '<h4>JSON Structure Overview</h4>';
+        
+        // First analyze the overall JSON structure
+        if (typeof parsedJSON === 'object' && !Array.isArray(parsedJSON)) {
+            html += '<div class="json-structure-section">';
+            html += '<h5>Root Level Properties</h5>';
+            html += '<table class="data-type-table">';
+            html += `
+                <tr>
+                    <th>Property Name</th>
+                    <th>Data Type</th>
+                    <th>Description</th>
+                    <th>Sample Value</th>
+                </tr>
+            `;
+
+            Object.entries(parsedJSON).forEach(([key, value]) => {
+                const type = getDetailedTypeForInterpreter(value);
+                const typeClass = type.split(' ')[0]; // Get base type for styling
+                const description = getTypeDescription(type, value);
+                
+                html += `
+                    <tr>
+                        <td>${key}</td>
+                        <td><span class="type-badge type-${typeClass}">${type}</span></td>
+                        <td>${description}</td>
+                        <td>${getSampleValueForDisplay(value)}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</table></div>';
+        }
+
+        // Then analyze the current array being used for queries if it exists
+        if (currentArray && Array.isArray(currentArray) && currentArray.length > 0) {
+            html += '<div class="json-array-section">';
+            html += `<h5>Main Data Array Structure (${currentArray.length} items)</h5>`;
+            html += '<table class="data-type-table">';
+            html += `
+                <tr>
+                    <th>Column Name</th>
+                    <th>Data Type</th>
+                    <th>Description</th>
+                    <th>Sample Value</th>
+                </tr>
+            `;
+
+            const fields = Object.keys(currentArray[0]);
+            fields.forEach(field => {
+                const sampleValue = currentArray[0][field];
+                const type = getDetailedTypeForInterpreter(sampleValue);
+                const typeClass = type.split(' ')[0];
+                const description = getTypeDescription(type, sampleValue);
+                
+                html += `
+                    <tr>
+                        <td>${field}</td>
+                        <td><span class="type-badge type-${typeClass}">${type}</span></td>
+                        <td>${description}</td>
+                        <td>${getSampleValueForDisplay(sampleValue)}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</table></div>';
+        }
+
+        interpreterOutput.innerHTML = html;
+    }
+
+    // Add new helper functions for the interpreter
+    function getDetailedTypeForInterpreter(value) {
+        if (value === null) return 'null';
+        if (Array.isArray(value)) {
+            if (value.length === 0) return 'array (empty)';
+            const sampleType = getDetailedTypeForInterpreter(value[0]);
+            return `array of ${sampleType}`;
+        }
+        if (typeof value === 'object') {
+            if (Object.keys(value).length === 0) return 'object (empty)';
+            return 'object';
+        }
+        if (typeof value === 'string') {
+            if (isDateTimeString(value)) return 'datetime';
+            if (isDateString(value)) return 'date';
+            return 'string';
+        }
+        if (typeof value === 'number') {
+            return Number.isInteger(value) ? 'integer' : 'float';
+        }
+        return typeof value;
+    }
+
+    function getSampleValueForDisplay(value) {
+        if (value === null) return 'null';
+        if (value === undefined) return 'undefined';
+        
+        if (Array.isArray(value)) {
+            if (value.length === 0) return '[]';
+            const sample = value.slice(0, 3).map(v => getSampleValueForDisplay(v));
+            return `[${sample.join(', ')}${value.length > 3 ? ', ...' : ''}]`;
+        }
+        
+        if (typeof value === 'object') {
+            if (Object.keys(value).length === 0) return '{}';
+            const sample = Object.entries(value)
+                .slice(0, 2)
+                .map(([k, v]) => `${k}: ${getSampleValueForDisplay(v)}`);
+            return `{${sample.join(', ')}${Object.keys(value).length > 2 ? ', ...' : ''}}`;
+        }
+        
+        if (typeof value === 'string') {
+            if (value.length > 50) {
+                return `"${value.substring(0, 47)}..."`;
+            }
+            return `"${value}"`;
+        }
+        
+        return String(value);
+    }
+
+    // Update getTypeDescription function
+    function getTypeDescription(type, value) {
+        switch(type) {
+            case 'integer':
+                return 'Whole number';
+            case 'float':
+                return 'Decimal number';
+            case 'date':
+                return 'Date only';
+            case 'datetime':
+                return 'Date with time';
+            case 'string':
+                return 'Text';
+            case 'boolean':
+                return 'True/False';
+            case 'null':
+                return 'No value';
+            case 'object':
+                return `Object with ${Object.keys(value).length} properties`;
+            default:
+                if (type.startsWith('array')) {
+                    if (Array.isArray(value)) {
+                        return `List with ${value.length} items`;
+                    }
+                    return 'List of values';
+                }
+                return type;
+        }
+    }
+
+    // Excel file upload handler
+    document.getElementById('excelFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+
+        reader.onload = (event) => {
+            const data = new Uint8Array(event.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet);
+            const jsonInput = document.getElementById('jsonInput');
+            jsonInput.value = JSON.stringify(jsonData, null, 2);
+            
+            // Trigger input event to enable buttons
+            jsonInput.dispatchEvent(new Event('input'));
+        };
+
+        reader.readAsArrayBuffer(file);
+    });
+
+    // JSON file upload handler
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+
+        reader.onload = (event) => {
+            try {
+                const jsonData = JSON.parse(event.target.result);
+                const jsonInput = document.getElementById('jsonInput');
+                jsonInput.value = JSON.stringify(jsonData, null, 2);
+                
+                // Trigger input event to enable buttons
+                jsonInput.dispatchEvent(new Event('input'));
+            } catch (error) {
+                alert('Invalid JSON file: ' + error.message);
+            }
+        };
+
+        reader.readAsText(file);
+    });
+
+    // URL button handler
+    document.getElementById('showUrlInputBtn').addEventListener('click', () => {
+        // Hide other containers first
+        document.getElementById('apiInputContainer').style.display = 'none';
+        document.getElementById('googleSheetInputContainer').style.display = 'none';
+        document.getElementById('apiConfigSelector').style.display = 'none';
+        document.getElementById('gsheetConfigSelector').style.display = 'none';
+        
+        // Show URL container
+        document.getElementById('urlInputContainer').style.display = 'block';
+        document.getElementById('jsonUrl').focus();
+    });
+
+    // Cancel button handlers
+    document.getElementById('cancelUrlBtn').addEventListener('click', () => {
+        document.getElementById('urlInputContainer').style.display = 'none';
+        document.getElementById('urlConfigSelector').style.display = 'none';
+        document.getElementById('jsonUrl').value = '';
+    });
+
+    // Update the fetch URL handler
+    document.getElementById('fetchUrlBtn').addEventListener('click', async () => {
+        const urlInput = document.getElementById('jsonUrl');
+        const url = urlInput.value.trim();
+        
+        if (!url) {
+            alert('Please enter a valid URL');
+            return;
+        }
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const jsonData = await response.json();
+            const jsonInput = document.getElementById('jsonInput');
+            jsonInput.value = JSON.stringify(jsonData, null, 2);
+            
+            // Hide the URL input after successful fetch
+            document.getElementById('urlInputContainer').style.display = 'none';
+            urlInput.value = '';
+            
+            // Trigger input event to enable buttons
+            jsonInput.dispatchEvent(new Event('input'));
+        } catch (error) {
+            alert('Error fetching JSON: ' + error.message);
+        }
+    });
+
+    // Add the updateValueFromHelper function
+    function updateValueFromHelper(queryLineId) {
+        const valueHelper = document.querySelector(`#${queryLineId} .valueHelper`);
+        const valueInput = document.querySelector(`#${queryLineId} .valueInput`);
+        valueInput.value = valueHelper.value;
+        valueHelper.value = ''; // Reset helper selection
+    }
+
+    // Add new clearAllSections function
+    function clearAllSections() {
+        // Clear all section contents
+        document.getElementById('formatOutput').textContent = '';
+        document.getElementById('minifyOutput').textContent = '';
+        document.getElementById('interpreterOutput').innerHTML = '';
+        document.getElementById('queryTableOutput').innerHTML = '';
+        document.getElementById('queryBuilder').innerHTML = '';
+        document.getElementById('breadcrumbs').innerHTML = '';
+        document.getElementById('queryRowCount').textContent = '';
+        
+        // Hide all sections
+        Object.values(sections).forEach(section => {
+            section.classList.remove('visible');
+        });
+        
+        // Reset all buttons to inactive state
+        Object.values(buttons).forEach(button => {
+            button.classList.remove('active');
+            if (!button.disabled) {
+                button.style.backgroundColor = 'white';
+                button.style.borderColor = 'gray';
+                button.style.color = 'gray';
+            }
+        });
+    }
+
+    // Update the findArraysInJSON function to better handle nested arrays
+    function findArraysInJSON(json, path = '', result = []) {
+        if (Array.isArray(json)) {
+            // Check if this is a meaningful data array (contains objects with similar structure)
+            if (json.length > 0 && typeof json[0] === 'object') {
+                // Calculate the structural similarity score for the array
+                const similarityScore = calculateArraySimilarity(json);
+                
+                // Add array to results if it has a good similarity score
+                if (similarityScore > 0.7) { // 70% similarity threshold
+                    result.push({
+                        path: path || 'root',
+                        array: json,
+                        length: json.length,
+                        similarity: similarityScore
+                    });
+                }

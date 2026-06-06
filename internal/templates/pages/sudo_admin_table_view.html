@@ -303,6 +303,10 @@
 
             <div class="tb-controls">
                 <input type="text" class="tb-search" id="searchInput" placeholder="Search in table..." oninput="filterTable()">
+                <button class="tb-btn" id="filterToggleBtn" onclick="toggleFilterPanel()">
+                    <i data-lucide="filter" style="width:14px;height:14px;"></i>
+                    Filter
+                </button>
                 <button class="tb-btn" onclick="copyTableAsJSON()">
                     <i data-lucide="clipboard" style="width:14px;height:14px;"></i>
                     Copy JSON
@@ -319,6 +323,26 @@
                     <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
                     Refresh
                 </button>
+            </div>
+
+            <div id="filterPanel" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;margin-bottom:12px;box-shadow:var(--shadow-sm)">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                    <strong style="font-size:13px;color:var(--text-primary)">Dynamic Filter</strong>
+                    <select id="filterGroupType" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text-primary)">
+                        <option value="AND">Match ALL (AND)</option>
+                        <option value="OR">Match ANY (OR)</option>
+                    </select>
+                    <button class="tb-btn" onclick="addFilterRow()" style="padding:4px 10px;font-size:12px;">
+                        <i data-lucide="plus" style="width:12px;height:12px;"></i> Add Condition
+                    </button>
+                    <button class="tb-btn" onclick="applyFilter()" style="padding:4px 10px;font-size:12px;color:var(--brand);border-color:var(--brand-10);">
+                        <i data-lucide="check" style="width:12px;height:12px;"></i> Apply
+                    </button>
+                    <button class="tb-btn" onclick="clearFilter()" style="padding:4px 10px;font-size:12px;color:#EF4444;border-color:rgba(239,68,68,0.2);">
+                        <i data-lucide="x" style="width:12px;height:12px;"></i> Clear
+                    </button>
+                </div>
+                <div id="filterRows" style="display:flex;flex-direction:column;gap:6px;"></div>
             </div>
 
             <div class="tb-count" id="rowCount">Showing {{.RowCount}} rows (max 500)</div>
@@ -551,6 +575,198 @@
             a.click();
             URL.revokeObjectURL(url);
         }
+
+        // ─── DYNAMIC FILTER ───
+        let filterActive = false;
+        let filterRowCounter = 0;
+
+        function toggleFilterPanel() {
+            const panel = document.getElementById('filterPanel');
+            const btn = document.getElementById('filterToggleBtn');
+            panel.style.display = panel.style.display === 'none' ? '' : 'none';
+            if (panel.style.display !== 'none' && document.getElementById('filterRows').children.length === 0) {
+                addFilterRow();
+            }
+            lucide.createIcons();
+        }
+
+        function getColumnNames() {
+            const names = [];
+            document.querySelectorAll('#dataTable thead th').forEach(function(th, i) {
+                if (i === 0) return;
+                const txt = th.childNodes[0]?.textContent?.trim() || '';
+                if (txt) names.push(txt);
+            });
+            return names;
+        }
+
+        function getOperators(colName) {
+            const tbody = document.getElementById('tableBody');
+            const firstRow = tbody.querySelector('tr');
+            let sampleVal = '';
+            if (firstRow) {
+                const cells = firstRow.querySelectorAll('td');
+                const cols = getColumnNames();
+                const idx = cols.indexOf(colName);
+                if (idx >= 0 && cells[idx + 1]) {
+                    const span = cells[idx + 1].querySelector('.tb-cell-text');
+                    sampleVal = span ? span.textContent.trim() : cells[idx + 1].textContent.trim();
+                }
+            }
+            const num = parseFloat(sampleVal);
+            const isNumeric = !isNaN(num) && String(num) === sampleVal;
+            const isDate = !!sampleVal.match(/^\d{4}-\d{2}-\d{2}/);
+            let ops = [
+                { value: 'contains', label: 'Contains' },
+                { value: 'not_contains', label: 'Not Contains' },
+                { value: 'eq', label: '=' },
+                { value: 'neq', label: '≠' },
+                { value: 'starts', label: 'Starts With' },
+                { value: 'ends', label: 'Ends With' },
+            ];
+            if (isNumeric) {
+                ops = [
+                    { value: 'eq', label: '=' }, { value: 'neq', label: '≠' },
+                    { value: 'gt', label: '>' }, { value: 'gte', label: '≥' },
+                    { value: 'lt', label: '<' }, { value: 'lte', label: '≤' },
+                ];
+            } else if (isDate) {
+                ops = [
+                    { value: 'eq', label: '=' }, { value: 'gt', label: 'After' },
+                    { value: 'lt', label: 'Before' }, { value: 'contains', label: 'Contains' },
+                ];
+            }
+            return ops;
+        }
+
+        function addFilterRow() {
+            filterRowCounter++;
+            const id = 'fl' + filterRowCounter;
+            const cols = getColumnNames();
+            const container = document.getElementById('filterRows');
+            const row = document.createElement('div');
+            row.id = id;
+            row.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+            const fieldSelect = document.createElement('select');
+            fieldSelect.style.cssText = 'padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text-primary);min-width:130px;';
+            cols.forEach(function(c) {
+                const opt = document.createElement('option');
+                opt.value = c; opt.textContent = c; fieldSelect.appendChild(opt);
+            });
+            fieldSelect.onchange = function() { updateOperators(id); };
+            row.appendChild(fieldSelect);
+            const opSelect = document.createElement('select');
+            opSelect.style.cssText = 'padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text-primary);min-width:90px;';
+            row.appendChild(opSelect);
+            const valInput = document.createElement('input');
+            valInput.type = 'text';
+            valInput.placeholder = 'Value...';
+            valInput.style.cssText = 'padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text-primary);min-width:120px;';
+            valInput.onkeydown = function(e) { if (e.key === 'Enter') applyFilter(); };
+            row.appendChild(valInput);
+            const delBtn = document.createElement('button');
+            delBtn.innerHTML = '<i data-lucide="trash-2" style="width:12px;height:12px;"></i>';
+            delBtn.style.cssText = 'padding:4px 6px;border:1px solid rgba(239,68,68,0.2);border-radius:6px;font-size:12px;background:transparent;color:#EF4444;cursor:pointer;display:flex;align-items:center;';
+            delBtn.onclick = function() { row.remove(); if (container.children.length === 0) addFilterRow(); };
+            row.appendChild(delBtn);
+            container.appendChild(row);
+            updateOperators(id);
+            lucide.createIcons();
+        }
+
+        function updateOperators(rowId) {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            const selects = row.querySelectorAll('select');
+            const colName = selects[0].value;
+            const opSelect = selects[1];
+            const ops = getOperators(colName);
+            opSelect.innerHTML = '';
+            ops.forEach(function(op) {
+                const opt = document.createElement('option');
+                opt.value = op.value; opt.textContent = op.label; opSelect.appendChild(opt);
+            });
+        }
+
+        function matchRow(cells, colIdx, operator, value) {
+            const span = cells[colIdx + 1]?.querySelector('.tb-cell-text');
+            let cellVal = span ? span.textContent.trim() : (cells[colIdx + 1]?.textContent.trim() || '');
+            const cellNum = parseFloat(cellVal);
+            const valNum = parseFloat(value);
+            const isNumeric = !isNaN(cellNum) && String(cellNum) === cellVal && !isNaN(valNum);
+            const cl = cellVal.toLowerCase();
+            const vl = value.toLowerCase();
+            switch (operator) {
+                case 'eq': return isNumeric ? cellNum === valNum : cl === vl;
+                case 'neq': return isNumeric ? cellNum !== valNum : cl !== vl;
+                case 'gt': return isNumeric ? cellNum > valNum : cl > vl;
+                case 'gte': return isNumeric ? cellNum >= valNum : cl >= vl;
+                case 'lt': return isNumeric ? cellNum < valNum : cl < vl;
+                case 'lte': return isNumeric ? cellNum <= valNum : cl <= vl;
+                case 'contains': return cl.indexOf(vl) !== -1;
+                case 'not_contains': return cl.indexOf(vl) === -1;
+                case 'starts': return cl.indexOf(vl) === 0;
+                case 'ends': return cl.lastIndexOf(vl) === cl.length - vl.length;
+                default: return true;
+            }
+        }
+
+        function applyFilter() {
+            const rows = document.getElementById('filterRows').querySelectorAll('div[id^="fl"]');
+            const groupType = document.getElementById('filterGroupType').value;
+            const tbody = document.getElementById('tableBody');
+            const trs = tbody.querySelectorAll('tr');
+            const cols = getColumnNames();
+            let conditions = [];
+            rows.forEach(function(row) {
+                const selects = row.querySelectorAll('select');
+                const field = selects[0]?.value;
+                const operator = selects[1]?.value;
+                const value = row.querySelector('input')?.value || '';
+                if (field && value) {
+                    const colIdx = cols.indexOf(field);
+                    if (colIdx >= 0) conditions.push({ colIdx: colIdx, operator: operator, value: value });
+                }
+            });
+            if (conditions.length === 0) { clearFilter(); return; }
+            let visible = 0;
+            trs.forEach(function(tr) {
+                const cells = tr.querySelectorAll('td');
+                let matches = conditions.map(function(c) { return matchRow(cells, c.colIdx, c.operator, c.value); });
+                let ok = groupType === 'AND'
+                    ? matches.every(function(m) { return m; })
+                    : matches.some(function(m) { return m; });
+                tr.style.display = ok ? '' : 'none';
+                if (ok) visible++;
+                const q = document.getElementById('searchInput').value.toLowerCase();
+                if (ok && q) {
+                    let searchMatch = false;
+                    cells.forEach(function(cell) { if (cell.textContent.toLowerCase().includes(q)) searchMatch = true; });
+                    if (!searchMatch) { tr.style.display = 'none'; visible--; }
+                }
+            });
+            filterActive = true;
+            document.getElementById('filterToggleBtn').style.background = 'var(--brand-10)';
+            document.getElementById('filterToggleBtn').style.color = 'var(--brand)';
+            document.getElementById('rowCount').textContent = 'Showing ' + visible + ' rows (filtered)';
+        }
+
+        function clearFilter() {
+            const tbody = document.getElementById('tableBody');
+            tbody.querySelectorAll('tr').forEach(function(tr) { tr.style.display = ''; });
+            filterActive = false;
+            document.getElementById('filterToggleBtn').style.background = '';
+            document.getElementById('filterToggleBtn').style.color = '';
+            document.getElementById('filterRows').innerHTML = '';
+            filterRowCounter = 0;
+            reapplyFilter();
+        }
+
+        var _origReapply = reapplyFilter;
+        reapplyFilter = function() {
+            if (filterActive) { applyFilter(); return; }
+            _origReapply();
+        };
     </script>
 </body>
 </html>
