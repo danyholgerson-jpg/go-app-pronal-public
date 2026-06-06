@@ -20,8 +20,8 @@ type csrfEntry struct {
 var csrfStore sync.Map
 
 const (
-	csrfTokenLen  = 32          // bytes → 64 hex chars
-	csrfMaxAge    = 2 * time.Hour
+	csrfTokenLen   = 32 // bytes → 64 hex chars
+	csrfMaxAge     = 2 * time.Hour
 	csrfCookieName = "pronal-csrf-token"
 )
 
@@ -107,7 +107,7 @@ func SetCSRFCookie(w http.ResponseWriter, sessionID string) {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(csrfMaxAge.Seconds()),
 	})

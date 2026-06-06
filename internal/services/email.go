@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"fmt"
 	"net/smtp"
@@ -151,27 +152,27 @@ func (s *EmailService) sendEmailSMTP(to, subject, bodyPlain, bodyHTML string) er
 
 // EmailTemplateData holds the placeholder values for template replacement.
 type EmailTemplateData struct {
-	OTP         string
-	Token       string
-	VerifyURL   string
+	OTP          string
+	Token        string
+	VerifyURL    string
 	ListingTitle string
-	Status      string
-	Reason      string
-	ListingURL  string
-	OwnerName   string
-	FromName    string
-	FromEmail   string
-	Message     string
-	PropertyURL string
-	AppName     string
-	AppURL      string
-	Year        int
+	Status       string
+	Reason       string
+	ListingURL   string
+	OwnerName    string
+	FromName     string
+	FromEmail    string
+	Message      string
+	PropertyURL  string
+	AppName      string
+	AppURL       string
+	Year         int
 }
 
 // loadTemplate loads an email template from the email_templates table by slug and lang.
 // It replaces {{Placeholder}} patterns with the provided data.
-func (s *EmailService) loadTemplate(slug, lang string, data map[string]string) (subject, bodyPlain, bodyHTML string, err error) {
-	row := s.DB.DB.QueryRow(
+func (s *EmailService) loadTemplate(ctx context.Context, slug, lang string, data map[string]string) (subject, bodyPlain, bodyHTML string, err error) {
+	row := s.DB.DB.QueryRowContext(ctx,
 		`SELECT subject, body_plain, body_html FROM email_templates WHERE slug = $1 AND lang = $2`,
 		slug, lang,
 	)
@@ -211,7 +212,7 @@ func (s *EmailService) SendEmailVerificationOTP(to, otp string) error {
 			"AppURL":  s.cfg.AppURL,
 			"Year":    fmt.Sprintf("%d", time.Now().Year()),
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate("email_verify_otp", lang, data)
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), "email_verify_otp", lang, data)
 		if err != nil {
 			continue
 		}
@@ -221,22 +222,22 @@ func (s *EmailService) SendEmailVerificationOTP(to, otp string) error {
 	// Fallback if no DB template found — generate inline text in all 3 languages
 	const expiresMin = 15
 	fallbacks := map[string]struct {
-		subject    string
-		bodyPlain  string
-		bodyHTML   string
+		subject   string
+		bodyPlain string
+		bodyHTML  string
 	}{
 		"en": {
-			subject: "Your verification code - PronaAL",
+			subject:   "Your verification code - PronaAL",
 			bodyPlain: fmt.Sprintf("Your verification code is: %s\n\nIt expires in %d minutes.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", otp, expiresMin),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Your verification code</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Expires in %d minutes.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
 		},
 		"al": {
-			subject: "Kodi juaj i verifikimit - PronaAL",
+			subject:   "Kodi juaj i verifikimit - PronaAL",
 			bodyPlain: fmt.Sprintf("Kodi juaj i verifikimit është: %s\n\nSkadon në %d minuta.\n\nNëse nuk e kërkuat këtë, mund ta injoroni këtë email.\n\n— PronaAL", otp, expiresMin),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Kodi juaj i verifikimit</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Skadon në %d minuta.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
 		},
 		"it": {
-			subject: "Il tuo codice di verifica - PronaAL",
+			subject:   "Il tuo codice di verifica - PronaAL",
 			bodyPlain: fmt.Sprintf("Il tuo codice di verifica è: %s\n\nScade tra %d minuti.\n\nSe non hai richiesto questo codice, puoi ignorare questa email.\n\n— PronaAL", otp, expiresMin),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Il tuo codice di verifica</h2><p style='font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;padding:16px;background:#f5f5f5;border-radius:8px;'>%s</p><p style='color:#666;font-size:14px;'>Scade tra %d minuti.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", otp, expiresMin),
 		},
@@ -264,7 +265,7 @@ func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) er
 			"AppURL":    s.cfg.AppURL,
 			"Year":      fmt.Sprintf("%d", time.Now().Year()),
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate("email_verify_link", lang, data)
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), "email_verify_link", lang, data)
 		if err != nil {
 			continue
 		}
@@ -278,17 +279,17 @@ func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) er
 		bodyHTML  string
 	}{
 		"en": {
-			subject: "Verify your email - PronaAL",
+			subject:   "Verify your email - PronaAL",
 			bodyPlain: fmt.Sprintf("Click the link below to verify your email address:\n\n%s\n\nThis link expires in 24 hours.\n\nIf you did not request this, you can ignore this email.\n\n— PronaAL", verifyURL),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verify your email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verify Email</a></p><p style='color:#666;font-size:14px;'>Or copy this link into your browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>This link expires in 24 hours.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
 		},
 		"al": {
-			subject: "Verifikoni emailin tuaj - PronaAL",
+			subject:   "Verifikoni emailin tuaj - PronaAL",
 			bodyPlain: fmt.Sprintf("Klikoni linkun më poshtë për të verifikuar adresën tuaj të emailit:\n\n%s\n\nKy link skadon për 24 orë.\n\nNëse nuk e kërkuat këtë, mund ta injoroni këtë email.\n\n— PronaAL", verifyURL),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verifikoni emailin tuaj</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verifiko Emailin</a></p><p style='color:#666;font-size:14px;'>Ose kopjoni këtë link në shfletuesin tuaj:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>Ky link skadon për 24 orë.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
 		},
 		"it": {
-			subject: "Verifica la tua email - PronaAL",
+			subject:   "Verifica la tua email - PronaAL",
 			bodyPlain: fmt.Sprintf("Clicca il link qui sotto per verificare il tuo indirizzo email:\n\n%s\n\nQuesto link scade tra 24 ore.\n\nSe non hai richiesto questo, puoi ignorare questa email.\n\n— PronaAL", verifyURL),
 			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2 style='color:#0D1B2A;'>Verifica la tua email</h2><p style='margin:24px 0;'><a href='%s' style='display:inline-block;padding:12px 32px;background:#E85D26;color:white;text-decoration:none;border-radius:6px;font-weight:600;'>Verifica Email</a></p><p style='color:#666;font-size:14px;'>O copia questo link nel tuo browser:</p><p style='background:#f5f5f5;padding:12px;border-radius:6px;font-size:13px;word-break:break-all;'>%s</p><p style='color:#999;font-size:12px;'>Questo link scade tra 24 ore.</p><hr style='border:none;border-top:1px solid #eee;'><p style='color:#999;font-size:12px;'>PronaAL</p></div>", verifyURL, verifyURL),
 		},
@@ -302,6 +303,7 @@ func (s *EmailService) SendEmailVerificationLink(to, token, verifyURL string) er
 	}
 	return nil
 }
+
 // Matches PHP send_post_status_update_email logic.
 func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, listingTitleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, appBaseURL string) error {
 	langs := []string{"al", "en", "it"}
@@ -334,20 +336,20 @@ func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, li
 		}
 
 		data := map[string]string{
-			"ListingTitle":        langTitle,
-			"Status":              status,
-			"Reason":              reason,
-			"ListingURL":          listingURL,
-			"AppName":             "PronaAL",
-			"AppURL":              s.cfg.AppURL,
-			"Year":                fmt.Sprintf("%d", time.Now().Year()),
-			"images_status_list":  imagesStatusList,
-			"images_with_thumbs":  imagesWithThumbs,
+			"ListingTitle":       langTitle,
+			"Status":             status,
+			"Reason":             reason,
+			"ListingURL":         listingURL,
+			"AppName":            "PronaAL",
+			"AppURL":             s.cfg.AppURL,
+			"Year":               fmt.Sprintf("%d", time.Now().Year()),
+			"images_status_list": imagesStatusList,
+			"images_with_thumbs": imagesWithThumbs,
 		}
 		if status == "accepted" && listingURL != "" {
 			data["listing_url"] = listingURL
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate(slug, lang, data)
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), slug, lang, data)
 		if err != nil {
 			lastErr = err
 			continue
@@ -417,7 +419,7 @@ func (s *EmailService) SendImageAuditResults(to string, imagesStatus []ImageStat
 			"AppURL":       s.cfg.AppURL,
 			"Year":         fmt.Sprintf("%d", time.Now().Year()),
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate("image_audit_results", lang, data)
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), "image_audit_results", lang, data)
 		if err != nil {
 			lastErr = err
 			continue
@@ -474,7 +476,7 @@ func (s *EmailService) SendContactNotification(to, fromName, fromEmail, message,
 			"AppURL":       s.cfg.AppURL,
 			"Year":         fmt.Sprintf("%d", time.Now().Year()),
 		}
-		subject, bodyPlain, bodyHTML, err := s.loadTemplate("contact_notification", lang, data)
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), "contact_notification", lang, data)
 		if err != nil {
 			continue
 		}

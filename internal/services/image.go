@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -10,7 +11,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
-	"log"
+	"log/slog"
 	"mime/multipart"
 	"os"
 	"path/filepath"
@@ -82,7 +83,7 @@ func ensureDir(path string) error {
 // It saves the original, creates resized versions (medium and thumb), and
 // records the media in the media_manager table.
 // Returns the relative path to the saved file.
-func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipart.FileHeader, listingID int) (string, error) {
+func (s *ImageService) ProcessUploadedFile(ctx context.Context, file multipart.File, header *multipart.FileHeader, listingID int) (string, error) {
 	// Read file extension
 	ext := strings.ToLower(filepath.Ext(header.Filename))
 	filename := generateFilename(header.Filename)
@@ -113,7 +114,7 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 		mediaURL := filepath.Join("listings", "video", filename)
 
 		listingModel := models.NewListingModel(s.DB)
-		listing, err := listingModel.GetByID(listingID)
+		listing, err := listingModel.GetByID(ctx, listingID)
 		if err != nil {
 			return mediaURL, fmt.Errorf("image: get listing: %w (media saved anyway)", err)
 		}
@@ -123,13 +124,13 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 			responsableID = listing.ResponsableID
 		}
 
-		_, err = s.DB.Exec(
+		_, err = s.DB.ExecContext(ctx,
 			`INSERT INTO media_manager (media_url, listing_id, user_id, status, to_audit)
 			 VALUES ($1, $2, $3, 'active', false)`,
 			mediaURL, listingID, responsableID,
 		)
 		if err != nil {
-			log.Printf("image: record video media: %v", err)
+			slog.Error("image: record video media", "error", err)
 		}
 
 		return mediaURL, nil
@@ -143,7 +144,7 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 	// Resize to medium (1000px max width)
 	mediumPath := filepath.Join(mediumDir, filename)
 	if err := s.resizeTo(origPath, mediumPath, 1000); err != nil {
-		log.Printf("image: medium resize warning: %v", err)
+		slog.Error("image: medium resize warning", "error", err)
 		// Copy original as fallback
 		if copyErr := copyFile(origPath, mediumPath); copyErr != nil {
 			return "", fmt.Errorf("image: medium fallback: %w", copyErr)
@@ -153,7 +154,7 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 	// Resize to thumb (500px max width)
 	thumbPath := filepath.Join(thumbDir, filename)
 	if err := s.resizeTo(origPath, thumbPath, 500); err != nil {
-		log.Printf("image: thumb resize warning: %v", err)
+		slog.Error("image: thumb resize warning", "error", err)
 		if copyErr := copyFile(origPath, thumbPath); copyErr != nil {
 			return "", fmt.Errorf("image: thumb fallback: %w", copyErr)
 		}
@@ -162,7 +163,7 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 	// Record in media_manager
 	mediaURL := filepath.Join("listings", "thumb", filename)
 	listingModel := models.NewListingModel(s.DB)
-	listing, err := listingModel.GetByID(listingID)
+	listing, err := listingModel.GetByID(ctx, listingID)
 	if err != nil {
 		return mediaURL, fmt.Errorf("image: get listing: %w (media saved anyway)", err)
 	}
@@ -172,13 +173,13 @@ func (s *ImageService) ProcessUploadedFile(file multipart.File, header *multipar
 		responsableID = listing.ResponsableID
 	}
 
-	_, err = s.DB.Exec(
+	_, err = s.DB.ExecContext(ctx,
 		`INSERT INTO media_manager (media_url, listing_id, user_id, status, to_audit)
 		 VALUES ($1, $2, $3, 'pending', true)`,
 		mediaURL, listingID, responsableID,
 	)
 	if err != nil {
-		log.Printf("image: record media: %v", err)
+		slog.Error("image: record media", "error", err)
 	}
 
 	return mediaURL, nil
@@ -283,9 +284,9 @@ func (s *ImageService) resizeTo(srcPath, targetPath string, maxWidth int) error 
 
 // DeleteListingMedia deletes all media files associated with a listing
 // from the filesystem and the media_manager table.
-func (s *ImageService) DeleteListingMedia(listingID int) error {
+func (s *ImageService) DeleteListingMedia(ctx context.Context, listingID int) error {
 	// Fetch all media records for this listing
-	rows, err := s.DB.Query(
+	rows, err := s.DB.QueryContext(ctx,
 		`SELECT media_url FROM media_manager WHERE listing_id = $1`, listingID,
 	)
 	if err != nil {
@@ -297,7 +298,7 @@ func (s *ImageService) DeleteListingMedia(listingID int) error {
 	for rows.Next() {
 		var url string
 		if err := rows.Scan(&url); err != nil {
-			log.Printf("image: scan media URL: %v", err)
+			slog.Error("image: scan media URL", "error", err)
 			continue
 		}
 		mediaURLs = append(mediaURLs, url)
@@ -319,13 +320,13 @@ func (s *ImageService) DeleteListingMedia(listingID int) error {
 
 		for _, path := range []string{origPath, mediumPath, thumbPath, videoPath} {
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				log.Printf("image: delete file %s: %v", path, err)
+				slog.Error("image: delete file error", "path", path, "error", err)
 			}
 		}
 	}
 
 	// Delete from media_manager
-	_, err = s.DB.Exec(`DELETE FROM media_manager WHERE listing_id = $1`, listingID)
+	_, err = s.DB.ExecContext(ctx, `DELETE FROM media_manager WHERE listing_id = $1`, listingID)
 	if err != nil {
 		return fmt.Errorf("image: delete media records: %w", err)
 	}
@@ -336,9 +337,9 @@ func (s *ImageService) DeleteListingMedia(listingID int) error {
 // DeleteOrphanMedia implements the Space Cleaning Manager logic.
 // It removes media_manager records that are no longer referenced by any listing
 // and deletes their associated files from disk.
-func (s *ImageService) DeleteOrphanMedia() error {
+func (s *ImageService) DeleteOrphanMedia(ctx context.Context) error {
 	// Find media records belonging to deleted listings or with no listing reference
-	rows, err := s.DB.Query(
+	rows, err := s.DB.QueryContext(ctx,
 		`SELECT mm.id, mm.media_url FROM media_manager mm
 		 LEFT JOIN listings l ON l.id = mm.listing_id
 		 WHERE mm.listing_id IS NULL OR l.id IS NULL`,
@@ -357,7 +358,7 @@ func (s *ImageService) DeleteOrphanMedia() error {
 	for rows.Next() {
 		var o orphanRecord
 		if err := rows.Scan(&o.ID, &o.MediaURL); err != nil {
-			log.Printf("image: scan orphan: %v", err)
+			slog.Error("image: scan orphan", "error", err)
 			continue
 		}
 		orphans = append(orphans, o)
@@ -382,7 +383,7 @@ func (s *ImageService) DeleteOrphanMedia() error {
 
 		for _, path := range []string{origPath, mediumPath, thumbPath, videoPath} {
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				log.Printf("image: delete orphan file %s: %v", path, err)
+				slog.Error("image: delete orphan file error", "path", path, "error", err)
 			}
 		}
 	}
@@ -398,7 +399,7 @@ func (s *ImageService) DeleteOrphanMedia() error {
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 	}
 
-	_, err = s.DB.Exec(
+	_, err = s.DB.ExecContext(ctx,
 		fmt.Sprintf(`DELETE FROM media_manager WHERE id IN (%s)`, strings.Join(placeholders, ",")),
 		ids...,
 	)

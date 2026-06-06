@@ -17,7 +17,7 @@ import (
 
 // KimiMessage represents a message in the Kimi/Moonshot API request.
 type KimiMessage struct {
-	Role    string     `json:"role"`
+	Role    string        `json:"role"`
 	Content []ContentPart `json:"content"`
 }
 

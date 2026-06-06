@@ -2,12 +2,13 @@ package jobs
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,43 +17,45 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/config"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
+	"github.com/danyholgerson-jpg/pronal-go/internal/worker"
 )
 
 // Runner encapsulates all cron job dependencies.
 type Runner struct {
-	DB               *sql.DB
-	Cfg              *config.Config
-	DeepSeek         *services.DeepSeekService
-	EmailService     *services.EmailService
-	CreditService    *services.CreditService
-	KimiAPIKey       string
-	KimiVisionModel  string
-	PropertiesDir    string
-	StaticDir        string
-	ThumbsDir        string
-	OriginalsDir     string
+	DB              *sql.DB
+	Cfg             *config.Config
+	DeepSeek        *services.DeepSeekService
+	EmailService    *services.EmailService
+	CreditService   *services.CreditService
+	KimiAPIKey      string
+	KimiVisionModel string
+	PropertiesDir   string
+	StaticDir       string
+	ThumbsDir       string
+	OriginalsDir    string
+	Queue           *worker.Queue // async job queue (nil = synchronous fallback)
 }
 
 // NewRunner creates a new job Runner.
 func NewRunner(db *sql.DB, cfg *config.Config, deepSeek *services.DeepSeekService, emailSvc *services.EmailService, creditSvc *services.CreditService, kimiAPIKey, kimiVisionModel string) *Runner {
 	return &Runner{
-		DB:            db,
-		Cfg:           cfg,
-		DeepSeek:      deepSeek,
-		EmailService:  emailSvc,
-		CreditService: creditSvc,
-		KimiAPIKey:       kimiAPIKey,
-		KimiVisionModel:  kimiVisionModel,
-		PropertiesDir: "static/uploads/properties",
-		StaticDir:     "static/uploads",
-		ThumbsDir:     "static/uploads/thumbs",
-		OriginalsDir:  "static/uploads/originals",
+		DB:              db,
+		Cfg:             cfg,
+		DeepSeek:        deepSeek,
+		EmailService:    emailSvc,
+		CreditService:   creditSvc,
+		KimiAPIKey:      kimiAPIKey,
+		KimiVisionModel: kimiVisionModel,
+		PropertiesDir:   "static/uploads/properties",
+		StaticDir:       "static/uploads",
+		ThumbsDir:       "static/uploads/thumbs",
+		OriginalsDir:    "static/uploads/originals",
 	}
 }
 
 // RunAll executes all cron jobs sequentially, logging each step.
 func (r *Runner) RunAll() {
-	log.Println("[cron] Starting all cron jobs...")
+	slog.Info("cron: starting all cron jobs")
 
 	r.RunPropertiesSync()
 	r.RunPendingReview()
@@ -62,15 +65,25 @@ func (r *Runner) RunAll() {
 	r.RunMediaCleaner()
 	r.RunAuditImages()
 
-	log.Println("[cron] All cron jobs completed.")
+	slog.Info("cron: all cron jobs completed")
 }
 
-// RunPropertiesSync exports sys_properties to a JSON file.
+// RunPropertiesSync exports sys_properties to a JSON file (or enqueues if async queue is set).
 func (r *Runner) RunPropertiesSync() {
-	log.Println("[cron] PropertiesSync: exporting sys_properties to JSON...")
-	rows, err := r.DB.Query(`SELECT key, value, lang, created_at FROM sys_properties`)
+	if r.Queue != nil {
+		slog.Info("cron: PropertiesSync: enqueuing async job")
+		if err := r.Queue.Enqueue(context.Background(), "property_sync", worker.PropertySyncPayload{}); err != nil {
+			slog.Error("cron: PropertiesSync: enqueue error", "error", err)
+		} else {
+			slog.Info("cron: PropertiesSync: enqueued")
+		}
+		return
+	}
+
+	slog.Info("cron: PropertiesSync: exporting sys_properties to JSON (synchronous fallback)")
+	rows, err := r.DB.QueryContext(context.Background(), `SELECT key, value, lang, created_at FROM sys_properties`)
 	if err != nil {
-		log.Printf("[cron] PropertiesSync: query error: %v", err)
+		slog.Error("cron: PropertiesSync: query error", "error", err)
 		return
 	}
 	defer rows.Close()
@@ -86,7 +99,7 @@ func (r *Runner) RunPropertiesSync() {
 		var p Property
 		var createdAt sql.NullTime
 		if err := rows.Scan(&p.Key, &p.Value, &p.Lang, &createdAt); err != nil {
-			log.Printf("[cron] PropertiesSync: scan error: %v", err)
+			slog.Error("cron: PropertiesSync: scan error", "error", err)
 			continue
 		}
 		if createdAt.Valid {
@@ -95,12 +108,12 @@ func (r *Runner) RunPropertiesSync() {
 		properties = append(properties, p)
 	}
 	if err = rows.Err(); err != nil {
-		log.Printf("[cron] PropertiesSync: rows error: %v", err)
+		slog.Error("cron: PropertiesSync: rows error", "error", err)
 		return
 	}
 
 	if len(properties) == 0 {
-		log.Println("[cron] PropertiesSync: no properties to export")
+		slog.Info("cron: PropertiesSync: no properties to export")
 		return
 	}
 
@@ -108,41 +121,41 @@ func (r *Runner) RunPropertiesSync() {
 	jsonFile := filepath.Join(r.PropertiesDir, "sys_properties.json")
 	data, err := json.MarshalIndent(properties, "", "  ")
 	if err != nil {
-		log.Printf("[cron] PropertiesSync: marshal error: %v", err)
+		slog.Error("cron: PropertiesSync: marshal error", "error", err)
 		return
 	}
 	if err := os.MkdirAll(r.PropertiesDir, 0755); err != nil {
-		log.Printf("[cron] PropertiesSync: mkdir error: %v", err)
+		slog.Error("cron: PropertiesSync: mkdir error", "error", err)
 		return
 	}
 	if err := os.WriteFile(jsonFile, data, 0644); err != nil {
-		log.Printf("[cron] PropertiesSync: write error: %v", err)
+		slog.Error("cron: PropertiesSync: write error", "error", err)
 		return
 	}
-	log.Printf("[cron] PropertiesSync: exported %d properties to %s", len(properties), jsonFile)
+	slog.Info("cron: PropertiesSync: exported properties", "count", len(properties), "path", jsonFile)
 }
 
 // RunPendingReview processes pending listings: moderation + translation via DeepSeek (batch 50).
 func (r *Runner) RunPendingReview() {
-	log.Println("[cron] PendingReview: processing pending listings...")
+	slog.Info("cron: PendingReview: processing pending listings")
 
-	rows, err := r.DB.Query(
+	rows, err := r.DB.QueryContext(context.Background(),
 		`SELECT id, title, description, responsable_id, pending_credits FROM listings
 		 WHERE status = 'pending' AND active = true
 		 ORDER BY id ASC LIMIT 50`,
 	)
 	if err != nil {
-		log.Printf("[cron] PendingReview: query error: %v", err)
+		slog.Error("cron: PendingReview: query error", "error", err)
 		return
 	}
 	defer rows.Close()
 
 	type pendingItem struct {
-		ID              int
-		Title           string
-		Description     string
-		ResponsableID   int
-		PendingCredits  int
+		ID             int
+		Title          string
+		Description    string
+		ResponsableID  int
+		PendingCredits int
 	}
 	var items []pendingItem
 	for rows.Next() {
@@ -150,7 +163,7 @@ func (r *Runner) RunPendingReview() {
 		var desc sql.NullString
 		var respID sql.NullInt64
 		if err := rows.Scan(&item.ID, &item.Title, &desc, &respID, &item.PendingCredits); err != nil {
-			log.Printf("[cron] PendingReview: scan error: %v", err)
+			slog.Error("cron: PendingReview: scan error", "error", err)
 			continue
 		}
 		if desc.Valid {
@@ -162,22 +175,22 @@ func (r *Runner) RunPendingReview() {
 		items = append(items, item)
 	}
 	if err = rows.Err(); err != nil {
-		log.Printf("[cron] PendingReview: rows error: %v", err)
+		slog.Error("cron: PendingReview: rows error", "error", err)
 		return
 	}
 
 	if len(items) == 0 {
-		log.Println("[cron] PendingReview: no pending listings to process")
+		slog.Info("cron: PendingReview: no pending listings to process")
 		return
 	}
 
-	log.Printf("[cron] PendingReview: processing %d listings...", len(items))
+	slog.Info("cron: PendingReview: processing listings", "count", len(items))
 
 	for _, item := range items {
 		// Step 1: Moderate content
 		pass, reason, modErr := r.DeepSeek.ModerateContent(item.Title, item.Description)
 		if modErr != nil {
-			log.Printf("[cron] PendingReview: moderation error for listing %d: %v", item.ID, modErr)
+			slog.Error("cron: PendingReview: moderation error", "listing_id", item.ID, "error", modErr)
 			continue
 		}
 
@@ -187,7 +200,7 @@ func (r *Runner) RunPendingReview() {
 				// Determine if the listing owner is in an agency
 				var ownerAgencyID *int
 				var ownerAgencyIdVal int
-				err := r.DB.QueryRow(
+				err := r.DB.QueryRowContext(context.Background(),
 					`SELECT g.agency_id FROM group_members gm
 					 JOIN "groups" g ON g.id = gm.group_id
 					 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
@@ -204,14 +217,14 @@ func (r *Runner) RunPendingReview() {
 				}
 			}
 
-			_, updateErr := r.DB.Exec(
+			_, updateErr := r.DB.ExecContext(context.Background(),
 				`UPDATE listings SET status = 'rejected', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`,
 				reason, item.ID,
 			)
 			if updateErr != nil {
-				log.Printf("[cron] PendingReview: reject update error for listing %d: %v", item.ID, updateErr)
+				slog.Error("cron: PendingReview: reject update error", "listing_id", item.ID, "error", updateErr)
 			} else {
-				log.Printf("[cron] PendingReview: listing %d rejected: %s", item.ID, reason)
+				slog.Info("cron: PendingReview: listing rejected", "listing_id", item.ID, "reason", reason)
 
 				// Notify the listing owner
 				r.notifyListingOwner(item.ID, "rejected", reason)
@@ -222,12 +235,12 @@ func (r *Runner) RunPendingReview() {
 		// Step 2: Translate content (Albanian to English/Italian)
 		titleEn, descEn, titleIt, descIt, transErr := r.DeepSeek.TranslateContent(item.Title, item.Description)
 		if transErr != nil {
-			log.Printf("[cron] PendingReview: translation error for listing %d: %v", item.ID, transErr)
+			slog.Error("cron: PendingReview: translation error", "listing_id", item.ID, "error", transErr)
 			// Continue without translation — just accept
 		}
 
 		// Step 3: Accept the listing with translations
-		_, updateErr := r.DB.Exec(
+		_, updateErr := r.DB.ExecContext(context.Background(),
 			`UPDATE listings SET
 				status = 'accepted',
 				pending_credits = 0,
@@ -238,10 +251,10 @@ func (r *Runner) RunPendingReview() {
 			titleEn, descEn, titleIt, descIt, item.ID,
 		)
 		if updateErr != nil {
-			log.Printf("[cron] PendingReview: accept update error for listing %d: %v", item.ID, updateErr)
+			slog.Error("cron: PendingReview: accept update error", "listing_id", item.ID, "error", updateErr)
 			continue
 		}
-		log.Printf("[cron] PendingReview: listing %d accepted", item.ID)
+		slog.Info("cron: PendingReview: listing accepted", "listing_id", item.ID)
 
 		// Notify the listing owner
 		r.notifyListingOwner(item.ID, "accepted", "")
@@ -251,82 +264,82 @@ func (r *Runner) RunPendingReview() {
 // notifyListingOwner sends a status update notification to the listing owner.
 func (r *Runner) notifyListingOwner(listingID int, status, reason string) {
 	var email, title, titleEn, titleIt string
-	err := r.DB.QueryRow(
+	err := r.DB.QueryRowContext(context.Background(),
 		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '') FROM listings l
 		 JOIN users u ON u.id = l.responsable_id
 		 WHERE l.id = $1`, listingID,
 	).Scan(&email, &title, &titleEn, &titleIt)
 	if err != nil {
-		log.Printf("[cron] notifyListingOwner: query error for listing %d: %v", listingID, err)
+		slog.Info("cron: notifyListingOwner: query error for listing %d: %v", "a", listingID, "b", err)
 		return
 	}
 
 	listingURL := r.Cfg.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
 	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, "", "", ""); sendErr != nil {
-		log.Printf("[cron] notifyListingOwner: send error for listing %d: %v", listingID, sendErr)
+		slog.Info("cron: notifyListingOwner: send error for listing %d: %v", "a", listingID, "b", sendErr)
 	}
 }
 
 // RunExpireListings marks listings as expired where valid_until < CURRENT_DATE.
 func (r *Runner) RunExpireListings() {
-	log.Println("[cron] ExpireListings: expiring listings...")
-	result, err := r.DB.Exec(
+	slog.Info("cron: ExpireListings: expiring listings")
+	result, err := r.DB.ExecContext(context.Background(),
 		`UPDATE listings SET status = 'expired', updated_at = NOW()
 		 WHERE status != 'expired' AND status != 'rejected' AND valid_until IS NOT NULL
 		 AND valid_until < CURRENT_DATE`,
 	)
 	if err != nil {
-		log.Printf("[cron] ExpireListings: error: %v", err)
+		slog.Error("cron: ExpireListings: error: %v", "error", err)
 		return
 	}
 	affected, _ := result.RowsAffected()
-	log.Printf("[cron] ExpireListings: expired %d listings", affected)
+	slog.Info("cron: ExpireListings: expired {count}", "count", affected)
 }
 
 // RunToBeDeleted marks old expired listings as to_be_deleted.
 func (r *Runner) RunToBeDeleted() {
-	log.Println("[cron] ToBeDeleted: marking old expired listings...")
-	result, err := r.DB.Exec(
+	slog.Info("cron: ToBeDeleted: marking old expired listings")
+	result, err := r.DB.ExecContext(context.Background(),
 		`UPDATE listings SET status = 'to_be_deleted', updated_at = NOW()
 		 WHERE status = 'expired'
 		 AND valid_until IS NOT NULL
 		 AND valid_until < CURRENT_DATE - INTERVAL '30 days'`,
 	)
 	if err != nil {
-		log.Printf("[cron] ToBeDeleted: error: %v", err)
+		slog.Error("cron: ToBeDeleted: error: %v", "error", err)
 		return
 	}
 	affected, _ := result.RowsAffected()
-	log.Printf("[cron] ToBeDeleted: marked %d listings as to_be_deleted", affected)
+	slog.Error("cron: ToBeDeleted: marked %d listings as to_be_deleted", "error", affected)
 }
 
 // RunUpdateIsNew sets is_new=false for listings older than 2 days.
 func (r *Runner) RunUpdateIsNew() {
-	log.Println("[cron] UpdateIsNew: clearing is_new flag...")
-	result, err := r.DB.Exec(
+	slog.Info("cron: UpdateIsNew: clearing is_new flag")
+	result, err := r.DB.ExecContext(context.Background(),
 		`UPDATE listings SET is_new = false, updated_at = NOW()
 		 WHERE is_new = true AND created_at < NOW() - INTERVAL '2 days'`,
 	)
 	if err != nil {
-		log.Printf("[cron] UpdateIsNew: error: %v", err)
+		slog.Error("cron: UpdateIsNew: error: %v", "error", err)
 		return
 	}
 	affected, _ := result.RowsAffected()
-	log.Printf("[cron] UpdateIsNew: cleared is_new for %d listings", affected)
+	slog.Info("cron: UpdateIsNew: cleared is_new for {count}", "count", affected)
 }
 
 // RunMediaCleaner deletes orphan files from static/uploads, static/uploads/thumbs,
 // and static/uploads/originals folders.
 func (r *Runner) RunMediaCleaner() {
-	log.Println("[cron] MediaCleaner: cleaning orphan media files...")
+	slog.Info("cron: MediaCleaner: cleaning orphan media files")
 
 	// Collect all referenced files from the database
 	referenced := make(map[string]bool)
 
 	// Collect from listings.image
-	rows, err := r.DB.Query(`SELECT image FROM listings WHERE image IS NOT NULL`)
+	rows, err := r.DB.QueryContext(context.Background(), `SELECT image FROM listings WHERE image IS NOT NULL`)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: query listings.image error: %v", err)
+		slog.Error("cron: MediaCleaner: query listings.image error", "error", err)
 	} else {
 		for rows.Next() {
 			var img string
@@ -338,9 +351,9 @@ func (r *Runner) RunMediaCleaner() {
 	}
 
 	// Collect from listings.images (comma-separated)
-	rows2, err := r.DB.Query(`SELECT images FROM listings WHERE images IS NOT NULL`)
+	rows2, err := r.DB.QueryContext(context.Background(), `SELECT images FROM listings WHERE images IS NOT NULL`)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: query listings.images error: %v", err)
+		slog.Error("cron: MediaCleaner: query listings.images error", "error", err)
 	} else {
 		for rows2.Next() {
 			var imgs string
@@ -357,9 +370,9 @@ func (r *Runner) RunMediaCleaner() {
 	}
 
 	// Collect from users.avatar_link
-	rows3, err := r.DB.Query(`SELECT avatar_link FROM users WHERE avatar_link IS NOT NULL`)
+	rows3, err := r.DB.QueryContext(context.Background(), `SELECT avatar_link FROM users WHERE avatar_link IS NOT NULL`)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: query users.avatar_link error: %v", err)
+		slog.Error("cron: MediaCleaner: query users.avatar_link error", "error", err)
 	} else {
 		for rows3.Next() {
 			var av string
@@ -371,9 +384,9 @@ func (r *Runner) RunMediaCleaner() {
 	}
 
 	// Collect from agencies.logo and agencies.cover
-	rows4, err := r.DB.Query(`SELECT logo FROM agencies WHERE logo IS NOT NULL`)
+	rows4, err := r.DB.QueryContext(context.Background(), `SELECT logo FROM agencies WHERE logo IS NOT NULL`)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: query agencies.logo error: %v", err)
+		slog.Error("cron: MediaCleaner: query agencies.logo error", "error", err)
 	} else {
 		for rows4.Next() {
 			var logo string
@@ -384,9 +397,9 @@ func (r *Runner) RunMediaCleaner() {
 		rows4.Close()
 	}
 
-	rows5, err := r.DB.Query(`SELECT cover FROM agencies WHERE cover IS NOT NULL`)
+	rows5, err := r.DB.QueryContext(context.Background(), `SELECT cover FROM agencies WHERE cover IS NOT NULL`)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: query agencies.cover error: %v", err)
+		slog.Error("cron: MediaCleaner: query agencies.cover error", "error", err)
 	} else {
 		for rows5.Next() {
 			var cover string
@@ -405,7 +418,7 @@ func (r *Runner) RunMediaCleaner() {
 		orphanCount += count
 	}
 
-	log.Printf("[cron] MediaCleaner: removed %d orphan files total", orphanCount)
+	slog.Info("cron: MediaCleaner: removed {count} orphan files", "count", orphanCount)
 }
 
 // cleanOrphanFolder removes files in a folder that are not in the referenced set.
@@ -416,7 +429,7 @@ func (r *Runner) cleanOrphanFolder(folder string, referenced map[string]bool) in
 
 	entries, err := os.ReadDir(folder)
 	if err != nil {
-		log.Printf("[cron] MediaCleaner: read dir %s error: %v", folder, err)
+		slog.Error("cron: MediaCleaner: read dir %s error", folder, err)
 		return 0
 	}
 
@@ -436,34 +449,74 @@ func (r *Runner) cleanOrphanFolder(folder string, referenced map[string]bool) in
 		// Delete orphan file
 		path := filepath.Join(folder, name)
 		if err := os.Remove(path); err != nil {
-			log.Printf("[cron] MediaCleaner: remove %s error: %v", path, err)
+			slog.Error("cron: MediaCleaner: remove %s error", path, err)
 			continue
 		}
 		count++
 	}
 	if count > 0 {
-		log.Printf("[cron] MediaCleaner: removed %d orphan files from %s", count, folder)
+		slog.Info("cron: MediaCleaner: removed {count} orphan files", "count", count, "folder", folder)
 	}
 	return count
 }
 
 // RunAuditImages runs Kimi vision audit on listings with audit_images=true.
+// If Queue is set, it enqueues individual image audit jobs instead of running synchronously.
 // Mirrors PHP cron_job_audit_images.php logic — iterates listings, audits each image
 // via Kimi (Moonshot) Vision API, updates media_manager and listings, sends email.
 func (r *Runner) RunAuditImages() {
-	log.Println("[cron] AuditImages: auditing listings with audit_images=true...")
+	// If async queue is available, enqueue jobs for each listing that needs audit
+	if r.Queue != nil {
+		slog.Info("cron: AuditImages: enqueuing async image audit jobs")
+		rows, err := r.DB.QueryContext(context.Background(),
+			`SELECT id FROM listings WHERE audit_images = true ORDER BY id`)
+		if err != nil {
+			slog.Error("cron: AuditImages: query error", "error", err)
+			return
+		}
+		defer rows.Close()
+
+		var listingIDs []int
+		for rows.Next() {
+			var id int
+			if err := rows.Scan(&id); err != nil {
+				slog.Error("cron: AuditImages: scan error", "error", err)
+				continue
+			}
+			listingIDs = append(listingIDs, id)
+		}
+		if err := rows.Err(); err != nil {
+			slog.Error("cron: AuditImages: rows error", "error", err)
+			return
+		}
+
+		if len(listingIDs) == 0 {
+			slog.Info("cron: AuditImages: no listings with audit_images=true")
+			return
+		}
+
+		for _, lid := range listingIDs {
+			if err := r.Queue.Enqueue(context.Background(), "image_audit", worker.ImageAuditPayload{ListingID: lid}); err != nil {
+				slog.Error("cron: AuditImages: enqueue error", "listing_id", lid, "error", err)
+			}
+		}
+		slog.Info("cron: AuditImages: enqueued {count} image audit job(s)", "count", len(listingIDs))
+		return
+	}
+
+	slog.Info("cron: AuditImages: auditing listings with audit_images=true (synchronous fallback)")
 
 	if r.KimiAPIKey == "" {
-		log.Println("[cron] AuditImages: KimiAPIKey not set, skipping")
+		slog.Info("cron: AuditImages: KimiAPIKey not set, skipping")
 		return
 	}
 
 	// Query listings that need image audit
-	rows, err := r.DB.Query(
+	rows, err := r.DB.QueryContext(context.Background(),
 		`SELECT id FROM listings WHERE audit_images = true ORDER BY id`,
 	)
 	if err != nil {
-		log.Printf("[cron] AuditImages: query error: %v", err)
+		slog.Error("cron: AuditImages: query error", "error", err)
 		return
 	}
 	defer rows.Close()
@@ -472,18 +525,18 @@ func (r *Runner) RunAuditImages() {
 	for rows.Next() {
 		var id int
 		if err := rows.Scan(&id); err != nil {
-			log.Printf("[cron] AuditImages: scan error: %v", err)
+			slog.Error("cron: AuditImages: scan error", "error", err)
 			continue
 		}
 		listingIDs = append(listingIDs, id)
 	}
 	if err = rows.Err(); err != nil {
-		log.Printf("[cron] AuditImages: rows error: %v", err)
+		slog.Error("cron: AuditImages: rows error", "error", err)
 		return
 	}
 
 	if len(listingIDs) == 0 {
-		log.Println("[cron] AuditImages: no listings with audit_images=true")
+		slog.Info("cron: AuditImages: no listings with audit_images=true")
 		return
 	}
 
@@ -491,20 +544,20 @@ func (r *Runner) RunAuditImages() {
 	maxReasonLen := 512
 	totalAudited := 0
 
-	log.Printf("[cron] AuditImages: found %d listing(s) to audit", len(listingIDs))
+	slog.Info("cron: AuditImages: found {count} listing(s)", "count", len(listingIDs))
 
 	for _, listingID := range listingIDs {
-		log.Printf("[cron] AuditImages: auditing listing id=%d", listingID)
+		slog.Info("cron: AuditImages: auditing listing", "listing_id", listingID)
 
 		// Fetch media rows for this listing (same query as auditImagesForListing in ai_handler)
-		mediaRows, err := r.DB.Query(
+		mediaRows, err := r.DB.QueryContext(context.Background(),
 			`SELECT id, media_url FROM media_manager
 			 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
 			 AND media_url LIKE 'media/img/%'
 			 AND (status IS NULL OR status != 'to_be_deleted')
 			 ORDER BY id`, listingID)
 		if err != nil {
-			log.Printf("[cron] AuditImages: media query error for listing %d: %v", listingID, err)
+			slog.Info("cron: AuditImages: media query error for listing %d: %v", "a", listingID, "b", err)
 			continue
 		}
 
@@ -516,7 +569,7 @@ func (r *Runner) RunAuditImages() {
 		for mediaRows.Next() {
 			var mi mediaItem
 			if err := mediaRows.Scan(&mi.ID, &mi.MediaURL); err != nil {
-				log.Printf("[cron] AuditImages: media scan error: %v", err)
+				slog.Error("cron: AuditImages: media scan error", "error", err)
 				continue
 			}
 			items = append(items, mi)
@@ -525,13 +578,13 @@ func (r *Runner) RunAuditImages() {
 
 		if len(items) == 0 {
 			// No images to audit — mark listing as done
-			r.DB.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
-			log.Printf("[cron] AuditImages: listing %d: no images to audit, set audit_images=false", listingID)
+			r.DB.ExecContext(context.Background(), `UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+			slog.Error("cron: AuditImages: listing %d: no images to audit, set audit_images=false", "error", listingID)
 			r.notifyImageAuditResults(listingID, true, "No images to audit")
 			continue
 		}
 
-		log.Printf("[cron] AuditImages: listing %d: %d image(s)", listingID, len(items))
+		slog.Info("cron: AuditImages: listing has images", "listing_id", listingID, "count", len(items))
 		allPassed := true
 
 		for _, item := range items {
@@ -541,8 +594,8 @@ func (r *Runner) RunAuditImages() {
 
 			result, apiErr := r.callKimiVision(filePath)
 			if apiErr != nil {
-				log.Printf("[cron] AuditImages: media id=%d API error: %v", item.ID, apiErr)
-				r.DB.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				slog.Error("cron: AuditImages: media API error", "media_id", item.ID, "error", apiErr)
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					fmt.Sprintf("API error: %v", apiErr)[:min(len(fmt.Sprintf("API error: %v", apiErr)), maxReasonLen)], item.ID)
 				allPassed = false
 				totalAudited++
@@ -557,29 +610,29 @@ func (r *Runner) RunAuditImages() {
 				if len(reason) > maxReasonLen {
 					reason = reason[:maxReasonLen]
 				}
-				log.Printf("[cron] AuditImages: media id=%d FAIL: %s", item.ID, reason)
-				r.DB.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+				slog.Info("cron: AuditImages: media FAIL", "media_id", item.ID, "reason", reason)
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
 					reason, item.ID)
 				allPassed = false
 			} else {
-				log.Printf("[cron] AuditImages: media id=%d pass", item.ID)
-				r.DB.Exec(`UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, item.ID)
+				slog.Info("cron: AuditImages: media pass", "media_id", item.ID)
+				r.DB.ExecContext(context.Background(), `UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, item.ID)
 			}
 			totalAudited++
 		}
 
 		if allPassed {
-			r.DB.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
-			log.Printf("[cron] AuditImages: listing %d: all passed, set audit_images=false", listingID)
+			r.DB.ExecContext(context.Background(), `UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+			slog.Error("cron: AuditImages: listing %d: all passed, set audit_images=false", "error", listingID)
 		} else {
-			log.Printf("[cron] AuditImages: listing %d: at least one fail, audit_images left true", listingID)
+			slog.Error("cron: AuditImages: listing %d: at least one fail, audit_images left true", "error", listingID)
 		}
 
 		// Send email notification (mirrors PHP send_post_status_update_email)
 		r.notifyImageAuditResults(listingID, allPassed, "")
 	}
 
-	log.Printf("[cron] AuditImages: done, audited %d media file(s)", totalAudited)
+	slog.Error("cron: AuditImages: done, audited %d media file(s)", "error", totalAudited)
 }
 
 // callKimiVision sends one image to Kimi (Moonshot) for content moderation.
@@ -691,27 +744,27 @@ type kimiVisionResult struct {
 // to the listing owner. Mirrors PHP send_post_status_update_email().
 func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message string) {
 	var email, title, titleEn, titleIt string
-	err := r.DB.QueryRow(
+	err := r.DB.QueryRowContext(context.Background(),
 		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '') FROM listings l
 		 JOIN users u ON u.id = l.responsable_id
 		 WHERE l.id = $1`, listingID,
 	).Scan(&email, &title, &titleEn, &titleIt)
 	if err != nil {
-		log.Printf("[cron] notifyImageAuditResults: query error for listing %d: %v", listingID, err)
+		slog.Info("cron: notifyImageAuditResults: query error for listing %d: %v", "a", listingID, "b", err)
 		return
 	}
 	if email == "" {
-		log.Printf("[cron] notifyImageAuditResults: listing %d: no email for owner", listingID)
+		slog.Error("cron: notifyImageAuditResults: listing %d: no email for owner", "error", listingID)
 		return
 	}
 
 	// Fetch image audit results for the email
-	rows, err := r.DB.Query(
+	rows, err := r.DB.QueryContext(context.Background(),
 		`SELECT id, media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager
 		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
 		 ORDER BY id`, listingID)
 	if err != nil {
-		log.Printf("[cron] notifyImageAuditResults: media query error: %v", err)
+		slog.Error("cron: notifyImageAuditResults: media query error", "error", err)
 		return
 	}
 	defer rows.Close()
@@ -725,7 +778,7 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 		var id int
 		var mediaURL, auditStatus, reason string
 		if err := rows.Scan(&id, &mediaURL, &auditStatus, &reason); err != nil {
-			log.Printf("[cron] notifyImageAuditResults: scan error: %v", err)
+			slog.Error("cron: notifyImageAuditResults: scan error", "error", err)
 			continue
 		}
 		n++
@@ -792,7 +845,7 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 
 	// Send the image audit results email
 	if sendErr := r.EmailService.SendImageAuditResults(email, imagesStatus); sendErr != nil {
-		log.Printf("[cron] notifyImageAuditResults: send error for listing %d: %v", listingID, sendErr)
+		slog.Info("cron: notifyImageAuditResults: send error for listing %d: %v", "a", listingID, "b", sendErr)
 	}
 
 	// Also send post status update if applicable
@@ -807,8 +860,8 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 	}
 	listingURL := r.Cfg.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
 	if sendErr := r.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbsHtml, baseURL); sendErr != nil {
-		log.Printf("[cron] notifyImageAuditResults: status update send error for listing %d: %v", listingID, sendErr)
+		slog.Info("cron: notifyImageAuditResults: status update send error for listing %d: %v", "a", listingID, "b", sendErr)
 	}
 
-	log.Printf("[cron] notifyImageAuditResults: email sent for listing %d (status=%s)", listingID, status)
+	slog.Info("cron: notifyImageAuditResults: email sent for listing %d (status=%s)", "a", listingID, "b", status)
 }

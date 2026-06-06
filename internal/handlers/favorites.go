@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -32,23 +32,23 @@ func (h *FavoritesHandler) ToggleFavorite(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	isFav, err := h.FavoriteModel.IsFavorited(userID, listingID)
+	isFav, err := h.FavoriteModel.IsFavorited(r.Context(), userID, listingID)
 	if err != nil {
-		log.Printf("toggle favorite: check error: %v", err)
+		slog.Error("toggle favorite: check error", "error", err)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Gabim i brendshëm"})
 		return
 	}
 
 	if isFav {
-		if err := h.FavoriteModel.Remove(userID, listingID); err != nil {
-			log.Printf("toggle favorite: remove error: %v", err)
+		if err := h.FavoriteModel.Remove(r.Context(), userID, listingID); err != nil {
+			slog.Error("toggle favorite: remove error", "error", err)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Gabim gjatë heqjes"})
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]interface{}{"favorited": false})
 	} else {
-		if err := h.FavoriteModel.Add(userID, listingID); err != nil {
-			log.Printf("toggle favorite: add error: %v", err)
+		if err := h.FavoriteModel.Add(r.Context(), userID, listingID); err != nil {
+			slog.Error("toggle favorite: add error", "error", err)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Gabim gjatë shtimit"})
 			return
 		}
@@ -66,9 +66,9 @@ func (h *FavoritesHandler) ListFavoriteIDs(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	ids, err := h.FavoriteModel.GetIDs(userID)
+	ids, err := h.FavoriteModel.GetIDs(r.Context(), userID)
 	if err != nil {
-		log.Printf("list favorites: %v", err)
+		slog.Error("list favorites", "error", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{"ids": []int{}})
 		return
 	}
@@ -86,9 +86,9 @@ func (h *FavoritesHandler) ListFavoriteListings(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	listings, err := h.FavoriteModel.GetByUser(userID)
+	listings, err := h.FavoriteModel.GetByUser(r.Context(), userID)
 	if err != nil {
-		log.Printf("list favorite listings: %v", err)
+		slog.Error("list favorite listings", "error", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim i brendshëm"})
 		return
 	}

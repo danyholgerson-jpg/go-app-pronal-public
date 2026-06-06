@@ -8,14 +8,15 @@ import (
 // CacheItem holds a cached response.
 type CacheItem struct {
 	Data      []byte
+	Object    interface{}
 	ExpiresAt time.Time
 }
 
 // Cache is a simple in-memory cache for API responses.
 type Cache struct {
-	mu       sync.RWMutex
-	items    map[string]*CacheItem
-	defaultTTL time.Duration
+	mu              sync.RWMutex
+	items           map[string]*CacheItem
+	defaultTTL      time.Duration
 	cleanupInterval time.Duration
 }
 
@@ -45,6 +46,21 @@ func (c *Cache) Get(key string) []byte {
 	return item.Data
 }
 
+// GetObject returns cached data as an interface{}, or nil if not found.
+func (c *Cache) GetObject(key string) interface{} {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	item, ok := c.items[key]
+	if !ok {
+		return nil
+	}
+	if time.Now().After(item.ExpiresAt) {
+		return nil
+	}
+	return item.Object
+}
+
 // Set stores data in the cache with the default TTL.
 func (c *Cache) Set(key string, data []byte) {
 	c.mu.Lock()
@@ -52,6 +68,17 @@ func (c *Cache) Set(key string, data []byte) {
 
 	c.items[key] = &CacheItem{
 		Data:      data,
+		ExpiresAt: time.Now().Add(c.defaultTTL),
+	}
+}
+
+// SetObject stores an arbitrary object in the cache with the default TTL.
+func (c *Cache) SetObject(key string, obj interface{}) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.items[key] = &CacheItem{
+		Object:    obj,
 		ExpiresAt: time.Now().Add(c.defaultTTL),
 	}
 }

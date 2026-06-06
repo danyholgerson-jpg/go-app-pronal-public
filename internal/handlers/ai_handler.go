@@ -2,12 +2,13 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -54,9 +55,9 @@ type deepSeekMessage struct {
 }
 
 type deepSeekRequest struct {
-	Model       string            `json:"model"`
-	Messages    []deepSeekMessage `json:"messages"`
-	MaxTokens   int               `json:"max_tokens"`
+	Model     string            `json:"model"`
+	Messages  []deepSeekMessage `json:"messages"`
+	MaxTokens int               `json:"max_tokens"`
 }
 
 type deepSeekResponse struct {
@@ -120,7 +121,7 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := h.callDeepSeek(systemPrompt, userPrompt, 1024)
 	if err != nil {
-		log.Printf("ai suggest: deepseek error: %v", err)
+		slog.Error("ai suggest: deepseek error", "error", err)
 		json.NewEncoder(w).Encode(SuggestResponse{
 			Status:  "error",
 			Message: "Could not get a suggestion right now.",
@@ -133,7 +134,7 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		ImprovedDescription string `json:"improved_description"`
 	}
 	if err := json.Unmarshal([]byte(resp), &result); err != nil {
-		log.Printf("ai suggest: parse error: %v, raw: %s", err, resp)
+		slog.Error("ai suggest: parse error", "error", err, "raw", resp)
 		json.NewEncoder(w).Encode(SuggestResponse{
 			Status:  "error",
 			Message: "Could not understand suggestion response.",
@@ -190,7 +191,7 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := h.callDeepSeek(systemPrompt, userPrompt, 1024)
 	if err != nil {
-		log.Printf("ai translate: deepseek error: %v", err)
+		slog.Error("ai translate: deepseek error", "error", err)
 		json.NewEncoder(w).Encode(TranslateResponse{
 			Status:  "error",
 			Message: "Could not get a translation right now.",
@@ -205,7 +206,7 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 		DescriptionItalian string `json:"description_italian"`
 	}
 	if err := json.Unmarshal([]byte(resp), &result); err != nil {
-		log.Printf("ai translate: parse error: %v, raw: %s", err, resp)
+		slog.Error("ai translate: parse error", "error", err, "raw", resp)
 		json.NewEncoder(w).Encode(TranslateResponse{
 			Status:  "error",
 			Message: "Could not understand translation response.",
@@ -298,12 +299,12 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 	var title, description, titleEn, descEn sql.NullString
 	var responsableID sql.NullInt64
 	var pendingCredits int
-	err = db.QueryRow(
+	err = db.QueryRowContext(r.Context(),
 		`SELECT title, description, title_english, description_english, responsable_id, pending_credits FROM listings WHERE id = $1 AND status = 'pending'`,
 		id,
 	).Scan(&title, &description, &titleEn, &descEn, &responsableID, &pendingCredits)
 	if err != nil {
-		log.Printf("ask review: fetch error: %v", err)
+		slog.Error("ask review: fetch error", "error", err)
 		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Listing not found or not pending."})
 		return
 	}
@@ -332,7 +333,7 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 	if responsableIDInt != uid {
 		// Check if user is agency manager for this listing
 		var isManager bool
-		db.QueryRow(
+		db.QueryRowContext(r.Context(),
 			`SELECT 1 FROM agencies a
 			 JOIN "groups" g ON g.agency_id = a.id
 			 JOIN group_members gm ON gm.group_id = g.id AND gm.status = 'active'
@@ -349,7 +350,7 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 	useAgencyCredits := false
 	var agencyID *int
 	var agencyIdVal int
-	err = db.QueryRow(
+	err = db.QueryRowContext(r.Context(),
 		`SELECT g.agency_id FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
 		 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
@@ -367,7 +368,7 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 	creditSvc := services.NewCreditService(db)
 	if useAgencyCredits && agencyID != nil {
 		if ok, deductErr := creditSvc.UseCredits(&uid, agencyID, askReviewCost, "use_ask_review", &id); deductErr != nil {
-			log.Printf("ask review: deduct agency credit error: %v", deductErr)
+			slog.Error("ask review: deduct agency credit error", "error", deductErr)
 			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Could not deduct credit."})
 			return
 		} else if !ok {
@@ -376,7 +377,7 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		if ok, deductErr := creditSvc.UseCredits(&uid, nil, askReviewCost, "use_ask_review", &id); deductErr != nil {
-			log.Printf("ask review: deduct user credit error: %v", deductErr)
+			slog.Error("ask review: deduct user credit error", "error", deductErr)
 			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Could not deduct credit."})
 			return
 		} else if !ok {
@@ -422,7 +423,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 
 	resp, err := h.callDeepSeek(systemPrompt, userContent, 512)
 	if err != nil {
-		log.Printf("ask review: deepseek error: %v", err)
+		slog.Error("ask review: deepseek error", "error", err)
 		sendError("Review service error.")
 		return
 	}
@@ -432,7 +433,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 		Reason string `json:"reason,omitempty"`
 	}
 	if err := json.Unmarshal([]byte(resp), &modResult); err != nil {
-		log.Printf("ask review: parse error: %v, raw: %s", err, resp)
+		slog.Error("ask review: parse error", "error", err, "raw", resp)
 		sendError("Could not understand review response.")
 		return
 	}
@@ -449,7 +450,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			// Determine if the listing owner is in an agency
 			var ownerAgencyID *int
 			var ownerAgencyIdVal int
-			err := db.QueryRow(
+			err := db.QueryRowContext(r.Context(),
 				`SELECT g.agency_id FROM group_members gm
 				 JOIN "groups" g ON g.id = gm.group_id
 				 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
@@ -466,9 +467,9 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			}
 		}
 
-		_, dbErr := db.Exec(`UPDATE listings SET status = 'non_accepted', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)
+		_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'non_accepted', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)
 		if dbErr != nil {
-			log.Printf("ask review: reject update error: %v", dbErr)
+			slog.Error("ask review: reject update error", "error", dbErr)
 		}
 		json.NewEncoder(w).Encode(map[string]string{
 			"status":     "error",
@@ -482,16 +483,16 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 		// Text moderation passed — now audit images via Kimi if available
 		allImagesPassed := true
 		if h.KimiAPIKey != "" {
-			allImagesPassed = h.auditImagesForListing(db, id)
+			allImagesPassed = h.auditImagesForListing(r.Context(), db, id)
 		}
 
 		if allImagesPassed {
 			// Success: set pending_credits = 0 (credits consumed), status = active
 			validFrom := time.Now().Format("2006-01-02")
 			validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
-			_, dbErr := db.Exec(`UPDATE listings SET status = 'active', pending_credits = 0, audit_images = false, valid_from = $1, valid_until = $2, subscription_valid_until = $2, updated_at = NOW() WHERE id = $3`, validFrom, validUntil, id)
+			_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'active', pending_credits = 0, audit_images = false, valid_from = $1, valid_until = $2, subscription_valid_until = $2, updated_at = NOW() WHERE id = $3`, validFrom, validUntil, id)
 			if dbErr != nil {
-				log.Printf("ask review: update error: %v", dbErr)
+				slog.Error("ask review: update error", "error", dbErr)
 				sendError("Failed to update listing status.")
 				return
 			}
@@ -504,9 +505,9 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			// Image audit failed: refund the ask_review credit too (like PHP)
 			refundAskReviewCredit()
 
-			_, dbErr := db.Exec(`UPDATE listings SET status = 'rejected', reason_not_accepted = 'Image(s) failed content moderation', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
+			_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'rejected', reason_not_accepted = 'Image(s) failed content moderation', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
 			if dbErr != nil {
-				log.Printf("ask review: image audit reject error: %v", dbErr)
+				slog.Error("ask review: image audit reject error", "error", dbErr)
 			}
 			json.NewEncoder(w).Encode(map[string]string{
 				"status":     "error",
@@ -625,15 +626,15 @@ func (h *AIHandler) callKimiVision(imagePath string) (*kimiVisionResult, error) 
 // auditImagesForListing audits all un-audited images for a listing via Kimi Vision.
 // Returns true if all passed, false if any failed.
 // Mirrors PHP immediate_review.php and cron_job_audit_images.php logic.
-func (h *AIHandler) auditImagesForListing(db *sql.DB, listingID int) bool {
-	rows, err := db.Query(
+func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listingID int) bool {
+	rows, err := db.QueryContext(ctx,
 		`SELECT id, media_url FROM media_manager
 		 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
 		 AND media_url LIKE 'media/img/%'
 		 AND (status IS NULL OR status != 'to_be_deleted')
 		 ORDER BY id`, listingID)
 	if err != nil {
-		log.Printf("audit images: query error: %v", err)
+		slog.Error("audit images: query error", "error", err)
 		return false
 	}
 	defer rows.Close()
@@ -646,14 +647,14 @@ func (h *AIHandler) auditImagesForListing(db *sql.DB, listingID int) bool {
 	for rows.Next() {
 		var mr mediaRow
 		if err := rows.Scan(&mr.ID, &mr.MediaURL); err != nil {
-			log.Printf("audit images: scan error: %v", err)
+			slog.Error("audit images: scan error", "error", err)
 			continue
 		}
 		mediaRows = append(mediaRows, mr)
 	}
 
 	if len(mediaRows) == 0 {
-		db.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+		db.ExecContext(ctx, `UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
 		return true
 	}
 
@@ -669,8 +670,8 @@ func (h *AIHandler) auditImagesForListing(db *sql.DB, listingID int) bool {
 
 		result, err := h.callKimiVision(filePath)
 		if err != nil {
-			log.Printf("audit images: media id=%d Kimi error: %v", mr.ID, err)
-			db.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			slog.Error("audit images: Kimi error", "media_id", mr.ID, "error", err)
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				fmt.Sprintf("API error: %v", err), mr.ID)
 			allPassed = false
 			continue
@@ -684,18 +685,18 @@ func (h *AIHandler) auditImagesForListing(db *sql.DB, listingID int) bool {
 			if len(reason) > 512 {
 				reason = reason[:512]
 			}
-			log.Printf("audit images: media id=%d FAIL: %s", mr.ID, reason)
-			db.Exec(`UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			slog.Warn("audit images: media FAIL", "media_id", mr.ID, "reason", reason)
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'fail', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				reason, mr.ID)
 			allPassed = false
 		} else {
-			log.Printf("audit images: media id=%d pass", mr.ID)
-			db.Exec(`UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, mr.ID)
+			slog.Info("audit images: media pass", "media_id", mr.ID)
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'pass', to_audit = false WHERE id = $1`, mr.ID)
 		}
 	}
 
 	if allPassed {
-		db.Exec(`UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
+		db.ExecContext(ctx, `UPDATE listings SET audit_images = false WHERE id = $1`, listingID)
 	}
 
 	return allPassed

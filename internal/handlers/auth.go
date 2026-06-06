@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -17,11 +18,11 @@ import (
 
 // AuthHandler holds dependencies for authentication handlers.
 type AuthHandler struct {
-	UserModel         *models.UserModel
-	TemplateDir       string
-	GoogleClientID    string
+	UserModel          *models.UserModel
+	TemplateDir        string
+	GoogleClientID     string
 	GoogleClientSecret string
-	AppURL            string
+	AppURL             string
 }
 
 // LoginPage renders the login form.
@@ -56,7 +57,7 @@ func (h *AuthHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.UserModel.Authenticate(login, password)
+	user, err := h.UserModel.Authenticate(r.Context(), login, password)
 	if err != nil {
 		errMsg := getLocalised(lang, "auth", "invalid_credentials", "Invalid username/email or password.")
 		h.renderTemplate(w, r, "login.html", map[string]interface{}{
@@ -126,9 +127,9 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	} else if !strings.Contains(email, "@") {
 		errors["email"] = getLocalised(lang, "auth", "invalid_email", "Please enter a valid email address.")
 	} else {
-		unique, err := h.UserModel.CheckEmailUniqueness(email)
+		unique, err := h.UserModel.CheckEmailUniqueness(r.Context(), email)
 		if err != nil {
-			log.Printf("email uniqueness check error: %v", err)
+			slog.Error("email uniqueness check error", "error", err)
 		} else if !unique {
 			errors["email"] = getLocalised(lang, "auth", "email_taken", "This email is already registered.")
 		}
@@ -136,9 +137,9 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if username == "" {
 		errors["username"] = getLocalised(lang, "auth", "required", "This field is required.")
 	} else {
-		unique, err := h.UserModel.CheckUsernameUniqueness(username)
+		unique, err := h.UserModel.CheckUsernameUniqueness(r.Context(), username)
 		if err != nil {
-			log.Printf("username uniqueness check error: %v", err)
+			slog.Error("username uniqueness check error", "error", err)
 		} else if !unique {
 			errors["username"] = getLocalised(lang, "auth", "username_taken", "This username is already taken.")
 		}
@@ -179,7 +180,7 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 
 	hash, err := models.HashPassword(password)
 	if err != nil {
-		log.Printf("password hash error: %v", err)
+		slog.Error("password hash error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -200,15 +201,15 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		Lang:         lang,
 	}
 
-	userID, err := h.UserModel.Create(user)
+	userID, err := h.UserModel.Create(r.Context(), user)
 	if err != nil {
-		log.Printf("create user error: %v", err)
+		slog.Error("create user error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	if crErr := h.grantInitialCredits(userID); crErr != nil {
-		log.Printf("grant initial credits error: %v", crErr)
+	if crErr := h.grantInitialCredits(r.Context(), userID); crErr != nil {
+		slog.Error("grant initial credits error", "error", crErr)
 	}
 
 	middleware.SetUserID(w, r, userID)
@@ -217,15 +218,15 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
-func (h *AuthHandler) grantInitialCredits(userID int) error {
-	_, err := h.UserModel.DB.Exec(
+func (h *AuthHandler) grantInitialCredits(ctx context.Context, userID int) error {
+	_, err := h.UserModel.DB.ExecContext(ctx,
 		`INSERT INTO credits (user_id, credits) VALUES ($1, $2)
 		 ON CONFLICT (user_id, agency_id) WHERE agency_id IS NULL
 		 DO UPDATE SET credits = credits.credits + $2`,
 		userID, 10,
 	)
 	if err != nil {
-		_, err2 := h.UserModel.DB.Exec(
+		_, err2 := h.UserModel.DB.ExecContext(ctx,
 			`INSERT INTO credits (user_id, credits) VALUES ($1, $2)`,
 			userID, 10,
 		)
@@ -241,7 +242,7 @@ func (h *AuthHandler) grantInitialCredits(userID int) error {
 // GoogleLogin redirects the user to Google OAuth consent screen.
 func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	if h.GoogleClientID == "" || h.GoogleClientSecret == "" {
-		log.Printf("Google OAuth is not configured")
+		slog.Warn("Google OAuth is not configured")
 		http.Error(w, "Google OAuth is not configured", http.StatusServiceUnavailable)
 		return
 	}
@@ -262,14 +263,14 @@ func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	// Handle cancellation / error from Google
 	if errParam := r.URL.Query().Get("error"); errParam != "" {
-		log.Printf("Google callback: user cancelled or error: %s", errParam)
+		slog.Info("Google callback: user cancelled or error", "value", errParam)
 		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 		return
 	}
 
 	code := r.URL.Query().Get("code")
 	if code == "" {
-		log.Printf("Google callback: missing authorization code")
+		slog.Warn("Google callback: missing authorization code")
 		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 		return
 	}
@@ -277,7 +278,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	// Exchange code for access token
 	tokenResp, err := h.exchangeGoogleCode(code)
 	if err != nil {
-		log.Printf("google token exchange error: %v", err)
+		slog.Error("google token exchange error", "error", err)
 		http.Error(w, "Failed to authenticate with Google", http.StatusInternalServerError)
 		return
 	}
@@ -285,7 +286,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	// Fetch user info
 	googleUser, err := h.fetchGoogleUserInfo(tokenResp.AccessToken)
 	if err != nil {
-		log.Printf("google user info error: %v", err)
+		slog.Error("google user info error", "error", err)
 		http.Error(w, "Failed to get user info from Google", http.StatusInternalServerError)
 		return
 	}
@@ -297,13 +298,13 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Find or create user
-	user, err := h.UserModel.FindByEmail(email)
+	user, err := h.UserModel.FindByEmail(r.Context(), email)
 	if err != nil {
 		// Create new user from Google data
 		username := strings.Split(email, "@")[0]
 		baseUsername := username
 		for i := 1; ; i++ {
-			unique, chkErr := h.UserModel.CheckUsernameUniqueness(username)
+			unique, chkErr := h.UserModel.CheckUsernameUniqueness(r.Context(), username)
 			if chkErr != nil {
 				break
 			}
@@ -316,7 +317,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		randomPass, _ := models.GenerateRandomToken(16)
 		hash, hashErr := models.HashPassword(randomPass)
 		if hashErr != nil {
-			log.Printf("hash password error: %v", hashErr)
+			slog.Error("hash password error", "error", hashErr)
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -332,20 +333,20 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 			Lang:          "sq",
 		}
 
-		userID, createErr := h.UserModel.Create(newUser)
+		userID, createErr := h.UserModel.Create(r.Context(), newUser)
 		if createErr != nil {
-			log.Printf("create google user error: %v", createErr)
+			slog.Error("create google user error", "error", createErr)
 			http.Error(w, "Failed to create account", http.StatusInternalServerError)
 			return
 		}
 		newUser.ID = userID
 		user = newUser
 
-		if crErr := h.grantInitialCredits(userID); crErr != nil {
-			log.Printf("grant credits error: %v", crErr)
+		if crErr := h.grantInitialCredits(r.Context(), userID); crErr != nil {
+			slog.Error("grant credits error", "error", crErr)
 		}
 
-		log.Printf("New user created via Google OAuth: %s (id=%d)", email, userID)
+		slog.Info("New user created via Google OAuth: ", "email", email, "user_id", userID)
 	}
 
 	middleware.SetUserID(w, r, user.ID)
@@ -456,14 +457,14 @@ func (h *AuthHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmp
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)
 	if err != nil {
-		log.Printf("template parse error (%s): %v", tmpl, err)
+		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("template execute error (%s): %v", tmpl, err)
+		slog.Error("template execute error", "template", tmpl, "error", err)
 	}
 }
 
@@ -471,16 +472,16 @@ func (h *AuthHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmp
 func getLocalised(lang, category, key, fallback string) string {
 	messages := map[string]map[string]map[string]string{
 		"auth": {
-			"required":           {"en": "This field is required.", "al": "Kjo fushë është e detyrueshme.", "it": "Questo campo è obbligatorio."},
-			"fields_required":    {"en": "All fields are required.", "al": "Të gjitha fushat janë të detyrueshme.", "it": "Tutti i campi sono obbligatori."},
+			"required":            {"en": "This field is required.", "al": "Kjo fushë është e detyrueshme.", "it": "Questo campo è obbligatorio."},
+			"fields_required":     {"en": "All fields are required.", "al": "Të gjitha fushat janë të detyrueshme.", "it": "Tutti i campi sono obbligatori."},
 			"invalid_credentials": {"en": "Invalid username/email or password.", "al": "Emër përdoruesi/email ose fjalëkalim i gabuar.", "it": "Username/email o password non validi."},
-			"invalid_email":      {"en": "Please enter a valid email address.", "al": "Ju lutemi shkruani një adresë email të vlefshme.", "it": "Inserisci un indirizzo email valido."},
-			"email_taken":        {"en": "This email is already registered.", "al": "Ky email është tashmë i regjistruar.", "it": "Questa email è già registrata."},
-			"username_taken":     {"en": "This username is already taken.", "al": "Ky emër përdoruesi është i zënë.", "it": "Questo username è già in uso."},
-			"phone_required":     {"en": "Phone number is required for agents.", "al": "Numri i telefonit është i detyrueshëm për agjentët.", "it": "Il numero di telefono è obbligatorio per gli agenti."},
-			"password_min":       {"en": "Password must be at least 8 characters.", "al": "Fjalëkalimi duhet të ketë të paktën 8 karaktere.", "it": "La password deve contenere almeno 8 caratteri."},
-			"passwords_mismatch": {"en": "Passwords do not match.", "al": "Fjalëkalimet nuk përputhen.", "it": "Le password non corrispondono."},
-			"terms_required":     {"en": "You must agree to the terms and conditions.", "al": "Duhet të pranoni termat dhe kushtet.", "it": "Devi accettare i termini e le condizioni."},
+			"invalid_email":       {"en": "Please enter a valid email address.", "al": "Ju lutemi shkruani një adresë email të vlefshme.", "it": "Inserisci un indirizzo email valido."},
+			"email_taken":         {"en": "This email is already registered.", "al": "Ky email është tashmë i regjistruar.", "it": "Questa email è già registrata."},
+			"username_taken":      {"en": "This username is already taken.", "al": "Ky emër përdoruesi është i zënë.", "it": "Questo username è già in uso."},
+			"phone_required":      {"en": "Phone number is required for agents.", "al": "Numri i telefonit është i detyrueshëm për agjentët.", "it": "Il numero di telefono è obbligatorio per gli agenti."},
+			"password_min":        {"en": "Password must be at least 8 characters.", "al": "Fjalëkalimi duhet të ketë të paktën 8 karaktere.", "it": "La password deve contenere almeno 8 caratteri."},
+			"passwords_mismatch":  {"en": "Passwords do not match.", "al": "Fjalëkalimet nuk përputhen.", "it": "Le password non corrispondono."},
+			"terms_required":      {"en": "You must agree to the terms and conditions.", "al": "Duhet të pranoni termat dhe kushtet.", "it": "Devi accettare i termini e le condizioni."},
 		},
 	}
 

@@ -1,19 +1,24 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
-	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/config"
 	"github.com/danyholgerson-jpg/pronal-go/internal/handlers"
 	"github.com/danyholgerson-jpg/pronal-go/internal/jobs"
+	"github.com/danyholgerson-jpg/pronal-go/internal/logger"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
+	"github.com/danyholgerson-jpg/pronal-go/internal/worker"
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
 )
@@ -21,12 +26,27 @@ import (
 func main() {
 	cfg := config.Load()
 
-	// Initialise session middleware
-	middleware.InitSession(cfg.SessionSecret)
+	// Initialise structured JSON logging
+	logger.Init(cfg.AppEnv)
+	slog.Info("starting PronaAL server", "env", cfg.AppEnv, "port", cfg.Port)
+
+	// Initialise session middleware — try Redis first, fall back to in-memory
+	if cfg.RedisURL == "" {
+		cfg.RedisURL = "redis://localhost:6379/0"
+	}
+	redisStore, err := middleware.NewRedisSessionStore(cfg.RedisURL)
+	if err != nil {
+		slog.Warn("session store: Redis unavailable, falling back to in-memory", "error", err)
+		middleware.InitSession(cfg.SessionSecret, nil)
+	} else {
+		middleware.InitSession(cfg.SessionSecret, redisStore)
+		slog.Info("session store: Redis")
+	}
 
 	// Initialise database
 	if err := models.InitDB(cfg.DatabaseURL); err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+		slog.Error("failed to connect to database", "error", err)
+		os.Exit(1)
 	}
 	defer models.CloseDB()
 
@@ -51,6 +71,7 @@ func main() {
 		UserModel:     userModel,
 		TemplateDir:   tmplDir,
 		ListingsCache: middleware.NewCache(30*time.Second, 60*time.Second),
+		DetailCache:   middleware.NewCache(60*time.Second, 5*time.Minute),
 	}
 
 	dashboardHandler := &handlers.DashboardHandler{
@@ -61,6 +82,7 @@ func main() {
 		EmailService:  emailService,
 		TemplateDir:   tmplDir,
 		AppURL:        cfg.AppURL,
+		MediaDir:      cfg.MediaDir,
 	}
 
 	authHandler := &handlers.AuthHandler{
@@ -77,6 +99,7 @@ func main() {
 		ListingModel:  listingModel,
 		CreditService: creditService,
 		TemplateDir:   tmplDir,
+		MediaDir:      cfg.MediaDir,
 	}
 
 	stripeHandler := &handlers.StripeHandler{
@@ -110,6 +133,7 @@ func main() {
 		ListingModel: listingModel,
 		UserModel:    userModel,
 		EmailService: emailService,
+		MediaDir:     cfg.MediaDir,
 	}
 
 	verifyHandler := &handlers.VerifyHandler{
@@ -120,6 +144,23 @@ func main() {
 
 	// Create job runner
 	jobRunner := jobs.NewRunner(db, cfg, deepSeekService, emailService, creditService, cfg.KimiAPIKey, "moonshot-v1-8k-vision-preview")
+
+	// Initialise async job queue and worker
+	redisClient, err := worker.NewRedisClient(cfg.RedisURL)
+	if err != nil {
+		slog.Warn("worker queue: Redis unavailable, jobs will run synchronously", "error", err)
+	} else {
+		queue := worker.NewQueue(redisClient)
+		jobRunner.Queue = queue
+
+		w := worker.NewWorker(queue)
+		w.Register("image_audit", worker.HandleImageAudit(db, cfg.KimiAPIKey, "moonshot-v1-8k-vision-preview", "/var/www/html/pronal"))
+		w.Register("property_sync", worker.HandlePropertySync(db, "static/uploads/properties"))
+		w.Start(context.Background(), 3)
+
+		// Shutdown worker on exit
+		defer w.Stop()
+	}
 
 	// Create router
 	geocodeHandler := &handlers.GeocodeHandler{}
@@ -139,12 +180,17 @@ func main() {
 	r := chi.NewRouter()
 
 	// Middleware
+	r.Use(middleware.RequestIDMiddleware)
 	r.Use(chimw.Logger)
 	r.Use(chimw.Recoverer)
 	r.Use(chimw.RealIP)
 	r.Use(middleware.GzipMiddleware)
 	r.Use(middleware.SessionMiddleware)
 	r.Use(middleware.CSRFMiddlewareWithCookie)
+
+	// Start background cleanup goroutines for expired CSRF tokens and sessions
+	go middleware.CleanupExpiredCSRFTokens(10 * time.Minute)
+	go middleware.CleanupExpiredSessions(10 * time.Minute)
 
 	// Static files with caching
 	fileServer := http.FileServer(http.Dir("static"))
@@ -175,9 +221,9 @@ func main() {
 
 	// Auth routes
 	r.Get("/auth/login", authHandler.LoginPage)
-	r.Post("/auth/login", authHandler.LoginSubmit)
+	r.With(middleware.RateLimitAuth).Post("/auth/login", authHandler.LoginSubmit)
 	r.Get("/auth/register", authHandler.RegisterPage)
-	r.Post("/auth/register", authHandler.RegisterSubmit)
+	r.With(middleware.RateLimitAuth).Post("/auth/register", authHandler.RegisterSubmit)
 	r.Get("/auth/logout", authHandler.Logout)
 	r.Get("/auth/google/login", authHandler.GoogleLogin)
 	r.Get("/auth/google/callback", authHandler.GoogleCallback)
@@ -197,20 +243,20 @@ func main() {
 	r.Get("/agency-posts", dashboardHandler.AgencyPostsPage)
 	r.Get("/agency-requests", dashboardHandler.AgencyRequestsPage)
 	r.Get("/manual", dashboardHandler.ManualPage)
-	r.Post("/api/posts/create", dashboardHandler.CreatePost)
-	r.Post("/api/posts/update", dashboardHandler.UpdatePost)
-	r.Post("/api/posts/create-simple", dashboardHandler.CreatePostSimple)
-	r.Post("/api/posts/update-simple", dashboardHandler.UpdatePostSimple)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/create", dashboardHandler.CreatePost)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/update", dashboardHandler.UpdatePost)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/create-simple", dashboardHandler.CreatePostSimple)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/update-simple", dashboardHandler.UpdatePostSimple)
 	r.Get("/edit-post/{id}", dashboardHandler.EditPostPage)
 	r.Get("/balance", dashboardHandler.BalancePage)
 	r.Get("/favorites", dashboardHandler.FavoritesPage)
-	r.Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
-	r.Post("/api/profile/send-verification-email", dashboardHandler.APISendVerificationEmail)
-	r.Post("/api/profile/verify-email-otp", dashboardHandler.APIVerifyEmailOTP)
-	r.Post("/api/posts/delete", dashboardHandler.APIDeletePost)
-	r.Post("/api/posts/revive", dashboardHandler.RevivePost)
-	r.Post("/api/posts/toggle-active", dashboardHandler.ToggleActive)
-	r.Post("/api/balance/transfer", dashboardHandler.APITransferCredits)
+	r.With(middleware.RateLimitAPI).Post("/api/profile/update", dashboardHandler.APIUpdateProfile)
+	r.With(middleware.RateLimitAPI).Post("/api/profile/send-verification-email", dashboardHandler.APISendVerificationEmail)
+	r.With(middleware.RateLimitAPI).Post("/api/profile/verify-email-otp", dashboardHandler.APIVerifyEmailOTP)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/delete", dashboardHandler.APIDeletePost)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/revive", dashboardHandler.RevivePost)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/toggle-active", dashboardHandler.ToggleActive)
+	r.With(middleware.RateLimitAPI).Post("/api/balance/transfer", dashboardHandler.APITransferCredits)
 
 	// Agency routes — Public profiles
 	r.Get("/agency/{id}", agencyHandler.AgencyProfile)
@@ -218,39 +264,39 @@ func main() {
 
 	// Agency routes — API
 	r.Get("/api/agencies", agencyHandler.APIListAgencies)
-	r.Post("/api/agency/create", agencyHandler.APICreateAgency)
-	r.Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/create", agencyHandler.APICreateAgency)
+	r.With(middleware.RateLimitAPI).Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
 	r.Get("/api/agency/{id}", agencyHandler.APIAgencyProfileJSON)
 
 	// Agency routes — AI features
-	r.Post("/api/agency/suggest-text", agencyHandler.APIAgencySuggestText)
-	r.Post("/api/agency/translate-text", agencyHandler.APIAgencyTranslateText)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/suggest-text", agencyHandler.APIAgencySuggestText)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/translate-text", agencyHandler.APIAgencyTranslateText)
 
 	// Agency routes — Logo upload
-	r.Post("/api/agency/{id}/logo", agencyHandler.APIAgencyUploadLogo)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/{id}/logo", agencyHandler.APIAgencyUploadLogo)
 
 	// Agency routes — Member management
 	r.Get("/api/agency/{id}/members", agencyHandler.APIAgencyMembers)
-	r.Post("/api/agency/{id}/invite", agencyHandler.APIInviteMember)
-	r.Delete("/api/agency/{id}/members/{userId}", agencyHandler.APIRemoveMember)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/{id}/invite", agencyHandler.APIInviteMember)
+	r.With(middleware.RateLimitAPI).Delete("/api/agency/{id}/members/{userId}", agencyHandler.APIRemoveMember)
 
 	// Agency routes — Management
-	r.Post("/api/agency/approve-member", agencyHandler.APIApproveMember)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/approve-member", agencyHandler.APIApproveMember)
 	r.Get("/api/agency/{id}/posts", agencyHandler.APIAgencyListPosts)
 
 	// Agency routes — Membership requests
-	r.Post("/api/agency/request-membership", agencyHandler.APIRequestMembership)
-	r.Post("/api/agency/cancel-request", agencyHandler.APICancelRequest)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/request-membership", agencyHandler.APIRequestMembership)
+	r.With(middleware.RateLimitAPI).Post("/api/agency/cancel-request", agencyHandler.APICancelRequest)
 
 	// Agency routes — Listing & user management
-	r.Post("/api/posts/change-responsable", agencyHandler.APIChangeResponsable)
-	r.Post("/api/user/upgrade", agencyHandler.APIUpgradeUser)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/change-responsable", agencyHandler.APIChangeResponsable)
+	r.With(middleware.RateLimitAPI).Post("/api/user/upgrade", agencyHandler.APIUpgradeUser)
 
 	// Simple user profile actions
-	r.Post("/api/user/upgrade-simple", dashboardHandler.APIUpgradeUserSimple)
-	r.Post("/api/user/delete-account-simple", dashboardHandler.APIDeleteAccountSimple)
-	r.Post("/api/user/send-password-otp", dashboardHandler.APISendPasswordOTP)
-	r.Post("/api/user/change-password-with-otp", dashboardHandler.APIChangePasswordWithOTP)
+	r.With(middleware.RateLimitAPI).Post("/api/user/upgrade-simple", dashboardHandler.APIUpgradeUserSimple)
+	r.With(middleware.RateLimitAPI).Post("/api/user/delete-account-simple", dashboardHandler.APIDeleteAccountSimple)
+	r.With(middleware.RateLimitAPI).Post("/api/user/send-password-otp", dashboardHandler.APISendPasswordOTP)
+	r.With(middleware.RateLimitAPI).Post("/api/user/change-password-with-otp", dashboardHandler.APIChangePasswordWithOTP)
 
 	// Stripe checkout routes
 	r.Get("/stripe/checkout", stripeHandler.StripeCheckout)
@@ -258,106 +304,110 @@ func main() {
 	r.Get("/api/credit-packs", stripeHandler.GetCreditPacks)
 
 	// NexaPay payment routes
-	r.Post("/payments/nexapay/create", nexapayHandler.HandleCreate)
+	r.With(middleware.RateLimitAPI).Post("/payments/nexapay/create", nexapayHandler.HandleCreate)
 	r.Post("/payments/nexapay/webhook", nexapayHandler.HandleWebhook)
 	r.Get("/payments/nexapay/success", nexapayHandler.HandleSuccess)
 	r.Get("/payments/nexapay/cancel", nexapayHandler.HandleCancel)
 
 	// Contact form
-	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)
+	r.With(middleware.RateLimitContact).Post("/property/{id}/contact", contactHandler.HandleContactForm)
 
 	// Sudo Admin routes
 	r.Get("/sdadlg", sudoAdminHandler.LoginPage)
-	r.Post("/sdadlg", sudoAdminHandler.LoginSubmit)
+	r.With(middleware.RateLimitAuth).Post("/sdadlg", sudoAdminHandler.LoginSubmit)
 	r.Get("/sdadotp", sudoAdminHandler.OTPPage)
-	r.Post("/sdadotp", sudoAdminHandler.OTPSubmit)
+	r.With(middleware.RateLimitAuth).Post("/sdadotp", sudoAdminHandler.OTPSubmit)
 	r.Get("/sdadvfy", sudoAdminHandler.VerifyPage)
-	r.Post("/sdadvfy", sudoAdminHandler.VerifySubmit)
+	r.With(middleware.RateLimitAuth).Post("/sdadvfy", sudoAdminHandler.VerifySubmit)
 	r.Get("/sdaddb", sudoAdminHandler.Dashboard)
 	r.Get("/sdadlgout", sudoAdminHandler.Logout)
 	r.Get("/sdadtbl", sudoAdminHandler.Tables)
 	r.Get("/sdadtbl/{tablename}", sudoAdminHandler.TableView)
 
-	// Debug: test post creation with file upload (TEMP - REMOVE LATER)
-	r.Post("/api/debug/test-upload", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/plain")
-		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			fmt.Fprintf(w, "ParseMultipartForm error: %v\n", err)
-			return
-		}
-		multipartNil := "false"
-		if r.MultipartForm == nil {
-			multipartNil = "true"
-		}
-		fmt.Fprintf(w, "MultipartForm nil: %s\n", multipartNil)
-		files := r.MultipartForm.File["media[]"]
-		fmt.Fprintf(w, "Files count: %d\n", len(files))
-		for i, fh := range files {
-			fmt.Fprintf(w, "File %d: %s (%d bytes)\n", i+1, fh.Filename, fh.Size)
-		}
-		fmt.Fprintf(w, "Form fields:\n")
-		for k, vs := range r.Form {
-			for _, v := range vs {
-				fmt.Fprintf(w, "  %s = %s\n", k, v)
-			}
-		}
-	})
-
 	// AI suggestion/translation proxy
-	r.Post("/api/ai/suggest", aiHandler.Suggest)
-	r.Post("/api/ai/translate", aiHandler.Translate)
+	r.With(middleware.RateLimitAPI).Post("/api/ai/suggest", aiHandler.Suggest)
+	r.With(middleware.RateLimitAPI).Post("/api/ai/translate", aiHandler.Translate)
 
 	// Ask for review proxy
-	r.Post("/api/posts/ask-review", aiHandler.AskReview)
+	r.With(middleware.RateLimitAPI).Post("/api/posts/ask-review", aiHandler.AskReview)
 
 	// Favorites
-	r.Post("/api/favorites/toggle", favoriteHandler.ToggleFavorite)
+	r.With(middleware.RateLimitAPI).Post("/api/favorites/toggle", favoriteHandler.ToggleFavorite)
 	r.Get("/api/favorites/ids", favoriteHandler.ListFavoriteIDs)
 	r.Get("/api/favorites/list", favoriteHandler.ListFavoriteListings)
 
 	// Cron job routes (protected — triggered via HTTP or internal)
-	r.Get("/cron/run-all", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/run-all", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunAll()
 		w.Write([]byte(`{"status":"ok","message":"All cron jobs completed"}`))
 	})
-	r.Get("/cron/properties-sync", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/properties-sync", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunPropertiesSync()
 		w.Write([]byte(`{"status":"ok","message":"Properties sync completed"}`))
 	})
-	r.Get("/cron/pending-review", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/pending-review", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunPendingReview()
 		w.Write([]byte(`{"status":"ok","message":"Pending review completed"}`))
 	})
-	r.Get("/cron/expire-listings", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/expire-listings", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunExpireListings()
 		w.Write([]byte(`{"status":"ok","message":"Expire listings completed"}`))
 	})
-	r.Get("/cron/to-be-deleted", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/to-be-deleted", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunToBeDeleted()
 		w.Write([]byte(`{"status":"ok","message":"To be deleted completed"}`))
 	})
-	r.Get("/cron/update-is-new", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/update-is-new", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunUpdateIsNew()
 		w.Write([]byte(`{"status":"ok","message":"Update is new completed"}`))
 	})
-	r.Get("/cron/media-cleaner", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/media-cleaner", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunMediaCleaner()
 		w.Write([]byte(`{"status":"ok","message":"Media cleaner completed"}`))
 	})
-	r.Get("/cron/audit-images", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitCron).Get("/cron/audit-images", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunAuditImages()
 		w.Write([]byte(`{"status":"ok","message":"Audit images completed"}`))
 	})
 
 	// Manual trigger for image audit (accessible via /api/audit-images)
-	r.Post("/api/audit-images", func(w http.ResponseWriter, r *http.Request) {
+	r.With(middleware.RateLimitAPI).Post("/api/audit-images", func(w http.ResponseWriter, r *http.Request) {
 		jobRunner.RunAuditImages()
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok", "message": "Audit images completed"})
 	})
 
-	// Start server
+	// Start server with graceful shutdown and timeouts
 	addr := cfg.Port
-	log.Printf("PronaAL server starting on :%s", addr)
-	log.Fatal(http.ListenAndServe(":"+addr, r))
+	srv := &http.Server{
+		Addr:         ":" + addr,
+		Handler:      r,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	// Start server in a goroutine
+	go func() {
+		slog.Info("server starting", "addr", ":"+addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			slog.Error("server error", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	// Wait for interrupt signal for graceful shutdown
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	slog.Info("shutting down server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		slog.Error("server forced to shutdown", "error", err)
+		os.Exit(1)
+	}
+
+	slog.Info("server exited gracefully")
 }

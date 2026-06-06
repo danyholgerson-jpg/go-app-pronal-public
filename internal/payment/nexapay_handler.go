@@ -5,10 +5,11 @@
 package payment
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -23,13 +24,13 @@ import (
 
 // NexaPayHandler holds dependencies for payment HTTP handlers.
 type NexaPayHandler struct {
-	Client          *NexaPayClient
-	DB              *sql.DB
-	CreditService   *services.CreditService
-	WebhookSecret   string
-	SettlementCur   string
-	WalletAddress   string
-	AppURL          string
+	Client        *NexaPayClient
+	DB            *sql.DB
+	CreditService *services.CreditService
+	WebhookSecret string
+	SettlementCur string
+	WalletAddress string
+	AppURL        string
 }
 
 // NewNexaPayHandler creates a NexaPayHandler from environment variables.
@@ -117,13 +118,13 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 	if err != nil {
-		log.Printf("nexapay: create payment failed: user_id=%d, package_id=%s, error=%v", userID, pkg.ID, err)
+		slog.Error("nexapay: create payment failed", "user_id", userID, "package_id", pkg.ID, "error", err)
 		jsonError(w, "payment gateway error", http.StatusBadGateway)
 		return
 	}
 
 	// Store pending payment in PostgreSQL
-	_, err = h.DB.Exec(`
+	_, err = h.DB.ExecContext(r.Context(), `
 		INSERT INTO payments (user_id, amount, currency, gateway, status, credits_purchased, nexapay_payment_id, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
 	`,
@@ -136,13 +137,12 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		nexaResp.PaymentID,
 	)
 	if err != nil {
-		log.Printf("nexapay: insert pending payment failed: user_id=%d, nexapay_payment_id=%s, error=%v", userID, nexaResp.PaymentID, err)
+		slog.Error("nexapay: insert pending payment failed", "user_id", userID, "payment_id", nexaResp.PaymentID, "error", err)
 		jsonError(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
-	log.Printf("nexapay: checkout session created: user_id=%d, package_id=%s, payment_id=%s, amount=%.2f",
-		userID, pkg.ID, nexaResp.PaymentID, pkg.AmountUSD)
+	slog.Info("nexapay: checkout session created", "user_id", userID, "package_id", pkg.ID, "payment_id", nexaResp.PaymentID, "amount", pkg.AmountUSD)
 
 	// Return checkout URL to frontend
 	jsonOK(w, createPaymentResp{
@@ -173,7 +173,7 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	// Verify webhook signature
 	sig := r.Header.Get(NexaPayWebhookSignatureHeader)
 	if sig == "" {
-		log.Printf("nexapay webhook: missing signature header")
+		slog.Warn("nexapay webhook: missing signature header")
 		http.Error(w, "missing signature", http.StatusBadRequest)
 		return
 	}
@@ -185,7 +185,7 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		buf := make([]byte, 65536)
 		n, readErr := r.Body.Read(buf)
 		if readErr != nil && readErr.Error() != "EOF" {
-			log.Printf("nexapay webhook: read body error: %v", readErr)
+			slog.Error("nexapay webhook: read body error", "error", readErr)
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
@@ -198,7 +198,7 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	// Verify HMAC-SHA256 signature
 	if err := VerifyWebhookSignatureWithPrefix(rawBody, sig, h.WebhookSecret); err != nil {
-		log.Printf("nexapay webhook: invalid signature: remote=%s", r.RemoteAddr)
+		slog.Warn("nexapay webhook: invalid signature", "remote", r.RemoteAddr)
 		http.Error(w, "invalid signature", http.StatusBadRequest)
 		return
 	}
@@ -206,25 +206,25 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	// Parse payload
 	var payload NexaPayWebhookPayload
 	if err := json.Unmarshal(rawBody, &payload); err != nil {
-		log.Printf("nexapay webhook: failed to parse payload: %v", err)
+		slog.Error("nexapay webhook: failed to parse payload", "error", err)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
 
-	log.Printf("nexapay webhook: received payment_id=%s, status=%s", payload.PaymentID, payload.Status)
+	slog.Info("nexapay webhook: received", "payment_id", payload.PaymentID, "status", payload.Status)
 
 	// Route by status
 	switch payload.Status {
 	case "completed", "paid": // TODO: confirm exact status strings from NexaPay docs
-		if err := h.handlePaymentCompleted(payload, rawBody); err != nil {
-			log.Printf("nexapay webhook: handle completed failed: payment_id=%s, error=%v", payload.PaymentID, err)
+		if err := h.handlePaymentCompleted(r.Context(), payload, rawBody); err != nil {
+			slog.Error("nexapay webhook: handle completed failed", "payment_id", payload.PaymentID, "error", err)
 		}
 	case "failed", "expired", "cancelled":
-		if err := h.handlePaymentFailed(payload); err != nil {
-			log.Printf("nexapay webhook: handle failed error: payment_id=%s, error=%v", payload.PaymentID, err)
+		if err := h.handlePaymentFailed(r.Context(), payload); err != nil {
+			slog.Error("nexapay webhook: handle failed error", "payment_id", payload.PaymentID, "error", err)
 		}
 	default:
-		log.Printf("nexapay webhook: unhandled status (ignored): payment_id=%s, status=%s", payload.PaymentID, payload.Status)
+		slog.Warn("nexapay webhook: unhandled status", "payment_id", payload.PaymentID, "status", payload.Status)
 	}
 
 	// Always return 200 to acknowledge receipt
@@ -232,12 +232,12 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 // handlePaymentCompleted grants credits to the user after a successful payment.
-func (h *NexaPayHandler) handlePaymentCompleted(payload NexaPayWebhookPayload, rawBody []byte) error {
+func (h *NexaPayHandler) handlePaymentCompleted(ctx context.Context, payload NexaPayWebhookPayload, rawBody []byte) error {
 	// Idempotency check: fetch the pending payment record
 	var paymentRowID, userID, credits int
 	var status string
 
-	err := h.DB.QueryRow(`
+	err := h.DB.QueryRowContext(ctx, `
 		SELECT id, user_id, credits_purchased, status
 		FROM payments
 		WHERE nexapay_payment_id = $1
@@ -249,7 +249,7 @@ func (h *NexaPayHandler) handlePaymentCompleted(payload NexaPayWebhookPayload, r
 
 	// Already completed: idempotency guard
 	if status == "completed" {
-		log.Printf("nexapay webhook: payment already completed, skipping: payment_id=%s, row_id=%d", payload.PaymentID, paymentRowID)
+		slog.Info("nexapay webhook: payment already completed, skipping", "payment_id", payload.PaymentID, "row_id", paymentRowID)
 		return nil
 	}
 
@@ -261,7 +261,7 @@ func (h *NexaPayHandler) handlePaymentCompleted(payload NexaPayWebhookPayload, r
 	defer tx.Rollback()
 
 	// Mark payment as completed
-	_, err = tx.Exec(`
+	_, err = tx.ExecContext(ctx, `
 		UPDATE payments
 		SET status = 'completed',
 		    raw_webhook = $2,
@@ -282,15 +282,14 @@ func (h *NexaPayHandler) handlePaymentCompleted(payload NexaPayWebhookPayload, r
 		return fmt.Errorf("commit transaction: %w", err)
 	}
 
-	log.Printf("nexapay webhook: payment completed, credits granted: payment_id=%s, user_id=%d, credits=%d",
-		payload.PaymentID, userID, credits)
+	slog.Info("nexapay webhook: payment completed, credits granted", "payment_id", payload.PaymentID, "user_id", userID, "credits", credits)
 
 	return nil
 }
 
 // handlePaymentFailed marks a payment as failed in the database.
-func (h *NexaPayHandler) handlePaymentFailed(payload NexaPayWebhookPayload) error {
-	_, err := h.DB.Exec(`
+func (h *NexaPayHandler) handlePaymentFailed(ctx context.Context, payload NexaPayWebhookPayload) error {
+	_, err := h.DB.ExecContext(ctx, `
 		UPDATE payments
 		SET status = 'failed',
 		    updated_at = NOW()
@@ -301,7 +300,7 @@ func (h *NexaPayHandler) handlePaymentFailed(payload NexaPayWebhookPayload) erro
 		return fmt.Errorf("update payment to failed: %w", err)
 	}
 
-	log.Printf("nexapay webhook: payment failed/expired: payment_id=%s, status=%s", payload.PaymentID, payload.Status)
+	slog.Info("nexapay webhook: payment failed/expired", "payment_id", payload.PaymentID, "status", payload.Status)
 	return nil
 }
 

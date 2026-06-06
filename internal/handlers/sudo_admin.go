@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"html/template"
-	"log"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"sync"
@@ -88,13 +88,13 @@ func (h *SudoAdminHandler) renderTemplate(w http.ResponseWriter, tmpl string, da
 		"inc": func(i int) int { return i + 1 },
 	}).ParseFiles(tmplPath)
 	if err != nil {
-		log.Printf("sudo_admin template parse error (%s): %v", tmpl, err)
+		slog.Error("sudo_admin template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("sudo_admin template execute error (%s): %v", tmpl, err)
+		slog.Error("sudo_admin template execute error", "template", tmpl, "error", err)
 	}
 }
 
@@ -150,7 +150,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Authenticate user against DB
-	user, err := h.UserModel.Authenticate(email, password)
+	user, err := h.UserModel.Authenticate(r.Context(), email, password)
 	if err != nil {
 		http.Redirect(w, r, "/sdadlg?error=Invalid credentials.", http.StatusSeeOther)
 		return
@@ -164,7 +164,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	// Generate OTP
 	otp, err := generateOTP()
 	if err != nil {
-		log.Printf("sudo_admin: generate otp: %v", err)
+		slog.Error("sudo_admin: generate otp", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -179,7 +179,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 
 	// Send OTP email
 	if err := h.EmailService.SendEmailVerificationOTP(sudoAdminEmail, otp); err != nil {
-		log.Printf("sudo_admin: send otp email: %v", err)
+		slog.Error("sudo_admin: send otp email", "error", err)
 	}
 
 	http.Redirect(w, r, "/sdadotp", http.StatusSeeOther)
@@ -350,16 +350,16 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 
 	// Verify table exists (SQL injection guard)
 	var exists bool
-	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)`, tableName).Scan(&exists)
+	err := db.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)`, tableName).Scan(&exists)
 	if err != nil || !exists {
 		http.Error(w, "Table not found", http.StatusNotFound)
 		return
 	}
 
 	// Get column names and types
-	colRows, err := db.Query(`SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tableName)
+	colRows, err := db.QueryContext(r.Context(), `SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tableName)
 	if err != nil {
-		log.Printf("sudo_admin: query columns for %s: %v", tableName, err)
+		slog.Error("sudo_admin: query columns error", "table", tableName, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -373,7 +373,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 	for colRows.Next() {
 		var c colInfo
 		if err := colRows.Scan(&c.Name, &c.Type); err != nil {
-			log.Printf("sudo_admin: scan column: %v", err)
+			slog.Error("sudo_admin: scan column", "error", err)
 			continue
 		}
 		columns = append(columns, c)
@@ -388,9 +388,9 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 	}
 	query := `SELECT ` + buildQuotedColumns(colNames) + ` FROM ` + quoteIdent(tableName) + ` LIMIT 500`
 
-	dataRows, err := db.Query(query)
+	dataRows, err := db.QueryContext(r.Context(), query)
 	if err != nil {
-		log.Printf("sudo_admin: query data for %s: %v", tableName, err)
+		slog.Error("sudo_admin: query data error", "table", tableName, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -405,7 +405,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 			valPtrs[i] = &vals[i]
 		}
 		if err := dataRows.Scan(valPtrs...); err != nil {
-			log.Printf("sudo_admin: scan row: %v", err)
+			slog.Error("sudo_admin: scan row", "error", err)
 			continue
 		}
 		row := make(map[string]interface{})
@@ -465,9 +465,9 @@ func (h *SudoAdminHandler) Tables(w http.ResponseWriter, r *http.Request) {
 	}
 
 	db := models.GetDB()
-	rows, err := db.Query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`)
+	rows, err := db.QueryContext(r.Context(), `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`)
 	if err != nil {
-		log.Printf("sudo_admin: query tables: %v", err)
+		slog.Error("sudo_admin: query tables", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -477,7 +477,7 @@ func (h *SudoAdminHandler) Tables(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			log.Printf("sudo_admin: scan table name: %v", err)
+			slog.Error("sudo_admin: scan table name", "error", err)
 			continue
 		}
 		tables = append(tables, name)

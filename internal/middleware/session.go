@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -21,9 +20,6 @@ type sessionEntry struct {
 	CreatedAt time.Time
 }
 
-// sessionStore is a goroutine-safe in-memory session store keyed by session ID.
-var sessionStore sync.Map
-
 // Session middleware configuration.
 const (
 	sessionCookieName = "pronal-session"
@@ -33,13 +29,17 @@ const (
 
 var sessionSecret []byte
 
-// InitSession initialises the session middleware with a secret key.
-// Called once at startup.
-func InitSession(secret string) {
+// InitSession initialises the session middleware with a secret key and session store.
+// Called once at startup with the appropriate store (memory or Redis).
+func InitSession(secret string, store SessionStore) {
 	sessionSecret = []byte(secret)
 	if len(sessionSecret) == 0 {
 		sessionSecret = []byte("pronal-default-secret-change-me")
 	}
+	if store == nil {
+		store = NewMemorySessionStore()
+	}
+	SetStore(store)
 }
 
 // generateSessionID creates a cryptographically random session ID and signs it.
@@ -96,7 +96,7 @@ func setSessionCookie(w http.ResponseWriter, signedID string) {
 		Value:    signedID,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false, // set to true in production with HTTPS
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(sessionMaxAge.Seconds()),
 	})
@@ -109,7 +109,7 @@ func clearSessionCookie(w http.ResponseWriter) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 	})
@@ -129,23 +129,23 @@ func SessionMiddleware(next http.Handler) http.Handler {
 			}
 			rawID, _ = verifySessionID(signedID)
 			setSessionCookie(w, signedID)
-			sessionStore.Store(rawID, &sessionEntry{
+			currentStore.Set(r.Context(), rawID, &sessionEntry{
 				UserID:    0,
 				Lang:      "sq",
 				CreatedAt: time.Now(),
-			})
+			}, sessionMaxAge)
 		} else {
 			// Refresh cookie expiry
 			if cookie, err := r.Cookie(sessionCookieName); err == nil {
 				setSessionCookie(w, cookie.Value)
 			}
 			// Ensure entry exists
-			if _, loaded := sessionStore.Load(rawID); !loaded {
-				sessionStore.Store(rawID, &sessionEntry{
+			if existing, _ := currentStore.Get(r.Context(), rawID); existing == nil {
+				currentStore.Set(r.Context(), rawID, &sessionEntry{
 					UserID:    0,
 					Lang:      "sq",
 					CreatedAt: time.Now(),
-				})
+				}, sessionMaxAge)
 			}
 		}
 		// Store rawID in context for helpers
@@ -160,12 +160,8 @@ func GetUserID(r *http.Request) int {
 	if rawID == "" {
 		return 0
 	}
-	v, ok := sessionStore.Load(rawID)
-	if !ok {
-		return 0
-	}
-	entry, ok := v.(*sessionEntry)
-	if !ok {
+	entry, err := currentStore.Get(r.Context(), rawID)
+	if err != nil || entry == nil {
 		return 0
 	}
 	return entry.UserID
@@ -188,7 +184,7 @@ func SetUserID(w http.ResponseWriter, r *http.Request, id int) {
 		Lang:      "sq",
 		CreatedAt: time.Now(),
 	}
-	sessionStore.Store(rawID, entry)
+	currentStore.Set(r.Context(), rawID, entry, sessionMaxAge)
 }
 
 // GetLang returns the language stored in the session (defaults to "sq").
@@ -197,12 +193,8 @@ func GetLang(r *http.Request) string {
 	if rawID == "" {
 		return "sq"
 	}
-	v, ok := sessionStore.Load(rawID)
-	if !ok {
-		return "sq"
-	}
-	entry, ok := v.(*sessionEntry)
-	if !ok || entry.Lang == "" {
+	entry, err := currentStore.Get(r.Context(), rawID)
+	if err != nil || entry == nil || entry.Lang == "" {
 		return "sq"
 	}
 	return entry.Lang
@@ -219,13 +211,13 @@ func SetLang(w http.ResponseWriter, r *http.Request, lang string) {
 		rawID, _ = verifySessionID(signedID)
 		setSessionCookie(w, signedID)
 	}
-	v, _ := sessionStore.Load(rawID)
-	entry, ok := v.(*sessionEntry)
-	if !ok {
+	entry, _ := currentStore.Get(r.Context(), rawID)
+	if entry == nil {
 		entry = &sessionEntry{}
 	}
 	entry.Lang = lang
-	sessionStore.Store(rawID, entry)
+	entry.CreatedAt = time.Now()
+	currentStore.Set(r.Context(), rawID, entry, sessionMaxAge)
 }
 
 // IsAuthenticated returns true if the current session has a logged-in user.
@@ -237,7 +229,7 @@ func IsAuthenticated(r *http.Request) bool {
 func ClearSession(w http.ResponseWriter, r *http.Request) {
 	rawID := getSessionIDFromContext(r)
 	if rawID != "" {
-		sessionStore.Delete(rawID)
+		currentStore.Delete(r.Context(), rawID)
 	}
 	clearSessionCookie(w)
 }
@@ -245,6 +237,16 @@ func ClearSession(w http.ResponseWriter, r *http.Request) {
 // SessionIDFromRequest extracts the raw session ID from a request for direct use.
 func SessionIDFromRequest(r *http.Request) string {
 	return getSessionIDFromContext(r)
+}
+
+// CleanupExpiredSessions periodically removes expired session entries.
+// Call this in a goroutine on startup: go CleanupExpiredSessions(10 * time.Minute)
+func CleanupExpiredSessions(interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for range ticker.C {
+		currentStore.CleanupExpired(context.Background(), sessionMaxAge)
+	}
 }
 
 // -- context helpers --

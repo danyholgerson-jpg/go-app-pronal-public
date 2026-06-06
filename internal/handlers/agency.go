@@ -2,12 +2,13 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"regexp"
@@ -22,11 +23,12 @@ import (
 
 // AgencyHandler holds dependencies for agency-related handlers.
 type AgencyHandler struct {
-	AgencyModel  *models.AgencyModel
-	UserModel    *models.UserModel
-	ListingModel *models.ListingModel
+	AgencyModel   *models.AgencyModel
+	UserModel     *models.UserModel
+	ListingModel  *models.ListingModel
 	CreditService *services.CreditService
-	TemplateDir  string
+	TemplateDir   string
+	MediaDir      string
 }
 
 // AgencyProfile renders the public agency profile page.
@@ -39,7 +41,7 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	agency, err := h.AgencyModel.GetByID(id)
+	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			lang := middleware.GetLang(r)
@@ -51,24 +53,24 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		log.Printf("get agency error: %v", err)
+		slog.Error("get agency error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	// Get agency members (agents)
-	members, err := h.getAgencyMembers(agency.ID)
+	members, err := h.getAgencyMembers(r.Context(), agency.ID)
 	if err != nil {
-		log.Printf("get agency members error: %v", err)
+		slog.Error("get agency members error", "error", err)
 		members = []agencyMember{}
 	}
 
 	// Get agency listings
-	listings, _, err := h.ListingModel.Search(map[string][]string{
+	listings, _, err := h.ListingModel.Search(r.Context(), map[string][]string{
 		"agency_id": {strconv.Itoa(agency.ID)},
 	}, 0, 50)
 	if err != nil {
-		log.Printf("get agency listings error: %v", err)
+		slog.Error("get agency listings error", "error", err)
 		listings = []models.Listing{}
 	}
 
@@ -95,7 +97,7 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.UserModel.FindByID(id)
+	user, err := h.UserModel.FindByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			lang := middleware.GetLang(r)
@@ -107,17 +109,17 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		log.Printf("get agent error: %v", err)
+		slog.Error("get agent error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	// Get agent's listings
-	listings, total, err := h.ListingModel.Search(map[string][]string{
+	listings, total, err := h.ListingModel.Search(r.Context(), map[string][]string{
 		"responsable_id": {strconv.Itoa(user.ID)},
 	}, 0, 50)
 	if err != nil {
-		log.Printf("get agent listings error: %v", err)
+		slog.Error("get agent listings error", "error", err)
 		listings = []models.Listing{}
 		total = 0
 	}
@@ -145,8 +147,8 @@ type agencyMember struct {
 }
 
 // getAgencyMembers retrieves active members of an agency via group_members and groups tables.
-func (h *AgencyHandler) getAgencyMembers(agencyID int) ([]agencyMember, error) {
-	rows, err := h.UserModel.DB.Query(
+func (h *AgencyHandler) getAgencyMembers(ctx context.Context, agencyID int) ([]agencyMember, error) {
+	rows, err := h.UserModel.DB.QueryContext(ctx,
 		`SELECT u.id, u.first_name, u.last_name, u.email, COALESCE(u.avatar_link, '') as avatar
 		 FROM users u
 		 JOIN group_members gm ON gm.user_id = u.id
@@ -185,26 +187,26 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var input struct {
-		Name           string   `json:"name"`
-		Email          string   `json:"email"`
-		Phone          *string  `json:"phone,omitempty"`
-		Description    *string  `json:"description,omitempty"`    // → description_al (Albanian)
-		DescriptionEn  *string  `json:"description_en,omitempty"` // → description_en
-		DescriptionIt  *string  `json:"description_it,omitempty"` // → description_it
-		Website        *string  `json:"website,omitempty"`
-		Address        *string  `json:"address,omitempty"`
-		City           *string  `json:"city,omitempty"`
-		County         *string  `json:"county,omitempty"`
-		Lat            *float64 `json:"lat,omitempty"`
-		Lng            *float64 `json:"lng,omitempty"`
-		Facebook       *string  `json:"facebook,omitempty"`
-		Instagram      *string  `json:"instagram,omitempty"`
-		Twitter        *string  `json:"twitter,omitempty"`
-		Linkedin       *string  `json:"linkedin,omitempty"`
-		Youtube        *string  `json:"youtube,omitempty"`
-		Tiktok         *string  `json:"tiktok,omitempty"`
-		Whatsapp       *string  `json:"whatsapp,omitempty"`
-		YearCreated    *int     `json:"year_created,omitempty"`
+		Name          string   `json:"name"`
+		Email         string   `json:"email"`
+		Phone         *string  `json:"phone,omitempty"`
+		Description   *string  `json:"description,omitempty"`    // → description_al (Albanian)
+		DescriptionEn *string  `json:"description_en,omitempty"` // → description_en
+		DescriptionIt *string  `json:"description_it,omitempty"` // → description_it
+		Website       *string  `json:"website,omitempty"`
+		Address       *string  `json:"address,omitempty"`
+		City          *string  `json:"city,omitempty"`
+		County        *string  `json:"county,omitempty"`
+		Lat           *float64 `json:"lat,omitempty"`
+		Lng           *float64 `json:"lng,omitempty"`
+		Facebook      *string  `json:"facebook,omitempty"`
+		Instagram     *string  `json:"instagram,omitempty"`
+		Twitter       *string  `json:"twitter,omitempty"`
+		Linkedin      *string  `json:"linkedin,omitempty"`
+		Youtube       *string  `json:"youtube,omitempty"`
+		Tiktok        *string  `json:"tiktok,omitempty"`
+		Whatsapp      *string  `json:"whatsapp,omitempty"`
+		YearCreated   *int     `json:"year_created,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -241,45 +243,79 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		AgencyManagerID: &uid,
 	}
 
-	if input.Description != nil { agency.DescriptionAl = input.Description }
-	if input.DescriptionEn != nil { agency.DescriptionEn = input.DescriptionEn }
-	if input.DescriptionIt != nil { agency.DescriptionIt = input.DescriptionIt }
-	if input.Website != nil { agency.Website = input.Website }
-	if input.Address != nil { agency.Address = *input.Address }
-	if input.City != nil { agency.City = *input.City }
-	if input.County != nil { agency.County = *input.County }
-	if input.Lat != nil { agency.Lat = input.Lat }
-	if input.Lng != nil { agency.Lng = input.Lng }
-	if input.Facebook != nil { agency.Facebook = input.Facebook }
-	if input.Instagram != nil { agency.Instagram = input.Instagram }
-	if input.Twitter != nil { agency.Twitter = input.Twitter }
-	if input.Linkedin != nil { agency.Linkedin = input.Linkedin }
-	if input.Youtube != nil { agency.Youtube = input.Youtube }
-	if input.Tiktok != nil { agency.Tiktok = input.Tiktok }
-	if input.Whatsapp != nil { agency.Whatsapp = input.Whatsapp }
-	if input.YearCreated != nil { agency.YearCreated = input.YearCreated }
+	if input.Description != nil {
+		agency.DescriptionAl = input.Description
+	}
+	if input.DescriptionEn != nil {
+		agency.DescriptionEn = input.DescriptionEn
+	}
+	if input.DescriptionIt != nil {
+		agency.DescriptionIt = input.DescriptionIt
+	}
+	if input.Website != nil {
+		agency.Website = input.Website
+	}
+	if input.Address != nil {
+		agency.Address = *input.Address
+	}
+	if input.City != nil {
+		agency.City = *input.City
+	}
+	if input.County != nil {
+		agency.County = *input.County
+	}
+	if input.Lat != nil {
+		agency.Lat = input.Lat
+	}
+	if input.Lng != nil {
+		agency.Lng = input.Lng
+	}
+	if input.Facebook != nil {
+		agency.Facebook = input.Facebook
+	}
+	if input.Instagram != nil {
+		agency.Instagram = input.Instagram
+	}
+	if input.Twitter != nil {
+		agency.Twitter = input.Twitter
+	}
+	if input.Linkedin != nil {
+		agency.Linkedin = input.Linkedin
+	}
+	if input.Youtube != nil {
+		agency.Youtube = input.Youtube
+	}
+	if input.Tiktok != nil {
+		agency.Tiktok = input.Tiktok
+	}
+	if input.Whatsapp != nil {
+		agency.Whatsapp = input.Whatsapp
+	}
+	if input.YearCreated != nil {
+		agency.YearCreated = input.YearCreated
+	}
 
-	id, err := h.AgencyModel.Create(agency)
+	id, err := h.AgencyModel.Create(r.Context(), agency)
 	if err != nil {
-		log.Printf("create agency error: %v", err)
+		slog.Error("create agency error", "error", err)
 		http.Error(w, "Failed to create agency", http.StatusInternalServerError)
 		return
 	}
 
 	// Create the agency's main group
 	var groupID int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`INSERT INTO "groups" (name, is_agency, agency_id, group_manager_id, status, active)
 		 VALUES ($1, true, $2, $3, 'active', true)
 		 RETURNING id`,
 		input.Name+" Group", id, uid,
 	).Scan(&groupID)
 	if err != nil {
-		log.Printf("create agency group error: %v", err)
+		slog.Error("create agency group error", "error", err)
 		// agency was created, but group failed — still return success
 	} else {
 		// Add creator as active member
-		_, _ = h.UserModel.DB.Exec(
+		_, _ = h.UserModel.DB.ExecContext(r.Context(),
 			`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
 			 VALUES ($1, $2, $3, $4, 'active')`,
 			groupID, uid, input.Name+" Group", input.Name, // user_name = agency name as default
@@ -290,7 +326,7 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	if h.CreditService != nil {
 		initialCredits := 100
 		if addErr := h.CreditService.AddCredits(nil, &id, initialCredits, "new_account_agency", nil); addErr != nil {
-			log.Printf("create agency: grant credits error: %v", addErr)
+			slog.Error("create agency: grant credits error", "error", addErr)
 		}
 	}
 
@@ -312,13 +348,13 @@ func (h *AgencyHandler) APIAgencyProfileJSON(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	agency, err := h.AgencyModel.GetByID(id)
+	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			http.Error(w, "Agency not found", http.StatusNotFound)
 			return
 		}
-		log.Printf("get agency error: %v", err)
+		slog.Error("get agency error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -343,7 +379,7 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 
 	// Verify user is the manager
 	uid := middleware.GetUserID(r)
-	agency, err := h.AgencyModel.GetByID(id)
+	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		http.Error(w, "Agency not found", http.StatusNotFound)
 		return
@@ -375,42 +411,47 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 
 	// Generate filename
 	ext := ".jpg"
-	if contentType == "image/png" { ext = ".png" }
-	if contentType == "image/gif" { ext = ".gif" }
+	if contentType == "image/png" {
+		ext = ".png"
+	}
+	if contentType == "image/gif" {
+		ext = ".gif"
+	}
 
 	timestamp := time.Now().UnixMilli()
 	filename := fmt.Sprintf("%d_%x_agency_logo%s", timestamp, time.Now().UnixNano(), ext)
 
 	// Ensure media directories exist
-	mediaDir := "/var/www/html/pronal/media/img"
-	os.MkdirAll(mediaDir+"/original_img/", 0755)
-	os.MkdirAll(mediaDir+"/medium_img/", 0755)
-	os.MkdirAll(mediaDir+"/thumb/", 0755)
+	mediaDir := h.MediaDir
+	shard := imageShardPath()
+	os.MkdirAll(mediaDir+"/original_img/"+shard, 0755)
+	os.MkdirAll(mediaDir+"/medium_img/"+shard, 0755)
+	os.MkdirAll(mediaDir+"/thumb/"+shard, 0755)
 
 	// Save original
-	dst, err := os.Create(mediaDir + "/original_img/" + filename)
+	dst, err := os.Create(mediaDir + "/original_img/" + shard + filename)
 	if err != nil {
-		log.Printf("create logo file error: %v", err)
+		slog.Error("create logo file error", "error", err)
 		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
 		return
 	}
 	defer dst.Close()
 
 	if _, err := io.Copy(dst, file); err != nil {
-		log.Printf("copy logo file error: %v", err)
+		slog.Error("copy logo file error", "error", err)
 		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
 		return
 	}
 
-	imagePath := "media/img/original_img/" + filename
+	imagePath := "media/img/original_img/" + shard + filename
 
 	// Update agency record
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE agencies SET agency_profile_image_id = $1, updated_at = NOW() WHERE id = $2`,
 		imagePath, id,
 	)
 	if err != nil {
-		log.Printf("update agency logo error: %v", err)
+		slog.Error("update agency logo error", "error", err)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -488,7 +529,7 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 		{"role": "user", "content": userPrompt},
 	})
 	if err != nil {
-		log.Printf("DeepSeek suggest error: %v", err)
+		slog.Error("DeepSeek suggest error", "error", err)
 		http.Error(w, "Could not get a suggestion right now", http.StatusInternalServerError)
 		return
 	}
@@ -504,7 +545,7 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 		ImprovedDescription string `json:"improved_description"`
 	}
 	if err := json.Unmarshal([]byte(cleaned), &result); err != nil {
-		log.Printf("parse suggest result error: %v, raw: %s", err, suggested)
+		slog.Error("parse suggest result error", "error", err, "raw", suggested)
 		http.Error(w, "Could not parse suggestion response", http.StatusInternalServerError)
 		return
 	}
@@ -551,7 +592,7 @@ func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Re
 		{"role": "user", "content": "Translate the following Albanian listing into English and into Italian.\n\nTitle (Albanian):\n" + input.Title + "\n\nDescription (Albanian):\n" + input.Description + "\n\nRemember: respond only with JSON: {\"title_english\": \"...\", \"description_english\": \"...\", \"title_italian\": \"...\", \"description_italian\": \"...\"}"},
 	})
 	if err != nil {
-		log.Printf("DeepSeek translate error: %v", err)
+		slog.Error("DeepSeek translate error", "error", err)
 		http.Error(w, "Translation could not be retrieved", http.StatusInternalServerError)
 		return
 	}
@@ -571,18 +612,18 @@ func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Re
 		DescriptionItalian string `json:"description_italian"`
 	}
 	if err := json.Unmarshal([]byte(cleaned), &result); err != nil {
-		log.Printf("parse translate result error: %v, raw: %s", err, translated)
+		slog.Error("parse translate result error", "error", err, "raw", translated)
 		http.Error(w, "Could not parse translation response", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"status":               "success",
-		"title_english":        result.TitleEnglish,
-		"description_english":  result.DescriptionEnglish,
-		"title_italian":        result.TitleItalian,
-		"description_italian":  result.DescriptionItalian,
+		"status":              "success",
+		"title_english":       result.TitleEnglish,
+		"description_english": result.DescriptionEnglish,
+		"title_italian":       result.TitleItalian,
+		"description_italian": result.DescriptionItalian,
 	})
 }
 
@@ -673,41 +714,41 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Verify agency exists
-	_, err = h.AgencyModel.GetByID(id)
+	_, err = h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			http.Error(w, "Agency not found", http.StatusNotFound)
 			return
 		}
-		log.Printf("get agency error: %v", err)
+		slog.Error("get agency error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	var input struct {
-		Name        *string  `json:"name,omitempty"`
-		Slug        *string  `json:"slug,omitempty"`
-		Email       *string  `json:"email,omitempty"`
-		Phone       *string  `json:"phone,omitempty"`
-		Description *string  `json:"description,omitempty"`    // → description_al
-		DescriptionEn *string `json:"description_en,omitempty"`
-		DescriptionIt *string `json:"description_it,omitempty"`
-		Website     *string  `json:"website,omitempty"`
-		Address     *string  `json:"address,omitempty"`
-		City        *string  `json:"city,omitempty"`
-		County      *string  `json:"county,omitempty"`
-		Lat         *float64 `json:"lat,omitempty"`
-		Lng         *float64 `json:"lng,omitempty"`
-		Facebook    *string  `json:"facebook,omitempty"`
-		Instagram   *string  `json:"instagram,omitempty"`
-		Twitter     *string  `json:"twitter,omitempty"`
-		Linkedin    *string  `json:"linkedin,omitempty"`
-		Youtube     *string  `json:"youtube,omitempty"`
-		Tiktok      *string  `json:"tiktok,omitempty"`
-		Whatsapp    *string  `json:"whatsapp,omitempty"`
-		Active      *bool    `json:"active,omitempty"`
-		Logo        *string  `json:"logo,omitempty"`
-		YearCreated *int     `json:"year_created,omitempty"`
+		Name          *string  `json:"name,omitempty"`
+		Slug          *string  `json:"slug,omitempty"`
+		Email         *string  `json:"email,omitempty"`
+		Phone         *string  `json:"phone,omitempty"`
+		Description   *string  `json:"description,omitempty"` // → description_al
+		DescriptionEn *string  `json:"description_en,omitempty"`
+		DescriptionIt *string  `json:"description_it,omitempty"`
+		Website       *string  `json:"website,omitempty"`
+		Address       *string  `json:"address,omitempty"`
+		City          *string  `json:"city,omitempty"`
+		County        *string  `json:"county,omitempty"`
+		Lat           *float64 `json:"lat,omitempty"`
+		Lng           *float64 `json:"lng,omitempty"`
+		Facebook      *string  `json:"facebook,omitempty"`
+		Instagram     *string  `json:"instagram,omitempty"`
+		Twitter       *string  `json:"twitter,omitempty"`
+		Linkedin      *string  `json:"linkedin,omitempty"`
+		Youtube       *string  `json:"youtube,omitempty"`
+		Tiktok        *string  `json:"tiktok,omitempty"`
+		Whatsapp      *string  `json:"whatsapp,omitempty"`
+		Active        *bool    `json:"active,omitempty"`
+		Logo          *string  `json:"logo,omitempty"`
+		YearCreated   *int     `json:"year_created,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -833,9 +874,9 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	query := fmt.Sprintf("UPDATE agencies SET %s WHERE id = $%d",
 		strings.Join(setClauses, ", "), argIdx)
 
-	_, err = h.UserModel.DB.Exec(query, args...)
+	_, err = h.UserModel.DB.ExecContext(r.Context(), query, args...)
 	if err != nil {
-		log.Printf("update agency error: %v", err)
+		slog.Error("update agency error", "error", err)
 		http.Error(w, "Failed to update agency", http.StatusInternalServerError)
 		return
 	}
@@ -849,9 +890,9 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 
 // APIListAgencies handles GET /api/agencies.
 func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) {
-	agencies, err := h.AgencyModel.List()
+	agencies, err := h.AgencyModel.List(r.Context())
 	if err != nil {
-		log.Printf("list agencies error: %v", err)
+		slog.Error("list agencies error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -873,7 +914,7 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 
 	// Check if user has any pending request
 	if uid > 0 {
-		h.UserModel.DB.QueryRow(
+		h.UserModel.DB.QueryRowContext(r.Context(),
 			`SELECT 1 FROM group_members WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
 			uid,
 		).Scan(&hasPending) // scans into hasPending — 0 rows = false, 1+ rows = true
@@ -882,7 +923,7 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 			item := agencyWithStatus{Agency: a}
 			if uid > 0 && a.ID > 0 {
 				var status sql.NullString
-				h.UserModel.DB.QueryRow(
+				h.UserModel.DB.QueryRowContext(r.Context(),
 					`SELECT status FROM group_members gm
 					 JOIN "groups" g ON g.id = gm.group_id
 					 WHERE gm.user_id = $1 AND g.agency_id = $2 AND g.is_agency = true
@@ -923,7 +964,7 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	rows, err := h.UserModel.DB.Query(
+	rows, err := h.UserModel.DB.QueryContext(r.Context(),
 		`SELECT u.id, u.first_name, u.last_name, u.email, COALESCE(u.avatar_link, '') as avatar,
 		        gm.status, gm.group_id,
 		        (a.agency_manager_id = u.id) as is_manager
@@ -936,7 +977,7 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 		id,
 	)
 	if err != nil {
-		log.Printf("get agency members error: %v", err)
+		slog.Error("get agency members error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -956,7 +997,7 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 	for rows.Next() {
 		var m member
 		if err := rows.Scan(&m.ID, &m.FirstName, &m.LastName, &m.Email, &m.Avatar, &m.Status, &m.GroupID, &m.IsManager); err != nil {
-			log.Printf("scan member error: %v", err)
+			slog.Error("scan member error", "error", err)
 			continue
 		}
 		members = append(members, m)
@@ -997,7 +1038,7 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Find user by email
-	user, err := h.UserModel.FindByEmail(input.Email)
+	user, err := h.UserModel.FindByEmail(r.Context(), input.Email)
 	if err != nil {
 		http.Error(w, "User not found with this email", http.StatusNotFound)
 		return
@@ -1006,7 +1047,7 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 	// Find the agency's main group
 	var groupID int
 	var groupName string
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT id, name FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`,
 		agencyID,
 	).Scan(&groupID, &groupName)
@@ -1017,7 +1058,7 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 
 	// Check if already a member
 	var exists int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 LIMIT 1`,
 		groupID, user.ID,
 	).Scan(&exists)
@@ -1027,13 +1068,13 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Insert as pending member
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
 		 VALUES ($1, $2, $3, $4, 'pending')`,
 		groupID, user.ID, groupName, user.FirstName+" "+user.LastName,
 	)
 	if err != nil {
-		log.Printf("invite member error: %v", err)
+		slog.Error("invite member error", "error", err)
 		http.Error(w, "Failed to invite member", http.StatusInternalServerError)
 		return
 	}
@@ -1076,14 +1117,14 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	result, err := h.UserModel.DB.Exec(
+	result, err := h.UserModel.DB.ExecContext(r.Context(),
 		`DELETE FROM group_members
 		 WHERE group_id = (SELECT id FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1)
 		 AND user_id = $2`,
 		agencyID, userID,
 	)
 	if err != nil {
-		log.Printf("remove member error: %v", err)
+		slog.Error("remove member error", "error", err)
 		http.Error(w, "Failed to remove member", http.StatusInternalServerError)
 		return
 	}
@@ -1132,13 +1173,13 @@ func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request)
 		status = "removed"
 	}
 
-	result, err := h.UserModel.DB.Exec(
+	result, err := h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE group_members SET status = $1
 		 WHERE group_id = $2 AND user_id = $3 AND status = 'pending'`,
 		status, input.GroupID, input.UserID,
 	)
 	if err != nil {
-		log.Printf("approve member error: %v", err)
+		slog.Error("approve member error", "error", err)
 		http.Error(w, "Failed to update member status", http.StatusInternalServerError)
 		return
 	}
@@ -1214,7 +1255,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 
 	// Get agency group ID
 	var groupID int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT id FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`, agencyID,
 	).Scan(&groupID)
 	if err != nil {
@@ -1224,7 +1265,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 
 	// Count total
 	var total int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT COUNT(*) FROM listings l
 		 JOIN group_members gm ON gm.user_id = l.responsable_id AND gm.group_id = $1
 		 WHERE (gm.status = 'active' OR gm.status IS NULL)`, groupID,
@@ -1246,30 +1287,30 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		 %s
 		 LIMIT $2 OFFSET $3`, orderClause,
 	)
-	rows, err := h.UserModel.DB.Query(query, groupID, limit, offset)
+	rows, err := h.UserModel.DB.QueryContext(r.Context(), query, groupID, limit, offset)
 	if err != nil {
-		log.Printf("list agency posts error: %v", err)
+		slog.Error("list agency posts error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
 
 	type agencyPost struct {
-		ID              int     `json:"id"`
-		Title           string  `json:"title"`
-		TitleEnglish    string  `json:"title_english"`
-		TitleItalian    string  `json:"title_italian"`
-		Description     string  `json:"description"`
-		Price           float64 `json:"price"`
-		OfferType       string  `json:"offer_type"`
-		Type            string  `json:"type"`
-		Status          string  `json:"status"`
-		CreatedAt       string  `json:"created_at"`
-		Active          bool    `json:"active"`
-		RespFirstName   string  `json:"resp_first_name"`
-		RespLastName    string  `json:"resp_last_name"`
-		RespUsername    string  `json:"resp_username"`
-		Image           *string `json:"image"`
+		ID            int     `json:"id"`
+		Title         string  `json:"title"`
+		TitleEnglish  string  `json:"title_english"`
+		TitleItalian  string  `json:"title_italian"`
+		Description   string  `json:"description"`
+		Price         float64 `json:"price"`
+		OfferType     string  `json:"offer_type"`
+		Type          string  `json:"type"`
+		Status        string  `json:"status"`
+		CreatedAt     string  `json:"created_at"`
+		Active        bool    `json:"active"`
+		RespFirstName string  `json:"resp_first_name"`
+		RespLastName  string  `json:"resp_last_name"`
+		RespUsername  string  `json:"resp_username"`
+		Image         *string `json:"image"`
 	}
 	var posts []agencyPost
 	for rows.Next() {
@@ -1278,7 +1319,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		if err := rows.Scan(&p.ID, &p.Title, &p.TitleEnglish, &p.TitleItalian,
 			&p.Description, &p.OfferType, &p.Type, &p.Status, &createdAt, &p.Active,
 			&p.RespFirstName, &p.RespLastName, &p.RespUsername, &p.Price, &p.Image); err != nil {
-			log.Printf("scan agency post error: %v", err)
+			slog.Error("scan agency post error", "error", err)
 			continue
 		}
 		if createdAt.Valid {
@@ -1322,7 +1363,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 
 	// Verify user is agency manager OR the current owner of the listing
 	var agencyID int
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT a.id FROM agencies a
 		 JOIN "groups" g ON g.agency_id = a.id
 		 JOIN group_members gm ON gm.group_id = g.id
@@ -1340,7 +1381,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 
 	// Verify new user is a member of same agency
 	var memberExists int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT 1 FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
 		 WHERE g.agency_id = $1 AND gm.user_id = $2
@@ -1352,12 +1393,12 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE listings SET responsable_id = $1 WHERE id = $2`,
 		input.NewUserID, input.ListingID,
 	)
 	if err != nil {
-		log.Printf("change responsable error: %v", err)
+		slog.Error("change responsable error", "error", err)
 		http.Error(w, "Failed to change responsable", http.StatusInternalServerError)
 		return
 	}
@@ -1381,7 +1422,7 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 
 	// Check current user type
 	var userType string
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT user_type FROM users WHERE id = $1`, uid,
 	).Scan(&userType)
 	if err != nil {
@@ -1394,11 +1435,11 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET type = 'agent' WHERE id = $1`, uid,
 	)
 	if err != nil {
-		log.Printf("upgrade user error: %v", err)
+		slog.Error("upgrade user error", "error", err)
 		http.Error(w, "Failed to upgrade user", http.StatusInternalServerError)
 		return
 	}
@@ -1433,7 +1474,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	// Check user is an agent
 	var userType string
-	err := h.UserModel.DB.QueryRow(`SELECT user_type FROM users WHERE id = $1`, uid).Scan(&userType)
+	err := h.UserModel.DB.QueryRowContext(r.Context(), `SELECT user_type FROM users WHERE id = $1`, uid).Scan(&userType)
 	if err != nil || userType != "agent" {
 		http.Error(w, "Only agents can request agency membership", http.StatusForbidden)
 		return
@@ -1441,7 +1482,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	// Check not already in an agency
 	var existing int
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT 1 FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
 		 WHERE gm.user_id = $1 AND g.is_agency = true
@@ -1454,7 +1495,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Check no pending request
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT 1 FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
 		 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'pending'
@@ -1468,7 +1509,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 	// Find agency group
 	var groupID int
 	var groupName string
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT id, name FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`,
 		input.AgencyID,
 	).Scan(&groupID, &groupName)
@@ -1479,16 +1520,16 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	// Insert request
 	var userName string
-	h.UserModel.DB.QueryRow(`SELECT first_name || ' ' || last_name FROM users WHERE id = $1`, uid).Scan(&userName)
+	h.UserModel.DB.QueryRowContext(r.Context(), `SELECT first_name || ' ' || last_name FROM users WHERE id = $1`, uid).Scan(&userName)
 
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`INSERT INTO group_members (group_id, user_id, group_name, user_name, status)
 		 VALUES ($1, $2, $3, $4, 'pending')
 		 ON CONFLICT (group_id, user_id) DO UPDATE SET status = 'pending', user_name = $4, group_name = $3`,
 		groupID, uid, groupName, userName,
 	)
 	if err != nil {
-		log.Printf("request membership error: %v", err)
+		slog.Error("request membership error", "error", err)
 		http.Error(w, "Failed to send request", http.StatusInternalServerError)
 		return
 	}
@@ -1509,7 +1550,7 @@ func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request)
 
 	uid := middleware.GetUserID(r)
 
-	result, err := h.UserModel.DB.Exec(
+	result, err := h.UserModel.DB.ExecContext(r.Context(),
 		`DELETE FROM group_members
 		 WHERE user_id = $1
 		 AND group_id IN (SELECT id FROM "groups" WHERE is_agency = true)
@@ -1517,7 +1558,7 @@ func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request)
 		uid,
 	)
 	if err != nil {
-		log.Printf("cancel request error: %v", err)
+		slog.Error("cancel request error", "error", err)
 		http.Error(w, "Failed to cancel request", http.StatusInternalServerError)
 		return
 	}
@@ -1554,14 +1595,14 @@ func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)
 	if err != nil {
-		log.Printf("template parse error (%s): %v", tmpl, err)
+		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("template execute error (%s): %v", tmpl, err)
+		slog.Error("template execute error", "template", tmpl, "error", err)
 	}
 }
 

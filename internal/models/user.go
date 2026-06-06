@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -14,32 +15,32 @@ import (
 
 // User represents a user record from the PostgreSQL users table.
 type User struct {
-	ID                   int        `json:"id"`
-	SysID                string     `json:"sys_id"`
-	FirstName            string     `json:"first_name"`
-	LastName             string     `json:"last_name"`
-	Email                string     `json:"email"`
-	MobilePhone          string     `json:"mobile_phone"`
-	Username             string     `json:"username"`
-	PasswordHash         string     `json:"-"`
-	UserType             string     `json:"user_type"`
-	Active               bool       `json:"active"`
-	AvatarLink           *string    `json:"avatar_link,omitempty"`
-	Bio                  *string    `json:"bio,omitempty"`
-	EmailVerified        bool       `json:"email_verified"`
-	MobilePhoneVerified  bool       `json:"mobile_phone_verified"`
-	EmailOTP             *string    `json:"-"`
-	EmailOTPExpires      *time.Time `json:"-"`
-	EmailVerifyToken     *string    `json:"-"`
-	EmailVerifyExpires   *time.Time `json:"-"`
-	Lang                 string     `json:"lang"`
-	StripeCustomerID     *string    `json:"stripe_customer_id,omitempty"`
-	HasWhatsApp          bool       `json:"has_whatsapp"`
-	PasswordChangeOTP         *string    `json:"-"`
-	PasswordChangeOTPExpires  *time.Time `json:"-"`
-	PendingPasswordHash       *string    `json:"-"`
-	CreatedAt            time.Time  `json:"created_at"`
-	UpdatedAt            time.Time  `json:"updated_at"`
+	ID                       int        `json:"id"`
+	SysID                    string     `json:"sys_id"`
+	FirstName                string     `json:"first_name"`
+	LastName                 string     `json:"last_name"`
+	Email                    string     `json:"email"`
+	MobilePhone              string     `json:"mobile_phone"`
+	Username                 string     `json:"username"`
+	PasswordHash             string     `json:"-"`
+	UserType                 string     `json:"user_type"`
+	Active                   bool       `json:"active"`
+	AvatarLink               *string    `json:"avatar_link,omitempty"`
+	Bio                      *string    `json:"bio,omitempty"`
+	EmailVerified            bool       `json:"email_verified"`
+	MobilePhoneVerified      bool       `json:"mobile_phone_verified"`
+	EmailOTP                 *string    `json:"-"`
+	EmailOTPExpires          *time.Time `json:"-"`
+	EmailVerifyToken         *string    `json:"-"`
+	EmailVerifyExpires       *time.Time `json:"-"`
+	Lang                     string     `json:"lang"`
+	StripeCustomerID         *string    `json:"stripe_customer_id,omitempty"`
+	HasWhatsApp              bool       `json:"has_whatsapp"`
+	PasswordChangeOTP        *string    `json:"-"`
+	PasswordChangeOTPExpires *time.Time `json:"-"`
+	PendingPasswordHash      *string    `json:"-"`
+	CreatedAt                time.Time  `json:"created_at"`
+	UpdatedAt                time.Time  `json:"updated_at"`
 }
 
 // UserModel wraps a *sql.DB for user database operations.
@@ -53,7 +54,7 @@ func NewUserModel(db *sql.DB) *UserModel {
 }
 
 // Create inserts a new user into the database and returns the new user ID.
-func (m *UserModel) Create(u *User) (int, error) {
+func (m *UserModel) Create(ctx context.Context, u *User) (int, error) {
 	if u.UserType == "" {
 		u.UserType = "private"
 	}
@@ -62,7 +63,7 @@ func (m *UserModel) Create(u *User) (int, error) {
 	}
 
 	var id int
-	err := m.DB.QueryRow(
+	err := m.DB.QueryRowContext(ctx,
 		`INSERT INTO users
 			(first_name, last_name, email, mobile_phone, username, password_hash, user_type, active, lang)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -137,8 +138,8 @@ func scanUser(scanner interface {
 var ErrNotFound = errors.New("record not found")
 
 // FindByID retrieves a user by primary key.
-func (m *UserModel) FindByID(id int) (*User, error) {
-	row := m.DB.QueryRow(
+func (m *UserModel) FindByID(ctx context.Context, id int) (*User, error) {
+	row := m.DB.QueryRowContext(ctx,
 		`SELECT id, sys_id, first_name, last_name, email, mobile_phone,
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
@@ -150,8 +151,8 @@ func (m *UserModel) FindByID(id int) (*User, error) {
 }
 
 // FindByEmail retrieves a user by email address.
-func (m *UserModel) FindByEmail(email string) (*User, error) {
-	row := m.DB.QueryRow(
+func (m *UserModel) FindByEmail(ctx context.Context, email string) (*User, error) {
+	row := m.DB.QueryRowContext(ctx,
 		`SELECT id, sys_id, first_name, last_name, email, mobile_phone,
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
@@ -163,8 +164,8 @@ func (m *UserModel) FindByEmail(email string) (*User, error) {
 }
 
 // FindByUsername retrieves a user by username.
-func (m *UserModel) FindByUsername(username string) (*User, error) {
-	row := m.DB.QueryRow(
+func (m *UserModel) FindByUsername(ctx context.Context, username string) (*User, error) {
+	row := m.DB.QueryRowContext(ctx,
 		`SELECT id, sys_id, first_name, last_name, email, mobile_phone,
 				username, password_hash, user_type, active,
 				avatar_link, bio, email_verified, mobile_phone_verified,
@@ -177,12 +178,12 @@ func (m *UserModel) FindByUsername(username string) (*User, error) {
 
 // Authenticate verifies credentials and returns the user if valid.
 // Accepts username or email as the first argument.
-func (m *UserModel) Authenticate(login, password string) (*User, error) {
+func (m *UserModel) Authenticate(ctx context.Context, login, password string) (*User, error) {
 	// Try finding by username first, then email
-	user, err := m.FindByUsername(login)
+	user, err := m.FindByUsername(ctx, login)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			user, err = m.FindByEmail(login)
+			user, err = m.FindByEmail(ctx, login)
 		}
 		if err != nil {
 			return nil, ErrInvalidCredentials
@@ -207,8 +208,8 @@ var (
 
 // UpdateProfile updates user profile fields (first_name, last_name, bio, mobile_phone, email).
 // When email changes, it resets email_verified to false and clears any verification token.
-func (m *UserModel) UpdateProfile(u *User, oldEmail string) error {
-	_, err := m.DB.Exec(
+func (m *UserModel) UpdateProfile(ctx context.Context, u *User, oldEmail string) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE users SET first_name = $1, last_name = $2, bio = $3, mobile_phone = $4, email = $5, has_whatsapp = $6
 		 WHERE id = $7`,
 		u.FirstName, u.LastName, u.Bio, u.MobilePhone, u.Email, u.HasWhatsApp, u.ID,
@@ -219,7 +220,7 @@ func (m *UserModel) UpdateProfile(u *User, oldEmail string) error {
 
 	// If email changed, reset verification
 	if oldEmail != "" && oldEmail != u.Email {
-		_, err = m.DB.Exec(
+		_, err = m.DB.ExecContext(ctx,
 			`UPDATE users SET email_verified = false, email_verify_token = NULL, email_verify_expires = NULL WHERE id = $1`,
 			u.ID,
 		)
@@ -232,8 +233,8 @@ func (m *UserModel) UpdateProfile(u *User, oldEmail string) error {
 }
 
 // UpdateAvatar sets the avatar_link for a user.
-func (m *UserModel) UpdateAvatar(userID int, avatarPath string) error {
-	_, err := m.DB.Exec(
+func (m *UserModel) UpdateAvatar(ctx context.Context, userID int, avatarPath string) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE users SET avatar_link = $1 WHERE id = $2`,
 		avatarPath, userID,
 	)
@@ -244,8 +245,8 @@ func (m *UserModel) UpdateAvatar(userID int, avatarPath string) error {
 }
 
 // SetEmailVerified marks the user's email as verified.
-func (m *UserModel) SetEmailVerified(userID int) error {
-	_, err := m.DB.Exec(
+func (m *UserModel) SetEmailVerified(ctx context.Context, userID int) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE users SET email_verified = true, email_otp = NULL, email_otp_expires = NULL
 		 WHERE id = $1`, userID,
 	)
@@ -256,8 +257,8 @@ func (m *UserModel) SetEmailVerified(userID int) error {
 }
 
 // SetMobileVerified marks the user's mobile phone as verified.
-func (m *UserModel) SetMobileVerified(userID int) error {
-	_, err := m.DB.Exec(
+func (m *UserModel) SetMobileVerified(ctx context.Context, userID int) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE users SET mobile_phone_verified = true WHERE id = $1`, userID,
 	)
 	if err != nil {
@@ -267,8 +268,8 @@ func (m *UserModel) SetMobileVerified(userID int) error {
 }
 
 // StoreEmailOTP stores an OTP and its expiry for email verification.
-func (m *UserModel) StoreEmailOTP(userID int, otp string, expires time.Time) error {
-	_, err := m.DB.Exec(
+func (m *UserModel) StoreEmailOTP(ctx context.Context, userID int, otp string, expires time.Time) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE users SET email_otp = $1, email_otp_expires = $2 WHERE id = $3`,
 		otp, expires, userID,
 	)
@@ -279,8 +280,8 @@ func (m *UserModel) StoreEmailOTP(userID int, otp string, expires time.Time) err
 }
 
 // VerifyEmailOTP checks if the OTP matches and is not expired.
-func (m *UserModel) VerifyEmailOTP(userID int, otp string) (bool, error) {
-	user, err := m.FindByID(userID)
+func (m *UserModel) VerifyEmailOTP(ctx context.Context, userID int, otp string) (bool, error) {
+	user, err := m.FindByID(ctx, userID)
 	if err != nil {
 		return false, err
 	}
@@ -298,9 +299,9 @@ func (m *UserModel) VerifyEmailOTP(userID int, otp string) (bool, error) {
 }
 
 // CheckEmailUniqueness returns true if the email is available.
-func (m *UserModel) CheckEmailUniqueness(email string) (bool, error) {
+func (m *UserModel) CheckEmailUniqueness(ctx context.Context, email string) (bool, error) {
 	var count int
-	err := m.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE email = $1`, email).Scan(&count)
+	err := m.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE email = $1`, email).Scan(&count)
 	if err != nil {
 		return false, fmt.Errorf("check email uniqueness: %w", err)
 	}
@@ -308,9 +309,9 @@ func (m *UserModel) CheckEmailUniqueness(email string) (bool, error) {
 }
 
 // CheckUsernameUniqueness returns true if the username is available.
-func (m *UserModel) CheckUsernameUniqueness(username string) (bool, error) {
+func (m *UserModel) CheckUsernameUniqueness(ctx context.Context, username string) (bool, error) {
 	var count int
-	err := m.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE username = $1`, username).Scan(&count)
+	err := m.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE username = $1`, username).Scan(&count)
 	if err != nil {
 		return false, fmt.Errorf("check username uniqueness: %w", err)
 	}

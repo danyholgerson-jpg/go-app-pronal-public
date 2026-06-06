@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/base64"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -18,6 +18,7 @@ type ContactHandler struct {
 	ListingModel *models.ListingModel
 	UserModel    *models.UserModel
 	EmailService *services.EmailService
+	MediaDir     string
 }
 
 // HandleContactForm processes the property contact form submission.
@@ -67,9 +68,9 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	listing, err := h.ListingModel.GetByID(listingID)
+	listing, err := h.ListingModel.GetByID(r.Context(), listingID)
 	if err != nil {
-		log.Printf("contact: listing lookup error: %v", err)
+		slog.Error("contact: listing lookup error", "error", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Prona nuk u gjet.",
 		})
@@ -79,14 +80,14 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	// Find the listing owner's email
 	ownerEmail := ""
 	if listing.ResponsableID != nil {
-		owner, err := h.UserModel.FindByID(*listing.ResponsableID)
+		owner, err := h.UserModel.FindByID(r.Context(), *listing.ResponsableID)
 		if err == nil {
 			ownerEmail = owner.Email
 		}
 	}
 
 	if ownerEmail == "" {
-		log.Printf("contact: no owner email found for listing %d", listingID)
+		slog.Warn("contact: no owner email found", "listing_id", listingID)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Pronari nuk ka email të regjistruar.",
 		})
@@ -106,7 +107,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	}
 	listingImageHTML := ""
 	if listing.Image != nil && *listing.Image != "" {
-		imgPath := "/var/www/html/pronal/media/img/medium_img/" + *listing.Image
+		imgPath := h.MediaDir + "/medium_img/" + *listing.Image
 		imgData, err := os.ReadFile(imgPath)
 		if err == nil && len(imgData) > 0 {
 			encoded := base64.StdEncoding.EncodeToString(imgData)
@@ -121,7 +122,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	// Send notification email to the listing owner
 	sendErr := h.EmailService.SendContactNotification(ownerEmail, fromName, fromEmail, message, propertyURL, listingTitle, listingDesc, listingImageHTML, listingID)
 	if sendErr != nil {
-		log.Printf("contact: send email error: %v", sendErr)
+		slog.Error("contact: send email error", "error", sendErr)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Dërgimi i email-it dështoi. Ju lutemi provoni përsëri.",
 		})
@@ -148,13 +149,13 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 			}
 		}
 
-		_, dbErr := h.UserModel.DB.Exec(
+		_, dbErr := h.UserModel.DB.ExecContext(r.Context(),
 			`INSERT INTO contact_inquiries (listing_id, user_id, name, email, phone, message, ip_address, created_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
 			listingID, listing.ResponsableID, fromName, fromEmail, fromPhone, message, ip,
 		)
 		if dbErr != nil {
-			log.Printf("contact: store inquiry error: %v", dbErr)
+			slog.Error("contact: store inquiry error", "error", dbErr)
 		}
 	}
 

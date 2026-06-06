@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 )
@@ -24,8 +25,8 @@ func NewFavoriteModel(db *sql.DB) *FavoriteModel {
 }
 
 // Add inserts a favorite record.
-func (m *FavoriteModel) Add(userID, listingID int) error {
-	_, err := m.DB.Exec(
+func (m *FavoriteModel) Add(ctx context.Context, userID, listingID int) error {
+	_, err := m.DB.ExecContext(ctx,
 		`INSERT INTO favorites (user_id, listing_id) VALUES ($1, $2)
 		 ON CONFLICT (user_id, listing_id) DO NOTHING`,
 		userID, listingID,
@@ -34,8 +35,8 @@ func (m *FavoriteModel) Add(userID, listingID int) error {
 }
 
 // Remove deletes a favorite record.
-func (m *FavoriteModel) Remove(userID, listingID int) error {
-	_, err := m.DB.Exec(
+func (m *FavoriteModel) Remove(ctx context.Context, userID, listingID int) error {
+	_, err := m.DB.ExecContext(ctx,
 		`DELETE FROM favorites WHERE user_id = $1 AND listing_id = $2`,
 		userID, listingID,
 	)
@@ -43,9 +44,9 @@ func (m *FavoriteModel) Remove(userID, listingID int) error {
 }
 
 // IsFavorited checks if a listing is favorited by a user.
-func (m *FavoriteModel) IsFavorited(userID, listingID int) (bool, error) {
+func (m *FavoriteModel) IsFavorited(ctx context.Context, userID, listingID int) (bool, error) {
 	var count int
-	err := m.DB.QueryRow(
+	err := m.DB.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM favorites WHERE user_id = $1 AND listing_id = $2`,
 		userID, listingID,
 	).Scan(&count)
@@ -56,8 +57,8 @@ func (m *FavoriteModel) IsFavorited(userID, listingID int) (bool, error) {
 }
 
 // GetByUser returns all favorites for a user with listing data.
-func (m *FavoriteModel) GetByUser(userID int) ([]Listing, error) {
-	rows, err := m.DB.Query(
+func (m *FavoriteModel) GetByUser(ctx context.Context, userID int) ([]Listing, error) {
+	rows, err := m.DB.QueryContext(ctx,
 		`SELECT l.id, l.sys_id, l.title, l.title_english, l.title_italian,
 			l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 			l.area, l.year_built, l.kati, l.address, l.city, l.county,
@@ -127,8 +128,8 @@ func (m *FavoriteModel) GetByUser(userID int) ([]Listing, error) {
 }
 
 // GetIDs returns all listing IDs favorited by a user.
-func (m *FavoriteModel) GetIDs(userID int) ([]int, error) {
-	rows, err := m.DB.Query(
+func (m *FavoriteModel) GetIDs(ctx context.Context, userID int) ([]int, error) {
+	rows, err := m.DB.QueryContext(ctx,
 		`SELECT listing_id FROM favorites WHERE user_id = $1 ORDER BY created_at DESC`,
 		userID,
 	)

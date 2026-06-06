@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 )
@@ -64,7 +65,7 @@ func (s *CreditService) AddCredits(userID, agencyID *int, amount int, txType str
 
 // GetBalance returns the total credit balance for a user or agency.
 // If both userID and agencyID are provided, returns the combined balance.
-func (s *CreditService) GetBalance(userID, agencyID *int) (int, error) {
+func (s *CreditService) GetBalance(ctx context.Context, userID, agencyID *int) (int, error) {
 	var total sql.NullInt64
 
 	query := `SELECT COALESCE(SUM(credits), 0) FROM credits WHERE`
@@ -89,7 +90,7 @@ func (s *CreditService) GetBalance(userID, agencyID *int) (int, error) {
 
 	query += " " + joinConditions(conditions, " OR ")
 
-	err := s.DB.QueryRow(query, args...).Scan(&total)
+	err := s.DB.QueryRowContext(ctx, query, args...).Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("credits: get balance: %w", err)
 	}
@@ -99,7 +100,7 @@ func (s *CreditService) GetBalance(userID, agencyID *int) (int, error) {
 
 // TransferCredits transfers credits from one simple user to another.
 // Matches PHP api.php case 'transfer_credits' exactly.
-func (s *CreditService) TransferCredits(fromUserID, toUserID, amount int) error {
+func (s *CreditService) TransferCredits(ctx context.Context, fromUserID, toUserID, amount int) error {
 	if amount <= 0 {
 		return fmt.Errorf("credits: transfer amount must be positive")
 	}
@@ -109,7 +110,7 @@ func (s *CreditService) TransferCredits(fromUserID, toUserID, amount int) error 
 
 	// Idempotency: check for same transfer in last 60 seconds (matches PHP)
 	var existing int
-	err := s.DB.QueryRow(
+	err := s.DB.QueryRowContext(ctx,
 		`SELECT 1 FROM credits_history
 		 WHERE type = 'transfer_out' AND user_id = $1 AND reference_id = $2 AND amount = $3
 		 AND created_at > NOW() - INTERVAL '60 seconds'
@@ -299,8 +300,8 @@ func mapTxTypeToHistory(txType string) string {
 
 // GetBalanceForUserAndAgency returns the combined balance for a user and their agency.
 // If agencyID is nil, returns only the user's personal balance.
-func (s *CreditService) GetBalanceForUserAndAgency(userID int, agencyID *int) (int, error) {
-	return s.GetBalance(&userID, agencyID)
+func (s *CreditService) GetBalanceForUserAndAgency(ctx context.Context, userID int, agencyID *int) (int, error) {
+	return s.GetBalance(ctx, &userID, agencyID)
 }
 
 // Helper to join conditions with an operator.

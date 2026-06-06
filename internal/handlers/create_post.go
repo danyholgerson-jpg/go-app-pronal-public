@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
-	"log"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -29,7 +30,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	flags, _ := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -45,7 +46,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               "Titulli dhe përshkrimi janë të detyrueshëm.",
-			"Features":            h.loadFeatures(),
+			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
@@ -156,23 +157,24 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	// Handle media upload
 	var imagesJSON *string
-	
+
 	// Ensure multipart form is parsed
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			log.Printf("CreatePost: ParseMultipartForm error: %v", err)
+			slog.Error("CreatePost: ParseMultipartForm error", "error", err)
 		}
 	}
-	
+
 	var files []*multipart.FileHeader
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
 	}
-	log.Printf("CreatePost: files received: %d, MultipartForm nil: %v", len(files), r.MultipartForm == nil)
+	slog.Info("CreatePost: files received", "count", len(files), "multipart_nil", r.MultipartForm == nil)
 	var paths []string
 	if len(files) > 0 {
-		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
-		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		shard := imageShardPath()
+		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
+		os.MkdirAll(h.MediaDir+"/thumb/"+shard, 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -194,20 +196,20 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			tmpDst.Close()
 			src.Close()
 			// Resize to medium (1000px) for detail page
-			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			medPath := h.MediaDir + "/medium_img/" + shard + filename
 			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
-				log.Printf("medium resize error: %v, using original", err)
+				slog.Warn("medium resize error, using original", "error", err)
 				copyFile(tmpPath, medPath)
 			}
 			// Resize to thumb (500px) for listing cards
-			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			thumbPath := h.MediaDir + "/thumb/" + shard + filename
 			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
-				log.Printf("thumb resize error: %v, using original", err)
+				slog.Warn("thumb resize error, using original", "error", err)
 				copyFile(tmpPath, thumbPath)
 			}
 			os.Remove(tmpPath)
-			// Store just the filename (template prepends /media/img/{size}/)
-			paths = append(paths, filename)
+			// Store the shard path so template can prepend /media/img/{size}/
+			paths = append(paths, shard+filename)
 		}
 		if len(paths) > 0 {
 			b, _ := json.Marshal(paths)
@@ -232,12 +234,12 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	agencyID := h.getUserAgencyID(uid)
 	ok, deductErr := h.CreditService.UseCredits(&uid, agencyID, pendingCredits, "use_create_post", nil)
 	if deductErr != nil {
-		log.Printf("dashboard: credit check error: %v", deductErr)
+		slog.Error("dashboard: credit check error", "error", deductErr)
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               "Gabim gjatë kontrollit të kredive: " + deductErr.Error(),
-			"Features":            h.loadFeatures(),
+			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
@@ -253,7 +255,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               "Kredi të pamjaftueshme. Ju lutemi blini kredi për të krijuar një postim.",
-			"Features":            h.loadFeatures(),
+			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
@@ -300,14 +302,14 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		ShowMobile:         showMobile,
 	}
 
-	id, err := h.ListingModel.Create(listing)
+	id, err := h.ListingModel.Create(r.Context(), listing)
 	if err != nil {
-		log.Printf("dashboard: create listing error: %v", err)
+		slog.Error("dashboard: create listing error", "error", err)
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               "Gabim gjatë krijimit të postimit.",
-			"Features":            h.loadFeatures(),
+			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
@@ -319,7 +321,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Listing created: id=%d, title=%s, user_id=%d", id, title, uid)
+	slog.Info("Listing created: ", "id", id, "title", title, "user_id", uid)
 	http.Redirect(w, r, "/posts?created=1", http.StatusSeeOther)
 }
 
@@ -350,14 +352,14 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Verify ownership
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Forbidden"})
@@ -466,7 +468,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	var imagesJSON *string
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			log.Printf("UpdatePost: ParseMultipartForm error: %v", err)
+			slog.Error("UpdatePost: ParseMultipartForm error", "error", err)
 		}
 	}
 
@@ -501,8 +503,9 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		files = r.MultipartForm.File["media[]"]
 	}
 	if len(files) > 0 {
-		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
-		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		shard := imageShardPath()
+		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
+		os.MkdirAll(h.MediaDir+"/thumb/"+shard, 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -524,19 +527,19 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 			tmpDst.Close()
 			src.Close()
 			// Resize to medium (1000px) for detail page
-			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			medPath := h.MediaDir + "/medium_img/" + shard + filename
 			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
-				log.Printf("medium resize error: %v, using original", err)
+				slog.Warn("medium resize error, using original", "error", err)
 				copyFile(tmpPath, medPath)
 			}
 			// Resize to thumb (500px) for listing cards
-			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			thumbPath := h.MediaDir + "/thumb/" + shard + filename
 			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
-				log.Printf("thumb resize error: %v, using original", err)
+				slog.Warn("thumb resize error, using original", "error", err)
 				copyFile(tmpPath, thumbPath)
 			}
 			os.Remove(tmpPath)
-			keptImages = append(keptImages, filename)
+			keptImages = append(keptImages, shard+filename)
 		}
 	}
 
@@ -586,7 +589,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	// Charge 1 credit
 	uid := user.ID
 	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
-		log.Printf("dashboard: update listing credit error: %v", err)
+		slog.Error("dashboard: update listing credit error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
@@ -598,8 +601,8 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.ListingModel.Update(listing); err != nil {
-		log.Printf("dashboard: update listing error: %v", err)
+	if err := h.ListingModel.Update(r.Context(), listing); err != nil {
+		slog.Error("dashboard: update listing error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
@@ -740,7 +743,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	var imagesJSON *string
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			log.Printf("CreatePostSimple: ParseMultipartForm error: %v", err)
+			slog.Error("CreatePostSimple: ParseMultipartForm error", "error", err)
 		}
 	}
 
@@ -750,8 +753,9 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 	var paths []string
 	if len(files) > 0 {
-		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
-		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		shard := imageShardPath()
+		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
+		os.MkdirAll(h.MediaDir+"/thumb/"+shard, 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -771,18 +775,18 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 			io.Copy(tmpDst, src)
 			tmpDst.Close()
 			src.Close()
-			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			medPath := h.MediaDir + "/medium_img/" + shard + filename
 			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
-				log.Printf("medium resize error: %v, using original", err)
+				slog.Warn("medium resize error, using original", "error", err)
 				copyFile(tmpPath, medPath)
 			}
-			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			thumbPath := h.MediaDir + "/thumb/" + shard + filename
 			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
-				log.Printf("thumb resize error: %v, using original", err)
+				slog.Warn("thumb resize error, using original", "error", err)
 				copyFile(tmpPath, thumbPath)
 			}
 			os.Remove(tmpPath)
-			paths = append(paths, filename)
+			paths = append(paths, shard+filename)
 		}
 		if len(paths) > 0 {
 			b, _ := json.Marshal(paths)
@@ -805,7 +809,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 
 	// Check balance and deduct credits BEFORE creating listing (simple users, no agency)
 	if ok, deductErr := h.CreditService.UseCredits(&uid, nil, pendingCredits, "use_create_post", nil); deductErr != nil {
-		log.Printf("dashboard: create simple credit error: %v", deductErr)
+		slog.Error("dashboard: create simple credit error", "error", deductErr)
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë kontrollit të kredive."})
 		return
@@ -850,15 +854,15 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 		ShowMobile:         showMobile,
 	}
 
-	id, err := h.ListingModel.Create(listing)
+	id, err := h.ListingModel.Create(r.Context(), listing)
 	if err != nil {
-		log.Printf("dashboard: create listing simple error: %v", err)
+		slog.Error("dashboard: create listing simple error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë krijimit të postimit."})
 		return
 	}
 
-	log.Printf("Listing created via simple: id=%d, title=%s, user_id=%d", id, title, uid)
+	slog.Info("Listing created via simple: ", "id", id, "title", title, "user_id", uid)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Postimi u krijua me sukses.",
@@ -896,7 +900,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
@@ -1009,7 +1013,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	var imagesJSON *string
 	if r.MultipartForm == nil {
 		if err := r.ParseMultipartForm(32 << 20); err != nil {
-			log.Printf("UpdatePostSimple: ParseMultipartForm error: %v", err)
+			slog.Error("UpdatePostSimple: ParseMultipartForm error", "error", err)
 		}
 	}
 
@@ -1041,8 +1045,9 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		files = r.MultipartForm.File["media[]"]
 	}
 	if len(files) > 0 {
-		os.MkdirAll("/var/www/html/pronal/media/img/medium_img/", 0755)
-		os.MkdirAll("/var/www/html/pronal/media/img/thumb/", 0755)
+		shard := imageShardPath()
+		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
+		os.MkdirAll(h.MediaDir+"/thumb/"+shard, 0755)
 		for _, fh := range files {
 			src, err := fh.Open()
 			if err != nil {
@@ -1062,18 +1067,18 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 			io.Copy(tmpDst, src)
 			tmpDst.Close()
 			src.Close()
-			medPath := "/var/www/html/pronal/media/img/medium_img/" + filename
+			medPath := h.MediaDir + "/medium_img/" + shard + filename
 			if err := resizeAndSave(tmpPath, medPath, 1000); err != nil {
-				log.Printf("medium resize error: %v, using original", err)
+				slog.Warn("medium resize error, using original", "error", err)
 				copyFile(tmpPath, medPath)
 			}
-			thumbPath := "/var/www/html/pronal/media/img/thumb/" + filename
+			thumbPath := h.MediaDir + "/thumb/" + shard + filename
 			if err := resizeAndSave(tmpPath, thumbPath, 500); err != nil {
-				log.Printf("thumb resize error: %v, using original", err)
+				slog.Warn("thumb resize error, using original", "error", err)
 				copyFile(tmpPath, thumbPath)
 			}
 			os.Remove(tmpPath)
-			keptImages = append(keptImages, filename)
+			keptImages = append(keptImages, shard+filename)
 		}
 	}
 
@@ -1119,7 +1124,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 
 	uid := user.ID
 	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
-		log.Printf("dashboard: update listing simple credit error: %v", err)
+		slog.Error("dashboard: update listing simple credit error", "error", err)
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
 		return
@@ -1129,8 +1134,8 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	if err := h.ListingModel.Update(listing); err != nil {
-		log.Printf("dashboard: update listing simple error: %v", err)
+	if err := h.ListingModel.Update(r.Context(), listing); err != nil {
+		slog.Error("dashboard: update listing simple error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
 		return
@@ -1144,10 +1149,10 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 }
 
 // loadFeatures is a helper to fetch features for re-rendering the form.
-func (h *DashboardHandler) loadFeatures() []models.Feature {
-	features, err := h.ListingModel.GetFeatures()
+func (h *DashboardHandler) loadFeatures(ctx context.Context) []models.Feature {
+	features, err := h.ListingModel.GetFeatures(ctx)
 	if err != nil {
-		log.Printf("dashboard: load features error: %v", err)
+		slog.Error("dashboard: load features error", "error", err)
 		return []models.Feature{}
 	}
 	return features
@@ -1179,13 +1184,13 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid ID"})
 		return
 	}
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
 		return
@@ -1195,7 +1200,7 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 	uid := user.ID
 	agencyID := h.getUserAgencyID(uid)
 	if ok, creditErr := h.CreditService.UseCredits(&uid, agencyID, 1, "use_revive_post", &id); creditErr != nil {
-		log.Printf("dashboard: revive credit error: %v", creditErr)
+		slog.Error("dashboard: revive credit error", "error", creditErr)
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Gabim gjatë kontrollit të kredive."})
 		return
@@ -1208,7 +1213,7 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 	validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
 	_, dbErr := h.ListingModel.DB.Exec(`UPDATE listings SET status = 'pending', active = true, valid_until = $1 WHERE id = $2`, validUntil, id)
 	if dbErr != nil {
-		log.Printf("dashboard: revive post db error: %v", dbErr)
+		slog.Error("dashboard: revive post db error", "error", dbErr)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to revive post"})
 		return
@@ -1244,13 +1249,13 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 	}
 	activeStr := r.FormValue("active")
 	active := activeStr == "1"
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
 		return
 	}
-	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
 		return
@@ -1265,9 +1270,9 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 }
 
 // isUserAgencyManagerForListing checks if the user is the agency manager for the listing's agency.
-func (h *DashboardHandler) isUserAgencyManagerForListing(uid, listingID int) bool {
+func (h *DashboardHandler) isUserAgencyManagerForListing(ctx context.Context, uid, listingID int) bool {
 	var exists int
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(ctx,
 		`SELECT 1 FROM agencies a
 		 JOIN "groups" g ON g.agency_id = a.id
 		 JOIN group_members gm ON gm.group_id = g.id AND gm.status = 'active'
@@ -1320,13 +1325,13 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		http.Error(w, "Listing not found", http.StatusNotFound)
 		return
 	}
 
-	isManager := h.isUserAgencyManagerForListing(user.ID, id)
+	isManager := h.isUserAgencyManagerForListing(r.Context(), user.ID, id)
 	isOwner := listing.ResponsableID != nil && *listing.ResponsableID == user.ID
 
 	if !isOwner && !isManager {
@@ -1380,7 +1385,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 
 	canChangeOwner := isManager || isOwner
 
-	features := h.loadFeatures()
+	features := h.loadFeatures(r.Context())
 
 	// Parse selected feature IDs for edit mode
 	var selectedFeatures []int
@@ -1401,18 +1406,28 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		editImages = []string{}
 	}
 
-	flags, _ := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
-		"User":                user,
-		"PageTitle":           "Redakto postim",
-		"Listing":             listing,
-		"Features":            features,
-		"IsEdit":              true,
-		"SelectedFeatures":    featureMap,
-		"EditImages":          editImages,
-		"EditLat":             func() string { if listing.Lat != nil { return fmt.Sprintf("%.7f", *listing.Lat) }; return "" }(),
-		"EditLng":             func() string { if listing.Lng != nil { return fmt.Sprintf("%.7f", *listing.Lng) }; return "" }(),
+		"User":             user,
+		"PageTitle":        "Redakto postim",
+		"Listing":          listing,
+		"Features":         features,
+		"IsEdit":           true,
+		"SelectedFeatures": featureMap,
+		"EditImages":       editImages,
+		"EditLat": func() string {
+			if listing.Lat != nil {
+				return fmt.Sprintf("%.7f", *listing.Lat)
+			}
+			return ""
+		}(),
+		"EditLng": func() string {
+			if listing.Lng != nil {
+				return fmt.Sprintf("%.7f", *listing.Lng)
+			}
+			return ""
+		}(),
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],

@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -18,6 +18,7 @@ type ListingsHandler struct {
 	UserModel     *models.UserModel
 	TemplateDir   string
 	ListingsCache *middleware.Cache
+	DetailCache   *middleware.Cache
 }
 
 // I18nHelper provides access to the i18n translations.
@@ -32,10 +33,10 @@ func (h *ListingsHandler) HomePage(w http.ResponseWriter, r *http.Request) {
 	csrfToken := middleware.GetCSRFToken(sessionID)
 	middleware.SetCSRFCookie(w, sessionID)
 	data := map[string]interface{}{
-		"Lang":             lang,
-		"IsAuthenticated":  middleware.IsAuthenticated(r),
-		"UserID":           middleware.GetUserIDStr(r),
-		"CSRFToken":        csrfToken,
+		"Lang":            lang,
+		"IsAuthenticated": middleware.IsAuthenticated(r),
+		"UserID":          middleware.GetUserIDStr(r),
+		"CSRFToken":       csrfToken,
 	}
 
 	h.renderTemplate(w, r, "home.html", data)
@@ -50,22 +51,39 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	listing, err := h.ListingModel.GetByID(id)
-	if err != nil {
-		if err == models.ErrNotFound {
-			lang := middleware.GetLang(r)
-			data := map[string]interface{}{
-				"Lang":            lang,
-				"IsAuthenticated": middleware.IsAuthenticated(r),
-				"UserID":          middleware.GetUserIDStr(r),
-				"Error":           "Post not found",
+	// Check detail cache (60s TTL for listing object)
+	var listing *models.Listing
+	cacheKey := "detail:" + idStr
+	if h.DetailCache != nil {
+		if cached := h.DetailCache.GetObject(cacheKey); cached != nil {
+			if l, ok := cached.(*models.Listing); ok {
+				listing = l
 			}
-			h.renderTemplate(w, r, "property_detail.html", data)
+		}
+	}
+
+	if listing == nil {
+		listing, err = h.ListingModel.GetByID(r.Context(), id)
+		if err != nil {
+			if err == models.ErrNotFound {
+				lang := middleware.GetLang(r)
+				data := map[string]interface{}{
+					"Lang":            lang,
+					"IsAuthenticated": middleware.IsAuthenticated(r),
+					"UserID":          middleware.GetUserIDStr(r),
+					"Error":           "Post not found",
+				}
+				h.renderTemplate(w, r, "property_detail.html", data)
+				return
+			}
+			slog.Error("get listing error", "error", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
-		log.Printf("get listing error: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
+		// Cache the listing for subsequent requests
+		if h.DetailCache != nil {
+			h.DetailCache.SetObject(cacheKey, listing)
+		}
 	}
 
 	uid := middleware.GetUserID(r)
@@ -87,7 +105,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	// Fetch owner info (the responsable)
 	var ownerInfo map[string]interface{}
 	if listing.ResponsableID != nil {
-		owner, err := h.UserModel.FindByID(*listing.ResponsableID)
+		owner, err := h.UserModel.FindByID(r.Context(), *listing.ResponsableID)
 		if err == nil && owner != nil {
 			email := owner.Email
 			phone := ""
@@ -95,10 +113,10 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 				phone = owner.MobilePhone
 			}
 			ownerInfo = map[string]interface{}{
-				"Name":   owner.FirstName + " " + owner.LastName,
-				"Email":  email,
-				"Phone":  phone,
-				"Avatar": owner.AvatarLink,
+				"Name":        owner.FirstName + " " + owner.LastName,
+				"Email":       email,
+				"Phone":       phone,
+				"Avatar":      owner.AvatarLink,
 				"HasWhatsApp": owner.HasWhatsApp,
 			}
 		}
@@ -128,7 +146,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	if listing.FeatureIDs != nil && *listing.FeatureIDs != "" {
 		var idList []int
 		if err := json.Unmarshal([]byte(*listing.FeatureIDs), &idList); err == nil && len(idList) > 0 {
-			feats, fErr := h.ListingModel.GetFeaturesByIDs(idList)
+			feats, fErr := h.ListingModel.GetFeaturesByIDs(r.Context(), idList)
 			if fErr == nil {
 				features = feats
 			}
@@ -157,17 +175,17 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	middleware.SetCSRFCookie(w, sessionID)
 
 	data := map[string]interface{}{
-		"Lang":             lang,
-		"IsAuthenticated":  middleware.IsAuthenticated(r),
-		"UserID":           middleware.GetUserIDStr(r),
-		"CSRFToken":        csrfToken,
-		"Listing":          listing,
-		"Owner":            ownerInfo,
-		"Images":           imageList,
-		"Features":         features,
-		"Lat":              lat,
-		"Lng":              lng,
-		"ListedByStr":      listedByStr,
+		"Lang":            lang,
+		"IsAuthenticated": middleware.IsAuthenticated(r),
+		"UserID":          middleware.GetUserIDStr(r),
+		"CSRFToken":       csrfToken,
+		"Listing":         listing,
+		"Owner":           ownerInfo,
+		"Images":          imageList,
+		"Features":        features,
+		"Lat":             lat,
+		"Lng":             lng,
+		"ListedByStr":     listedByStr,
 	}
 
 	h.renderTemplate(w, r, "property_detail.html", data)
@@ -216,7 +234,7 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid ID"})
 			return
 		}
-		listing, err := h.ListingModel.GetByID(id)
+		listing, err := h.ListingModel.GetByID(r.Context(), id)
 		if err != nil {
 			if err == models.ErrNotFound {
 				w.WriteHeader(http.StatusNotFound)
@@ -233,9 +251,9 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 
 	// Handle map pins request
 	if query.Get("for_map") == "1" {
-		pins, err := h.ListingModel.GetMapPins(filters)
+		pins, err := h.ListingModel.GetMapPins(r.Context(), filters)
 		if err != nil {
-			log.Printf("get map pins error: %v", err)
+			slog.Error("get map pins error", "error", err)
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
 			return
@@ -244,11 +262,11 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Handle count-only request
+	// Handle count-only request with lightweight query
 	if query.Get("count_only") == "1" {
-		_, total, err := h.ListingModel.Search(filters, 0, 0)
+		total, err := h.ListingModel.Count(r.Context(), filters)
 		if err != nil {
-			log.Printf("count listings error: %v", err)
+			slog.Error("count listings error", "error", err)
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
 			return
@@ -257,7 +275,7 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Standard search with pagination
+	// Standard search with pagination — use lightweight card query for grid views
 	offset := 0
 	limit := 12
 	if o, err := strconv.Atoi(query.Get("offset")); err == nil && o >= 0 {
@@ -267,9 +285,9 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		limit = l
 	}
 
-	listings, total, err := h.ListingModel.Search(filters, offset, limit)
+	listings, total, err := h.ListingModel.SearchCards(r.Context(), filters, offset, limit)
 	if err != nil {
-		log.Printf("search listings error: %v", err)
+		slog.Error("search listings error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
 		return
@@ -314,7 +332,7 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)
 	if err != nil {
-		log.Printf("template parse error (%s): %v", tmpl, err)
+		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -324,7 +342,7 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("Expires", "0")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("template execute error (%s): %v", tmpl, err)
+		slog.Error("template execute error", "template", tmpl, "error", err)
 	}
 }
 

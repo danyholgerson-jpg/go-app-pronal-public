@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -8,35 +9,35 @@ import (
 
 // Agency represents an agency from the agencies table.
 type Agency struct {
-	ID                   int        `json:"id"`
-	SysID                string     `json:"sys_id"`
-	Name                 string     `json:"name"`
-	DescriptionEn        *string    `json:"description_en,omitempty"`
-	DescriptionAl        *string    `json:"description_al,omitempty"`
-	DescriptionIt        *string    `json:"description_it,omitempty"`
-	AgencyProfileImageID *string   `json:"agency_profile_image_id,omitempty"`
-	YearCreated          *int       `json:"year_created,omitempty"`
-	Address              string     `json:"address"`
-	City                 string     `json:"city"`
-	County               string     `json:"county"`
-	Lat                  *float64   `json:"lat,omitempty"`
-	Lng                  *float64   `json:"lng,omitempty"`
-	Phone                *string    `json:"phone,omitempty"`
-	Website              *string    `json:"website,omitempty"`
-	Email                string     `json:"email"`
-	EmailVerified        bool       `json:"email_verified"`
-	AgencyManagerID      *int       `json:"agency_manager_id,omitempty"`
-	SubscriptionValidUntil *string  `json:"subscription_valid_until,omitempty"`
-	IsActive             bool       `json:"is_active"`
-	Facebook             *string    `json:"facebook,omitempty"`
-	Instagram            *string    `json:"instagram,omitempty"`
-	Twitter              *string    `json:"twitter,omitempty"`
-	Linkedin             *string    `json:"linkedin,omitempty"`
-	Youtube              *string    `json:"youtube,omitempty"`
-	Tiktok               *string    `json:"tiktok,omitempty"`
-	Whatsapp             *string    `json:"whatsapp,omitempty"`
-	CreatedAt            time.Time  `json:"created_at"`
-	UpdatedAt            time.Time  `json:"updated_at"`
+	ID                     int       `json:"id"`
+	SysID                  string    `json:"sys_id"`
+	Name                   string    `json:"name"`
+	DescriptionEn          *string   `json:"description_en,omitempty"`
+	DescriptionAl          *string   `json:"description_al,omitempty"`
+	DescriptionIt          *string   `json:"description_it,omitempty"`
+	AgencyProfileImageID   *string   `json:"agency_profile_image_id,omitempty"`
+	YearCreated            *int      `json:"year_created,omitempty"`
+	Address                string    `json:"address"`
+	City                   string    `json:"city"`
+	County                 string    `json:"county"`
+	Lat                    *float64  `json:"lat,omitempty"`
+	Lng                    *float64  `json:"lng,omitempty"`
+	Phone                  *string   `json:"phone,omitempty"`
+	Website                *string   `json:"website,omitempty"`
+	Email                  string    `json:"email"`
+	EmailVerified          bool      `json:"email_verified"`
+	AgencyManagerID        *int      `json:"agency_manager_id,omitempty"`
+	SubscriptionValidUntil *string   `json:"subscription_valid_until,omitempty"`
+	IsActive               bool      `json:"is_active"`
+	Facebook               *string   `json:"facebook,omitempty"`
+	Instagram              *string   `json:"instagram,omitempty"`
+	Twitter                *string   `json:"twitter,omitempty"`
+	Linkedin               *string   `json:"linkedin,omitempty"`
+	Youtube                *string   `json:"youtube,omitempty"`
+	Tiktok                 *string   `json:"tiktok,omitempty"`
+	Whatsapp               *string   `json:"whatsapp,omitempty"`
+	CreatedAt              time.Time `json:"created_at"`
+	UpdatedAt              time.Time `json:"updated_at"`
 }
 
 // AgencyModel wraps a *sql.DB for agency database operations.
@@ -84,31 +85,69 @@ func scanAgency(scanner interface {
 		return nil, fmt.Errorf("scan agency: %w", err)
 	}
 
-	if descEn.Valid { a.DescriptionEn = &descEn.String }
-	if descAl.Valid { a.DescriptionAl = &descAl.String }
-	if descIt.Valid { a.DescriptionIt = &descIt.String }
-	if profileImgID.Valid { a.AgencyProfileImageID = &profileImgID.String }
-	if yearCreated.Valid { v := int(yearCreated.Int64); a.YearCreated = &v }
-	if lat.Valid { a.Lat = &lat.Float64 }
-	if lng.Valid { a.Lng = &lng.Float64 }
-	if phone.Valid { a.Phone = &phone.String }
-	if website.Valid { a.Website = &website.String }
-	if mgrID.Valid { id := int(mgrID.Int64); a.AgencyManagerID = &id }
-	if subValidUntil.Valid { a.SubscriptionValidUntil = &subValidUntil.String }
-	if fb.Valid { a.Facebook = &fb.String }
-	if ig.Valid { a.Instagram = &ig.String }
-	if tw.Valid { a.Twitter = &tw.String }
-	if li.Valid { a.Linkedin = &li.String }
-	if yt.Valid { a.Youtube = &yt.String }
-	if tt.Valid { a.Tiktok = &tt.String }
-	if wa.Valid { a.Whatsapp = &wa.String }
+	if descEn.Valid {
+		a.DescriptionEn = &descEn.String
+	}
+	if descAl.Valid {
+		a.DescriptionAl = &descAl.String
+	}
+	if descIt.Valid {
+		a.DescriptionIt = &descIt.String
+	}
+	if profileImgID.Valid {
+		a.AgencyProfileImageID = &profileImgID.String
+	}
+	if yearCreated.Valid {
+		v := int(yearCreated.Int64)
+		a.YearCreated = &v
+	}
+	if lat.Valid {
+		a.Lat = &lat.Float64
+	}
+	if lng.Valid {
+		a.Lng = &lng.Float64
+	}
+	if phone.Valid {
+		a.Phone = &phone.String
+	}
+	if website.Valid {
+		a.Website = &website.String
+	}
+	if mgrID.Valid {
+		id := int(mgrID.Int64)
+		a.AgencyManagerID = &id
+	}
+	if subValidUntil.Valid {
+		a.SubscriptionValidUntil = &subValidUntil.String
+	}
+	if fb.Valid {
+		a.Facebook = &fb.String
+	}
+	if ig.Valid {
+		a.Instagram = &ig.String
+	}
+	if tw.Valid {
+		a.Twitter = &tw.String
+	}
+	if li.Valid {
+		a.Linkedin = &li.String
+	}
+	if yt.Valid {
+		a.Youtube = &yt.String
+	}
+	if tt.Valid {
+		a.Tiktok = &tt.String
+	}
+	if wa.Valid {
+		a.Whatsapp = &wa.String
+	}
 
 	return a, nil
 }
 
 // GetByID retrieves an agency by its primary key.
-func (m *AgencyModel) GetByID(id int) (*Agency, error) {
-	row := m.DB.QueryRow(
+func (m *AgencyModel) GetByID(ctx context.Context, id int) (*Agency, error) {
+	row := m.DB.QueryRowContext(ctx,
 		`SELECT id, sys_id, name,
 			description_en, description_al, description_it,
 			agency_profile_image_id,
@@ -128,9 +167,9 @@ func (m *AgencyModel) GetByID(id int) (*Agency, error) {
 }
 
 // Create inserts a new agency into the database and returns the new agency ID.
-func (m *AgencyModel) Create(a *Agency) (int, error) {
+func (m *AgencyModel) Create(ctx context.Context, a *Agency) (int, error) {
 	var id int
-	err := m.DB.QueryRow(
+	err := m.DB.QueryRowContext(ctx,
 		`INSERT INTO agencies
 			(name, description_en, description_al, description_it,
 			 agency_profile_image_id, year_created,
@@ -159,8 +198,8 @@ func (m *AgencyModel) Create(a *Agency) (int, error) {
 }
 
 // Update modifies an existing agency.
-func (m *AgencyModel) Update(a *Agency) error {
-	_, err := m.DB.Exec(
+func (m *AgencyModel) Update(ctx context.Context, a *Agency) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE agencies SET
 			name = $1,
 			description_en = $2, description_al = $3, description_it = $4,
@@ -193,8 +232,8 @@ func (m *AgencyModel) Update(a *Agency) error {
 }
 
 // Delete removes an agency by ID.
-func (m *AgencyModel) Delete(id int) error {
-	_, err := m.DB.Exec(`DELETE FROM agencies WHERE id = $1`, id)
+func (m *AgencyModel) Delete(ctx context.Context, id int) error {
+	_, err := m.DB.ExecContext(ctx, `DELETE FROM agencies WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("delete agency: %w", err)
 	}
@@ -202,8 +241,8 @@ func (m *AgencyModel) Delete(id int) error {
 }
 
 // List returns all active agencies.
-func (m *AgencyModel) List() ([]Agency, error) {
-	rows, err := m.DB.Query(
+func (m *AgencyModel) List(ctx context.Context) ([]Agency, error) {
+	rows, err := m.DB.QueryContext(ctx,
 		`SELECT id, sys_id, name,
 			description_en, description_al, description_it,
 			agency_profile_image_id,

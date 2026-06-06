@@ -1,12 +1,13 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,7 +23,7 @@ import (
 )
 
 // getDashboardFlags returns agency-related template flags for a user.
-func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]interface{}, *models.Agency) {
+func (h *DashboardHandler) getDashboardFlags(ctx context.Context, user *models.User) (map[string]interface{}, *models.Agency) {
 	userType := user.UserType
 	if userType == "private" {
 		userType = "simple_user"
@@ -49,7 +50,7 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]inte
 	var agency *models.Agency
 
 	var foundAgencyID sql.NullInt64
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(ctx,
 		`SELECT g.agency_id
 		 FROM group_members gm
 		 JOIN "groups" g ON g.id = gm.group_id
@@ -61,7 +62,7 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]inte
 		user.ID,
 	).Scan(&foundAgencyID)
 	if err != nil && err != sql.ErrNoRows {
-		log.Printf("dashboard: check agency membership: %v", err)
+		slog.Error("dashboard: check agency membership", "error", err)
 	}
 
 	if foundAgencyID.Valid {
@@ -72,11 +73,11 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]inte
 
 		var name string
 		var mgrID sql.NullInt64
-		err := h.UserModel.DB.QueryRow(
+		err := h.UserModel.DB.QueryRowContext(ctx,
 			`SELECT name, agency_manager_id FROM agencies WHERE id = $1`, aid,
 		).Scan(&name, &mgrID)
 		if err != nil {
-			log.Printf("dashboard: fetch agency %d: %v", aid, err)
+			slog.Error("dashboard: fetch agency error", "agency_id", aid, "error", err)
 		} else {
 			agencyName = name
 			if mgrID.Valid && int(mgrID.Int64) == user.ID {
@@ -84,14 +85,14 @@ func (h *DashboardHandler) getDashboardFlags(user *models.User) (map[string]inte
 			}
 		}
 		if h.AgencyModel != nil {
-			agency, _ = h.AgencyModel.GetByID(aid)
+			agency, _ = h.AgencyModel.GetByID(ctx, aid)
 		}
 	}
 
 	showRequestAgency := false
 	if !showMyAgencyProfile {
 		var pendingCount int
-		err := h.UserModel.DB.QueryRow(
+		err := h.UserModel.DB.QueryRowContext(ctx,
 			`SELECT COUNT(*) FROM group_members gm
 			 JOIN "groups" g ON g.id = gm.group_id
 			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'pending'`,
@@ -120,6 +121,7 @@ type DashboardHandler struct {
 	EmailService  *services.EmailService
 	TemplateDir   string
 	AppURL        string
+	MediaDir      string
 }
 
 // ─── TEMPLATE HELPERS ─────────────────────────────────────
@@ -169,14 +171,14 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 
 	t, err := template.New(filepath.Base(layoutPath)).Funcs(templateFuncs()).ParseFiles(layoutPath, contentPath)
 	if err != nil {
-		log.Printf("dashboard template parse error: %v", err)
+		slog.Error("dashboard template parse error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("dashboard template execute error: %v", err)
+		slog.Error("dashboard template execute error", "error", err)
 	}
 }
 
@@ -200,9 +202,9 @@ func (h *DashboardHandler) requireAuth(w http.ResponseWriter, r *http.Request) b
 
 func (h *DashboardHandler) getUser(w http.ResponseWriter, r *http.Request) *models.User {
 	uid := middleware.GetUserID(r)
-	user, err := h.UserModel.FindByID(uid)
+	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
-		log.Printf("dashboard: find user error: %v", err)
+		slog.Error("dashboard: find user error", "error", err)
 		http.Error(w, "User not found", http.StatusInternalServerError)
 		return nil
 	}
@@ -227,13 +229,13 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// ── Agency membership detection ──────────────────────
-	flags, agency := h.getDashboardFlags(user)
+	flags, agency := h.getDashboardFlags(r.Context(), user)
 
 	// Fetch manager name if agency exists
 	managerName := ""
 	if agency != nil && agency.AgencyManagerID != nil {
 		var fn, ln string
-		err := h.UserModel.DB.QueryRow(
+		err := h.UserModel.DB.QueryRowContext(r.Context(),
 			`SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID,
 		).Scan(&fn, &ln)
 		if err == nil {
@@ -272,20 +274,24 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 
 // AgencyProfilePage renders the agency profile view/edit.
 func (h *DashboardHandler) AgencyProfilePage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, agency := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, agency := h.getDashboardFlags(r.Context(), user)
 	managerName := ""
 	if agency != nil && agency.AgencyManagerID != nil {
 		var fn, ln string
-		h.UserModel.DB.QueryRow(`SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID).Scan(&fn, &ln)
+		h.UserModel.DB.QueryRowContext(r.Context(), `SELECT first_name, last_name FROM users WHERE id = $1`, *agency.AgencyManagerID).Scan(&fn, &ln)
 		managerName = fn + " " + ln
 	}
 	h.renderTemplate(w, r, "agency_profile.html", map[string]interface{}{
 		"User": user, "PageTitle": "Profili i Agjencisë",
 		"IsManager": flags["IsManager"], "Agency": agency, "ManagerName": managerName,
-		"UserType": flags["UserType"],
+		"UserType":         flags["UserType"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -293,15 +299,19 @@ func (h *DashboardHandler) AgencyProfilePage(w http.ResponseWriter, r *http.Requ
 
 // ColleaguesPage renders the team members page.
 func (h *DashboardHandler) ColleaguesPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "colleagues.html", map[string]interface{}{
 		"User": user, "PageTitle": "Anëtarët e Ekipit",
-		"IsManager": flags["IsManager"],
-		"UserType": flags["UserType"],
-		"AgencyID": flags["AgencyID"],
+		"IsManager":        flags["IsManager"],
+		"UserType":         flags["UserType"],
+		"AgencyID":         flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -309,15 +319,19 @@ func (h *DashboardHandler) ColleaguesPage(w http.ResponseWriter, r *http.Request
 
 // AgencyRequestsPage renders the membership requests page.
 func (h *DashboardHandler) AgencyRequestsPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "membership_requests.html", map[string]interface{}{
 		"User": user, "PageTitle": "Kërkesa Anëtarësimi",
-		"IsManager": flags["IsManager"],
-		"UserType": flags["UserType"],
-		"AgencyID": flags["AgencyID"],
+		"IsManager":        flags["IsManager"],
+		"UserType":         flags["UserType"],
+		"AgencyID":         flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -325,15 +339,19 @@ func (h *DashboardHandler) AgencyRequestsPage(w http.ResponseWriter, r *http.Req
 
 // AgencyPostsPage renders the agency posts page.
 func (h *DashboardHandler) AgencyPostsPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "agency_posts_page.html", map[string]interface{}{
 		"User": user, "PageTitle": "Postimet e Agjencisë",
-		"IsManager": flags["IsManager"],
-		"UserType": flags["UserType"],
-		"AgencyID": flags["AgencyID"],
+		"IsManager":        flags["IsManager"],
+		"UserType":         flags["UserType"],
+		"AgencyID":         flags["AgencyID"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 	})
@@ -341,13 +359,17 @@ func (h *DashboardHandler) AgencyPostsPage(w http.ResponseWriter, r *http.Reques
 
 // ManualPage renders the agent manual page.
 func (h *DashboardHandler) ManualPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "agents_manual.html", map[string]interface{}{
 		"User": user, "PageTitle": "Manuali i Agjentit",
-		"UserType": flags["UserType"],
+		"UserType":         flags["UserType"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"], "IsManager": flags["IsManager"],
 	})
@@ -355,14 +377,18 @@ func (h *DashboardHandler) ManualPage(w http.ResponseWriter, r *http.Request) {
 
 // CreateAgencyPage renders the create agency form.
 func (h *DashboardHandler) CreateAgencyPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "create_agency.html", map[string]interface{}{
 		"User": user, "PageTitle": "Krijo Agjensi",
-		"ShowCreateAgency": flags["ShowCreateAgency"],
-		"UserType": flags["UserType"],
+		"ShowCreateAgency":  flags["ShowCreateAgency"],
+		"UserType":          flags["UserType"],
 		"ShowRequestAgency": flags["ShowRequestAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager": flags["IsManager"],
 	})
@@ -370,15 +396,19 @@ func (h *DashboardHandler) CreateAgencyPage(w http.ResponseWriter, r *http.Reque
 
 // RequestAgencyPage renders the request agency membership page.
 func (h *DashboardHandler) RequestAgencyPage(w http.ResponseWriter, r *http.Request) {
-	if !h.requireAuth(w, r) { return }
+	if !h.requireAuth(w, r) {
+		return
+	}
 	user := h.getUser(w, r)
-	if user == nil { return }
-	flags, _ := h.getDashboardFlags(user)
+	if user == nil {
+		return
+	}
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 	h.renderTemplate(w, r, "request_agency.html", map[string]interface{}{
 		"User": user, "PageTitle": "Kërko Anëtarësim",
 		"ShowRequestAgency": flags["ShowRequestAgency"],
-		"UserType": flags["UserType"],
-		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"UserType":          flags["UserType"],
+		"ShowCreateAgency":  flags["ShowCreateAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager": flags["IsManager"],
 	})
 }
@@ -398,9 +428,9 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		"responsable_id":      {strconv.Itoa(uid)},
 		"_skip_status_filter": {"true"},
 	}
-	listings, total, err := h.ListingModel.Search(filters, 0, 1000)
+	listings, total, err := h.ListingModel.Search(r.Context(), filters, 0, 1000)
 	if err != nil {
-		log.Printf("dashboard: search listings error: %v", err)
+		slog.Error("dashboard: search listings error", "error", err)
 		listings = []models.Listing{}
 		total = 0
 	}
@@ -445,7 +475,7 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		success = "Postimi u krijua me sukses."
 	}
 
-	flags, _ := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	h.renderTemplate(w, r, "my_posts.html", map[string]interface{}{
 		"User":                user,
@@ -482,13 +512,13 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Load available features from DB
-	features, err := h.ListingModel.GetFeatures()
+	features, err := h.ListingModel.GetFeatures(r.Context())
 	if err != nil {
-		log.Printf("dashboard: get features error: %v", err)
+		slog.Error("dashboard: get features error", "error", err)
 		features = []models.Feature{}
 	}
 
-	flags, _ := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 		"User":                user,
@@ -515,13 +545,13 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	uid := user.ID
-	balance, err := h.CreditService.GetBalance(&uid, nil)
+	balance, err := h.CreditService.GetBalance(r.Context(), &uid, nil)
 	if err != nil {
-		log.Printf("dashboard: get balance error: %v", err)
+		slog.Error("dashboard: get balance error", "error", err)
 		balance = 0
 	}
 
-	flags, _ := h.getDashboardFlags(user)
+	flags, _ := h.getDashboardFlags(r.Context(), user)
 
 	// Merge payment gateway template data (Packages, StripeEnabled, NexaPayEnabled)
 	payData := payment.CreditsPageData()
@@ -554,10 +584,10 @@ func (h *DashboardHandler) FavoritesPage(w http.ResponseWriter, r *http.Request)
 	}
 
 	h.renderTemplate(w, r, "favorites.html", map[string]interface{}{
-		"User":       user,
-		"Lang":       user.Lang,
-		"UserType":   user.UserType,
-		"PageTitle":  "Të preferuarat",
+		"User":        user,
+		"Lang":        user.Lang,
+		"UserType":    user.UserType,
+		"PageTitle":   "Të preferuarat",
 		"CurrentPath": r.URL.Path,
 	})
 }
@@ -587,7 +617,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	hasWhatsApp := r.FormValue("has_whatsapp") == "1"
 
 	if firstName == "" || lastName == "" {
-		flags, _ := h.getDashboardFlags(user)
+		flags, _ := h.getDashboardFlags(r.Context(), user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Profili",
@@ -604,7 +634,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	}
 
 	// Get old email from DB to detect changes
-	currentUser, _ := h.UserModel.FindByID(user.ID)
+	currentUser, _ := h.UserModel.FindByID(r.Context(), user.ID)
 	oldEmail := ""
 	if currentUser != nil {
 		oldEmail = currentUser.Email
@@ -623,9 +653,9 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 		user.Bio = nil
 	}
 
-	if err := h.UserModel.UpdateProfile(user, oldEmail); err != nil {
-		log.Printf("dashboard: update profile error: %v", err)
-		flags, _ := h.getDashboardFlags(user)
+	if err := h.UserModel.UpdateProfile(r.Context(), user, oldEmail); err != nil {
+		slog.Error("dashboard: update profile error", "error", err)
+		flags, _ := h.getDashboardFlags(r.Context(), user)
 		h.renderTemplate(w, r, "profile.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Profili",
@@ -661,7 +691,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 			dst.Close()
 
 			// Update DB
-			if dbErr := h.UserModel.UpdateAvatar(user.ID, avatarPath); dbErr == nil {
+			if dbErr := h.UserModel.UpdateAvatar(r.Context(), user.ID, avatarPath); dbErr == nil {
 				user.AvatarLink = &avatarPath
 			}
 		}
@@ -714,7 +744,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 	}
 
 	// Verify the listing belongs to this user
-	listing, err := h.ListingModel.GetByID(id)
+	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -724,7 +754,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(user.ID, id)) {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -733,8 +763,8 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if err := h.ListingModel.Delete(id); err != nil {
-		log.Printf("dashboard: delete listing error: %v", err)
+	if err := h.ListingModel.Delete(r.Context(), id); err != nil {
+		slog.Error("dashboard: delete listing error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -791,11 +821,11 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 	var toUser *models.User
 	var findErr error
 	if strings.Contains(toStr, "@") {
-		toUser, findErr = h.UserModel.FindByEmail(toStr)
+		toUser, findErr = h.UserModel.FindByEmail(r.Context(), toStr)
 	} else {
 		toID, convErr := strconv.Atoi(toStr)
 		if convErr == nil {
-			toUser, findErr = h.UserModel.FindByID(toID)
+			toUser, findErr = h.UserModel.FindByID(r.Context(), toID)
 		}
 	}
 
@@ -825,8 +855,8 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if err := h.CreditService.TransferCredits(user.ID, toUser.ID, amount); err != nil {
-		log.Printf("dashboard: transfer credits error: %v", err)
+	if err := h.CreditService.TransferCredits(r.Context(), user.ID, toUser.ID, amount); err != nil {
+		slog.Error("dashboard: transfer credits error", "error", err)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
@@ -863,19 +893,19 @@ func (h *DashboardHandler) APISendVerificationEmail(w http.ResponseWriter, r *ht
 	}
 
 	expires := time.Now().Add(15 * time.Minute)
-	_, err := h.UserModel.DB.Exec(
+	_, err := h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET email_verify_token = $1, email_verify_expires = $2 WHERE id = $3`,
 		otp, expires, user.ID,
 	)
 	if err != nil {
-		log.Printf("verification: store otp error: %v", err)
+		slog.Error("verification: store otp error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to save OTP."})
 		return
 	}
 
 	if err := h.EmailService.SendEmailVerificationOTP(user.Email, otp); err != nil {
-		log.Printf("verification: send email error: %v", err)
+		slog.Error("verification: send email error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to send verification email."})
 		return
@@ -919,7 +949,7 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Re-fetch user to get current stored token/expiry
-	current, err := h.UserModel.FindByID(user.ID)
+	current, err := h.UserModel.FindByID(r.Context(), user.ID)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found."})
@@ -941,12 +971,12 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET email_verified = true, email_verify_token = NULL, email_verify_expires = NULL WHERE id = $1`,
 		user.ID,
 	)
 	if err != nil {
-		log.Printf("verification: set verified error: %v", err)
+		slog.Error("verification: set verified error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Database error."})
 		return
@@ -969,7 +999,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 	uid := middleware.GetUserID(r)
 
 	var userType string
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT user_type FROM users WHERE id = $1`, uid,
 	).Scan(&userType)
 	if err != nil {
@@ -990,7 +1020,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 
 	// Check if email is verified
 	var emailVerified bool
-	err = h.UserModel.DB.QueryRow(
+	err = h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT email_verified FROM users WHERE id = $1`, uid,
 	).Scan(&emailVerified)
 	if err != nil {
@@ -1008,11 +1038,11 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET user_type = 'agent' WHERE id = $1`, uid,
 	)
 	if err != nil {
-		log.Printf("upgrade user simple error: %v", err)
+		slog.Error("upgrade user simple error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Ndërrimi i rolit dështoi.",
@@ -1025,7 +1055,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 		"success": true,
 		"message": "Llogaria juaj tani është agjent. Mund të krijoni një agjenci dhe të listoni prona si agjent.",
 	})
-	}
+}
 
 // APIDeleteAccountSimple deletes a simple user's account with full cleanup.
 // POST /api/user/delete-account-simple
@@ -1038,7 +1068,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	uid := middleware.GetUserID(r)
 
 	var userType string
-	err := h.UserModel.DB.QueryRow(
+	err := h.UserModel.DB.QueryRowContext(r.Context(),
 		`SELECT user_type FROM users WHERE id = $1`, uid,
 	).Scan(&userType)
 	if err != nil {
@@ -1058,7 +1088,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 
 	tx, err := h.UserModel.DB.Begin()
 	if err != nil {
-		log.Printf("delete account begin tx error: %v", err)
+		slog.Error("delete account begin tx error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1068,9 +1098,9 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	defer tx.Rollback()
 
 	// Step 1: Get all listing IDs and image filenames for this user
-	rows, err := tx.Query(`SELECT id, image, images FROM listings WHERE responsable_id = $1`, uid)
+	rows, err := tx.QueryContext(r.Context(), `SELECT id, image, images FROM listings WHERE responsable_id = $1`, uid)
 	if err != nil {
-		log.Printf("delete account query listings error: %v", err)
+		slog.Error("delete account query listings error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1099,7 +1129,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	rows.Close()
 
 	// Step 2: Get avatar media from media_manager
-	avatarRows, err := tx.Query(
+	avatarRows, err := tx.QueryContext(r.Context(),
 		`SELECT media_url FROM media_manager WHERE user_id = $1 AND avatar = true`, uid,
 	)
 	if err == nil {
@@ -1117,9 +1147,9 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 
 	// Step 3: Delete physical files from all three directories
 	mediaDirs := []string{
-		"/var/www/html/pronal/media/img/original_img",
-		"/var/www/html/pronal/media/img/medium_img",
-		"/var/www/html/pronal/media/img/thumb",
+		h.MediaDir + "/original_img",
+		h.MediaDir + "/medium_img",
+		h.MediaDir + "/thumb",
 	}
 	seen := make(map[string]bool)
 	for _, fn := range filenames {
@@ -1130,15 +1160,15 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 		for _, dir := range mediaDirs {
 			path := dir + "/" + fn
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				log.Printf("delete account: failed to remove %s: %v", path, err)
+				slog.Error("delete account: failed to remove file", "path", path, "error", err)
 			}
 		}
 	}
 
 	// Step 4: Soft-delete listings (clear responsable_id, set status deleted)
-	_, err = tx.Exec(`UPDATE listings SET status = 'deleted', active = false, responsable_id = NULL WHERE responsable_id = $1`, uid)
+	_, err = tx.ExecContext(r.Context(), `UPDATE listings SET status = 'deleted', active = false, responsable_id = NULL WHERE responsable_id = $1`, uid)
 	if err != nil {
-		log.Printf("delete account update listings error: %v", err)
+		slog.Error("delete account update listings error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1147,9 +1177,9 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	}
 
 	// Step 5: Delete media_manager records for this user
-	_, err = tx.Exec(`DELETE FROM media_manager WHERE user_id = $1`, uid)
+	_, err = tx.ExecContext(r.Context(), `DELETE FROM media_manager WHERE user_id = $1`, uid)
 	if err != nil {
-		log.Printf("delete account delete media_manager error: %v", err)
+		slog.Error("delete account delete media_manager error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1158,9 +1188,9 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	}
 
 	// Step 6: Delete the user (CASCADE handles credits, payments, notifications, favorites, etc.)
-	_, err = tx.Exec(`DELETE FROM users WHERE id = $1`, uid)
+	_, err = tx.ExecContext(r.Context(), `DELETE FROM users WHERE id = $1`, uid)
 	if err != nil {
-		log.Printf("delete account delete user error: %v", err)
+		slog.Error("delete account delete user error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1169,7 +1199,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	}
 
 	if err := tx.Commit(); err != nil {
-		log.Printf("delete account commit error: %v", err)
+		slog.Error("delete account commit error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"error": "Fshirja e llogarisë dështoi.",
@@ -1217,7 +1247,7 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 	// Hash the new password and store it temporarily
 	hashedPassword, err := models.HashPassword(newPassword)
 	if err != nil {
-		log.Printf("send password otp hash error: %v", err)
+		slog.Error("send password otp hash error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
 		return
@@ -1232,19 +1262,19 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 	}
 
 	expires := time.Now().Add(15 * time.Minute)
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET password_change_otp = $1, password_change_otp_expires = $2, pending_password_hash = $3 WHERE id = $4`,
 		otp, expires, hashedPassword, uid,
 	)
 	if err != nil {
-		log.Printf("send password otp store error: %v", err)
+		slog.Error("send password otp store error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Dërgimi i kodit dështoi."})
 		return
 	}
 
 	// Send OTP via email
-	user, err := h.UserModel.FindByID(uid)
+	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
@@ -1252,7 +1282,7 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 	}
 
 	if err := h.EmailService.SendEmailVerificationOTP(user.Email, otp); err != nil {
-		log.Printf("send password otp email error: %v", err)
+		slog.Error("send password otp email error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Dërgimi i email-it dështoi."})
 		return
@@ -1290,7 +1320,7 @@ func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *ht
 	}
 
 	// Fetch user to get stored OTP
-	user, err := h.UserModel.FindByID(uid)
+	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
@@ -1317,12 +1347,12 @@ func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *ht
 	}
 
 	// Save the pending password and clear OTP fields
-	_, err = h.UserModel.DB.Exec(
+	_, err = h.UserModel.DB.ExecContext(r.Context(),
 		`UPDATE users SET password_hash = $1, password_change_otp = NULL, password_change_otp_expires = NULL, pending_password_hash = NULL WHERE id = $2`,
 		*user.PendingPasswordHash, uid,
 	)
 	if err != nil {
-		log.Printf("change password with otp update error: %v", err)
+		slog.Error("change password with otp update error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
 		return

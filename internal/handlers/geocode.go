@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/url"
 )
@@ -35,7 +35,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 
 	req, err := http.NewRequest("GET", apiURL, nil)
 	if err != nil {
-		log.Printf("geocode: request error: %v", err)
+		slog.Error("geocode: request error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(`{"error":"request failed"}`))
 		return
@@ -45,7 +45,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
-		log.Printf("geocode: api error: %v", err)
+		slog.Error("geocode: api error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(`{"error":"api call failed"}`))
 		return
@@ -54,7 +54,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Printf("geocode: read error: %v", err)
+		slog.Error("geocode: read error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(`{"error":"read failed"}`))
 		return

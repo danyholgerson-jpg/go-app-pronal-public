@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -37,9 +37,9 @@ func (h *VerifyHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 	userID = parseIntOrZero(userIDStr)
 
 	// Find the user
-	user, err := h.UserModel.FindByID(userID)
+	user, err := h.UserModel.FindByID(r.Context(), userID)
 	if err != nil {
-		log.Printf("verify: user lookup error: %v", err)
+		slog.Error("verify: user lookup error", "error", err)
 		h.renderError(w, r, "User not found. The verification link may be invalid.")
 		return
 	}
@@ -61,9 +61,9 @@ func (h *VerifyHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Verify the email
-	err = h.UserModel.SetEmailVerified(userID)
+	err = h.UserModel.SetEmailVerified(r.Context(), userID)
 	if err != nil {
-		log.Printf("verify: set verified error: %v", err)
+		slog.Error("verify: set verified error", "error", err)
 		h.renderError(w, r, "An error occurred while verifying your email. Please try again.")
 		return
 	}
@@ -74,10 +74,10 @@ func (h *VerifyHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		userID,
 	)
 	if err != nil {
-		log.Printf("verify: clear token error: %v", err)
+		slog.Error("verify: clear token error", "error", err)
 	}
 
-	log.Printf("verify: email verified for user %d (%s)", userID, user.Email)
+	slog.Info("verify: email verified", "user_id", userID, "email", user.Email)
 	h.renderSuccess(w, r, "Your email has been verified successfully! You can close this page.")
 }
 
@@ -124,7 +124,7 @@ func (h *VerifyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 	tmplPath := h.TemplateDir + "/" + tmpl
 	t, err := template.ParseFiles(tmplPath)
 	if err != nil {
-		log.Printf("template parse error (%s): %v", tmpl, err)
+		slog.Error("template parse error", "template", tmpl, "error", err)
 		// Fallback: render a plain text response
 		if msg, ok := data["Error"]; ok {
 			http.Error(w, msg.(string), http.StatusBadRequest)
@@ -138,7 +138,7 @@ func (h *VerifyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.Execute(w, data); err != nil {
-		log.Printf("template execute error (%s): %v", tmpl, err)
+		slog.Error("template execute error", "template", tmpl, "error", err)
 	}
 }
 

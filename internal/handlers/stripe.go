@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -28,10 +28,10 @@ type StripeHandler struct {
 
 // stripeSessionRecord represents a row in stripe_session_processed.
 type stripeSessionRecord struct {
-	SessionID   string
-	UserID      int
-	Amount      int
-	Processed   bool
+	SessionID string
+	UserID    int
+	Amount    int
+	Processed bool
 }
 
 // CreditPack defines a purchasable credit pack.
@@ -42,7 +42,7 @@ type CreditPack struct {
 }
 
 var creditPacks = []CreditPack{
-	{Credits: 10, Price: 1000, Label: "10 Credits"},   // €10
+	{Credits: 10, Price: 1000, Label: "10 Credits"},    // €10
 	{Credits: 100, Price: 10000, Label: "100 Credits"}, // €100
 }
 
@@ -83,9 +83,9 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 	idempotencyKey := fmt.Sprintf("pronal_credits_%d_%d_%d", userID, credits, time.Now().UnixNano())
 
 	params := &stripe.CheckoutSessionParams{
-		Mode:             stripe.String(string(stripe.CheckoutSessionModePayment)),
-		SuccessURL:       stripe.String(h.Config.AppURL + "/stripe/success?session_id={CHECKOUT_SESSION_ID}"),
-		CancelURL:        stripe.String(h.Config.AppURL + "/credits"),
+		Mode:              stripe.String(string(stripe.CheckoutSessionModePayment)),
+		SuccessURL:        stripe.String(h.Config.AppURL + "/stripe/success?session_id={CHECKOUT_SESSION_ID}"),
+		CancelURL:         stripe.String(h.Config.AppURL + "/credits"),
 		ClientReferenceID: stripe.String(fmt.Sprintf("%d", userID)),
 		Params: stripe.Params{
 			IdempotencyKey: stripe.String(idempotencyKey),
@@ -106,7 +106,7 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 
 	s, err := session.New(params)
 	if err != nil {
-		log.Printf("stripe: create checkout session: %v", err)
+		slog.Error("stripe: create checkout session", "error", err)
 		http.Error(w, "Failed to create checkout session", http.StatusInternalServerError)
 		return
 	}
@@ -119,7 +119,7 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 		s.ID, userID, credits, selectedPack.Price/100,
 	)
 	if dbErr != nil {
-		log.Printf("stripe: record session error: %v", dbErr)
+		slog.Error("stripe: record session error", "error", dbErr)
 	}
 
 	// Redirect to Stripe Checkout
@@ -151,7 +151,7 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 		sessionID,
 	).Scan(&processed, &recordCredits, &recordUserID)
 	if err != nil {
-		log.Printf("stripe: session lookup error: %v", err)
+		slog.Error("stripe: session lookup error", "error", err)
 		// Session not found in our DB — verify with Stripe API
 		h.verifyAndProcess(w, r, sessionID, userID)
 		return
@@ -172,7 +172,7 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	stripe.Key = h.Config.StripeKey
 	s, err := session.Get(sessionID, nil)
 	if err != nil {
-		log.Printf("stripe: get session error: %v", err)
+		slog.Error("stripe: get session error", "error", err)
 		http.Error(w, "Failed to verify session", http.StatusInternalServerError)
 		return
 	}
@@ -186,7 +186,7 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	uid := userID
 	err = h.CreditService.AddCredits(&uid, nil, recordCredits, "buy", nil)
 	if err != nil {
-		log.Printf("stripe: add credits error: %v", err)
+		slog.Error("stripe: add credits error", "error", err)
 		http.Error(w, "Failed to add credits", http.StatusInternalServerError)
 		return
 	}
@@ -197,10 +197,10 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 		sessionID,
 	)
 	if err != nil {
-		log.Printf("stripe: mark processed error: %v", err)
+		slog.Error("stripe: mark processed error", "error", err)
 	}
 
-	log.Printf("stripe: user %d purchased %d credits (session: %s)", userID, recordCredits, sessionID)
+	slog.Info("stripe: user purchased credits", "user_id", userID, "credits", recordCredits, "session", sessionID)
 
 	// Redirect to credits page with success
 	http.Redirect(w, r, "/credits?success=true", http.StatusSeeOther)
@@ -212,7 +212,7 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	stripe.Key = h.Config.StripeKey
 	s, err := session.Get(sessionID, nil)
 	if err != nil {
-		log.Printf("stripe: get session (fallback) error: %v", err)
+		slog.Error("stripe: get session (fallback) error", "error", err)
 		http.Error(w, "Session not found", http.StatusNotFound)
 		return
 	}
@@ -226,7 +226,7 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	creditsStr := s.Metadata["credits"]
 	credits, err := strconv.Atoi(creditsStr)
 	if err != nil {
-		log.Printf("stripe: invalid credits metadata: %s", creditsStr)
+		slog.Info("stripe: invalid credits metadata", "value", creditsStr)
 		// Default to 10 if metadata not available
 		credits = 10
 	}
@@ -235,7 +235,7 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	uid := userID
 	err = h.CreditService.AddCredits(&uid, nil, credits, "buy", nil)
 	if err != nil {
-		log.Printf("stripe: add credits (fallback) error: %v", err)
+		slog.Error("stripe: add credits (fallback) error", "error", err)
 		http.Error(w, "Failed to add credits", http.StatusInternalServerError)
 		return
 	}
@@ -248,10 +248,10 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 		sessionID, userID, credits, s.AmountTotal/100,
 	)
 	if dbErr != nil {
-		log.Printf("stripe: record session (fallback) error: %v", dbErr)
+		slog.Error("stripe: record session (fallback) error", "error", dbErr)
 	}
 
-	log.Printf("stripe: user %d purchased %d credits (fallback, session: %s)", userID, credits, sessionID)
+	slog.Info("stripe: user purchased credits (fallback)", "user_id", userID, "credits", credits, "session", sessionID)
 	http.Redirect(w, r, "/credits?success=true", http.StatusSeeOther)
 }
 

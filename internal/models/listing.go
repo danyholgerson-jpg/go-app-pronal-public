@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"math"
@@ -11,49 +12,49 @@ import (
 
 // Listing represents a property listing from the listings table.
 type Listing struct {
-	ID                    int        `json:"id"`
-	SysID                 string     `json:"sys_id"`
-	Title                 string     `json:"title"`
-	TitleEnglish          *string    `json:"title_english,omitempty"`
-	TitleItalian          *string    `json:"title_italian,omitempty"`
-	Type                  string     `json:"type"`
-	OfferType             string     `json:"offer_type"`
-	Price                 float64    `json:"price"`
-	Currency              string     `json:"currency"`
-	Rooms                 int        `json:"rooms"`
-	Bathrooms             int        `json:"bathrooms"`
-	Area                  int        `json:"area"`
-	YearBuilt             *int       `json:"year_built,omitempty"`
-	Kati                  *int       `json:"kati,omitempty"`
-	Address               string     `json:"address"`
-	City                  string     `json:"city"`
-	County                string     `json:"county"`
-	Lat                   *float64   `json:"lat,omitempty"`
-	Lng                   *float64   `json:"lng,omitempty"`
-	Image                 *string    `json:"image,omitempty"`
-	Images                *string    `json:"images,omitempty"`
-	Description           *string    `json:"description,omitempty"`
-	DescriptionEnglish    *string    `json:"description_english,omitempty"`
-	DescriptionItalian    *string    `json:"description_italian,omitempty"`
-	FeatureIDs            *string    `json:"feature_ids,omitempty"`
-	IsFeatured            bool       `json:"is_featured"`
-	IsNew                 bool       `json:"is_new"`
-	PendingCredits        int        `json:"pending_credits"`
-	ListedBy              *string    `json:"listed_by,omitempty"`
-	Agent                 *string    `json:"agent,omitempty"`
-	Responsable           *string    `json:"responsable,omitempty"`
-	ResponsableID         *int       `json:"responsable_id,omitempty"`
-	Status                string     `json:"status"`
-	Active                bool       `json:"active"`
-	ValidFrom             *string    `json:"valid_from,omitempty"`
-	ValidUntil            *string    `json:"valid_until,omitempty"`
+	ID                     int       `json:"id"`
+	SysID                  string    `json:"sys_id"`
+	Title                  string    `json:"title"`
+	TitleEnglish           *string   `json:"title_english,omitempty"`
+	TitleItalian           *string   `json:"title_italian,omitempty"`
+	Type                   string    `json:"type"`
+	OfferType              string    `json:"offer_type"`
+	Price                  float64   `json:"price"`
+	Currency               string    `json:"currency"`
+	Rooms                  int       `json:"rooms"`
+	Bathrooms              int       `json:"bathrooms"`
+	Area                   int       `json:"area"`
+	YearBuilt              *int      `json:"year_built,omitempty"`
+	Kati                   *int      `json:"kati,omitempty"`
+	Address                string    `json:"address"`
+	City                   string    `json:"city"`
+	County                 string    `json:"county"`
+	Lat                    *float64  `json:"lat,omitempty"`
+	Lng                    *float64  `json:"lng,omitempty"`
+	Image                  *string   `json:"image,omitempty"`
+	Images                 *string   `json:"images,omitempty"`
+	Description            *string   `json:"description,omitempty"`
+	DescriptionEnglish     *string   `json:"description_english,omitempty"`
+	DescriptionItalian     *string   `json:"description_italian,omitempty"`
+	FeatureIDs             *string   `json:"feature_ids,omitempty"`
+	IsFeatured             bool      `json:"is_featured"`
+	IsNew                  bool      `json:"is_new"`
+	PendingCredits         int       `json:"pending_credits"`
+	ListedBy               *string   `json:"listed_by,omitempty"`
+	Agent                  *string   `json:"agent,omitempty"`
+	Responsable            *string   `json:"responsable,omitempty"`
+	ResponsableID          *int      `json:"responsable_id,omitempty"`
+	Status                 string    `json:"status"`
+	Active                 bool      `json:"active"`
+	ValidFrom              *string   `json:"valid_from,omitempty"`
+	ValidUntil             *string   `json:"valid_until,omitempty"`
 	SubscriptionValidUntil *string   `json:"subscription_valid_until,omitempty"`
-	ReasonNotAccepted     *string    `json:"reason_not_accepted,omitempty"`
-	AuditImages           bool       `json:"audit_images"`
-	ShowMobile            bool       `json:"show_mobile"`
-	PostViews             int        `json:"post_views"`
-	CreatedAt             time.Time  `json:"created_at"`
-	UpdatedAt             time.Time  `json:"updated_at"`
+	ReasonNotAccepted      *string   `json:"reason_not_accepted,omitempty"`
+	AuditImages            bool      `json:"audit_images"`
+	ShowMobile             bool      `json:"show_mobile"`
+	PostViews              int       `json:"post_views"`
+	CreatedAt              time.Time `json:"created_at"`
+	UpdatedAt              time.Time `json:"updated_at"`
 }
 
 // MapPin holds the minimal fields needed for map markers.
@@ -62,6 +63,35 @@ type MapPin struct {
 	Price float64 `json:"price"`
 	Lat   float64 `json:"lat"`
 	Lng   float64 `json:"lng"`
+}
+
+// ListingCard holds only the fields needed for card/grid/list views.
+// Significantly smaller than the full Listing struct — reduces column overfetch.
+type ListingCard struct {
+	ID         int       `json:"id"`
+	Title      string    `json:"title"`
+	Type       string    `json:"type"`
+	OfferType  string    `json:"offer_type"`
+	Price      float64   `json:"price"`
+	Currency   string    `json:"currency"`
+	Rooms      int       `json:"rooms"`
+	Bathrooms  int       `json:"bathrooms"`
+	Area       int       `json:"area"`
+	YearBuilt  *int      `json:"year_built,omitempty"`
+	Address    string    `json:"address"`
+	City       string    `json:"city"`
+	County     string    `json:"county"`
+	Lat        *float64  `json:"lat,omitempty"`
+	Lng        *float64  `json:"lng,omitempty"`
+	Image      *string   `json:"image,omitempty"`
+	Images     *string   `json:"images,omitempty"`
+	IsFeatured bool      `json:"is_featured"`
+	IsNew      bool      `json:"is_new"`
+	ListedBy   *string   `json:"listed_by,omitempty"`
+	Status     string    `json:"status"`
+	Active     bool      `json:"active"`
+	CreatedAt  time.Time `json:"created_at"`
+	Kati       *int      `json:"kati,omitempty"`
 }
 
 // ListingModel wraps a *sql.DB for listing database operations.
@@ -307,11 +337,11 @@ func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, l
 }
 
 // Search returns a filtered list of listings and the total count.
-func (m *ListingModel) Search(filters map[string][]string, offset, limit int) ([]Listing, int, error) {
+func (m *ListingModel) Search(ctx context.Context, filters map[string][]string, offset, limit int) ([]Listing, int, error) {
 	// Count query
 	countQuery, countArgs := m.BuildListingsQuery(filters, 0, 0, false, true)
 	var total int
-	err := m.DB.QueryRow(countQuery, countArgs...).Scan(&total)
+	err := m.DB.QueryRowContext(ctx, countQuery, countArgs...).Scan(&total)
 	if err != nil {
 		return nil, 0, fmt.Errorf("listing count: %w", err)
 	}
@@ -322,7 +352,7 @@ func (m *ListingModel) Search(filters map[string][]string, offset, limit int) ([
 
 	// Data query
 	dataQuery, dataArgs := m.BuildListingsQuery(filters, offset, limit, false, false)
-	rows, err := m.DB.Query(dataQuery, dataArgs...)
+	rows, err := m.DB.QueryContext(ctx, dataQuery, dataArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("listing search: %w", err)
 	}
@@ -432,10 +462,120 @@ func (m *ListingModel) Search(filters map[string][]string, offset, limit int) ([
 	return listings, total, nil
 }
 
+// cardColumns is the column list for card/grid views — a subset of Listing fields.
+const cardColumns = `l.id, l.title, l.type, l.offer_type, l.price, l.currency,
+		l.rooms, l.bathrooms, l.area, l.year_built, l.kati, l.address, l.city, l.county,
+		l.lat, l.lng, l.image, l.images, l.is_featured, l.is_new, l.listed_by,
+		l.status, l.active, l.created_at`
+
+// BuildListingsCardQuery builds a lightweight query returning only card fields.
+func (m *ListingModel) BuildListingsCardQuery(filters map[string][]string, offset, limit int) (string, []interface{}) {
+	query, args := m.BuildListingsQuery(filters, offset, limit, false, false)
+	// Replace the full column list with the lighter card columns
+	// The full query is: "SELECT {columns} FROM listings l WHERE ..."
+	// We just need to replace the SELECT columns.
+	// Find the " FROM " part after the column list.
+	startCol := len("SELECT ")
+	fromIdx := strings.Index(query, " FROM listings l")
+	if fromIdx > startCol {
+		return "SELECT " + cardColumns + query[fromIdx:], args
+	}
+	return query, args
+}
+
+// SearchCards returns a lightweight list of listing cards and the total count.
+// Uses fewer columns than Search() — suitable for card/grid views.
+func (m *ListingModel) SearchCards(ctx context.Context, filters map[string][]string, offset, limit int) ([]ListingCard, int, error) {
+	// Count query
+	countQuery, countArgs := m.BuildListingsQuery(filters, 0, 0, false, true)
+	var total int
+	if err := m.DB.QueryRowContext(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("listing card count: %w", err)
+	}
+
+	if total == 0 {
+		return []ListingCard{}, 0, nil
+	}
+
+	// Data query with lightweight columns
+	dataQuery, dataArgs := m.BuildListingsCardQuery(filters, offset, limit)
+	rows, err := m.DB.QueryContext(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("listing card search: %w", err)
+	}
+	defer rows.Close()
+
+	var listings []ListingCard
+	for rows.Next() {
+		var l ListingCard
+		var yearBuilt, kati, lat, lng, image, images sql.NullString
+		var listedBy sql.NullString
+
+		if err := rows.Scan(
+			&l.ID, &l.Title, &l.Type, &l.OfferType, &l.Price, &l.Currency,
+			&l.Rooms, &l.Bathrooms, &l.Area, &yearBuilt, &kati,
+			&l.Address, &l.City, &l.County,
+			&lat, &lng, &image, &images,
+			&l.IsFeatured, &l.IsNew, &listedBy,
+			&l.Status, &l.Active, &l.CreatedAt,
+		); err != nil {
+			return nil, 0, fmt.Errorf("scan listing card: %w", err)
+		}
+
+		if yearBuilt.Valid {
+			v, _ := strconv.Atoi(yearBuilt.String)
+			l.YearBuilt = &v
+		}
+		if kati.Valid {
+			v, _ := strconv.Atoi(kati.String)
+			l.Kati = &v
+		}
+		if lat.Valid {
+			f, _ := strconv.ParseFloat(lat.String, 64)
+			l.Lat = &f
+		}
+		if lng.Valid {
+			f, _ := strconv.ParseFloat(lng.String, 64)
+			l.Lng = &f
+		}
+		if image.Valid {
+			l.Image = &image.String
+		}
+		if images.Valid {
+			l.Images = &images.String
+		}
+		if listedBy.Valid {
+			l.ListedBy = &listedBy.String
+		}
+
+		listings = append(listings, l)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("listing card rows iteration: %w", err)
+	}
+
+	if listings == nil {
+		listings = []ListingCard{}
+	}
+
+	return listings, total, nil
+}
+
+// Count returns only the total count of matching listings without selecting any data.
+func (m *ListingModel) Count(ctx context.Context, filters map[string][]string) (int, error) {
+	query, args := m.BuildListingsQuery(filters, 0, 0, false, true)
+	var total int
+	if err := m.DB.QueryRowContext(ctx, query, args...).Scan(&total); err != nil {
+		return 0, fmt.Errorf("listing count: %w", err)
+	}
+	return total, nil
+}
+
 // GetMapPins returns map pin data for listings matching the given filters.
-func (m *ListingModel) GetMapPins(filters map[string][]string) ([]MapPin, error) {
+func (m *ListingModel) GetMapPins(ctx context.Context, filters map[string][]string) ([]MapPin, error) {
 	query, args := m.BuildListingsQuery(filters, 0, 0, true, false)
-	rows, err := m.DB.Query(query, args...)
+	rows, err := m.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("map pins query: %w", err)
 	}
@@ -459,7 +599,7 @@ func (m *ListingModel) GetMapPins(filters map[string][]string) ([]MapPin, error)
 }
 
 // GetByID retrieves a single listing by its primary key.
-func (m *ListingModel) GetByID(id int) (*Listing, error) {
+func (m *ListingModel) GetByID(ctx context.Context, id int) (*Listing, error) {
 	query := `SELECT l.id, l.sys_id, l.title, l.title_english, l.title_italian,
 		l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 		l.area, l.year_built, l.kati, l.address, l.city, l.county,
@@ -478,7 +618,7 @@ func (m *ListingModel) GetByID(id int) (*Listing, error) {
 	var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
 	var responsableID sql.NullInt64
 
-	err := m.DB.QueryRow(query, id).Scan(
+	err := m.DB.QueryRowContext(ctx, query, id).Scan(
 		&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian,
 		&l.Type, &l.OfferType, &l.Price, &l.Currency, &l.Rooms, &l.Bathrooms,
 		&l.Area, &yearBuilt, &kati, &l.Address, &l.City, &l.County,
@@ -497,7 +637,6 @@ func (m *ListingModel) GetByID(id int) (*Listing, error) {
 		return nil, fmt.Errorf("get listing by id: %w", err)
 	}
 
-	// Nullable fields
 	if titleEnglish.Valid {
 		l.TitleEnglish = &titleEnglish.String
 	}
@@ -568,9 +707,9 @@ func (m *ListingModel) GetByID(id int) (*Listing, error) {
 }
 
 // Create inserts a new listing and returns its ID.
-func (m *ListingModel) Create(l *Listing) (int, error) {
+func (m *ListingModel) Create(ctx context.Context, l *Listing) (int, error) {
 	var id int
-	err := m.DB.QueryRow(
+	err := m.DB.QueryRowContext(ctx,
 		`INSERT INTO listings (
 			title, title_english, title_italian, type, offer_type, price, currency,
 			rooms, bathrooms, area, year_built, kati,
@@ -600,8 +739,8 @@ func (m *ListingModel) Create(l *Listing) (int, error) {
 }
 
 // Update modifies an existing listing.
-func (m *ListingModel) Update(l *Listing) error {
-	_, err := m.DB.Exec(
+func (m *ListingModel) Update(ctx context.Context, l *Listing) error {
+	_, err := m.DB.ExecContext(ctx,
 		`UPDATE listings SET
 			title = $1, type = $2, offer_type = $3, price = $4, currency = $5,
 			rooms = $6, bathrooms = $7, area = $8, address = $9,
@@ -632,8 +771,8 @@ func (m *ListingModel) Update(l *Listing) error {
 }
 
 // Delete removes a listing by ID.
-func (m *ListingModel) Delete(id int) error {
-	_, err := m.DB.Exec(`DELETE FROM listings WHERE id = $1`, id)
+func (m *ListingModel) Delete(ctx context.Context, id int) error {
+	_, err := m.DB.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("delete listing: %w", err)
 	}
@@ -647,8 +786,8 @@ type Feature struct {
 }
 
 // GetFeatures returns all active features ordered by name.
-func (m *ListingModel) GetFeatures() ([]Feature, error) {
-	rows, err := m.DB.Query(`SELECT id, name FROM features ORDER BY name`)
+func (m *ListingModel) GetFeatures(ctx context.Context) ([]Feature, error) {
+	rows, err := m.DB.QueryContext(ctx, `SELECT id, name FROM features ORDER BY name`)
 	if err != nil {
 		return nil, fmt.Errorf("get features: %w", err)
 	}
@@ -672,7 +811,7 @@ func (m *ListingModel) GetFeatures() ([]Feature, error) {
 }
 
 // GetFeaturesByIDs returns features matching the given IDs.
-func (m *ListingModel) GetFeaturesByIDs(ids []int) ([]Feature, error) {
+func (m *ListingModel) GetFeaturesByIDs(ctx context.Context, ids []int) ([]Feature, error) {
 	if len(ids) == 0 {
 		return []Feature{}, nil
 	}
@@ -683,7 +822,7 @@ func (m *ListingModel) GetFeaturesByIDs(ids []int) ([]Feature, error) {
 		args[i] = id
 	}
 	query := fmt.Sprintf(`SELECT id, name FROM features WHERE id IN (%s) ORDER BY id`, strings.Join(placeholders, ","))
-	rows, err := m.DB.Query(query, args...)
+	rows, err := m.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("get features by ids: %w", err)
 	}
