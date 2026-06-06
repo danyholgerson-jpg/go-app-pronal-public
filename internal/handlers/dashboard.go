@@ -30,6 +30,7 @@ func (h *DashboardHandler) getDashboardFlags(ctx context.Context, user *models.U
 	}
 	flags := map[string]interface{}{
 		"UserType":            userType,
+		"ShowNewPost":         true,
 		"ShowCreateAgency":    false,
 		"ShowMyAgencyProfile": false,
 		"IsManager":           false,
@@ -39,6 +40,9 @@ func (h *DashboardHandler) getDashboardFlags(ctx context.Context, user *models.U
 	}
 
 	if user.UserType != "agent" {
+		if userType == "simple_user" {
+			flags["ShowCreateAgency"] = true
+		}
 		return flags, nil
 	}
 
@@ -149,6 +153,9 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	// Default nav values (overridden by individual handlers)
 	if _, ok := data["UserType"]; !ok {
 		data["UserType"] = "simple_user"
+	}
+	if _, ok := data["ShowNewPost"]; !ok {
+		data["ShowNewPost"] = true
 	}
 	if _, ok := data["ShowCreateAgency"]; !ok {
 		data["ShowCreateAgency"] = false
@@ -261,6 +268,7 @@ func (h *DashboardHandler) ProfilePage(w http.ResponseWriter, r *http.Request) {
 		"Success":             success,
 		"Initials":            initials,
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowNewPost":         flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager":           flags["IsManager"],
 		"AgencyName":          flags["AgencyName"],
@@ -371,6 +379,7 @@ func (h *DashboardHandler) ManualPage(w http.ResponseWriter, r *http.Request) {
 		"User": user, "PageTitle": "Manuali i Agjentit",
 		"UserType":         flags["UserType"],
 		"ShowCreateAgency": flags["ShowCreateAgency"], "ShowRequestAgency": flags["ShowRequestAgency"],
+		"ShowNewPost": flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"], "IsManager": flags["IsManager"],
 	})
 }
@@ -389,7 +398,7 @@ func (h *DashboardHandler) CreateAgencyPage(w http.ResponseWriter, r *http.Reque
 		"User": user, "PageTitle": "Krijo Agjensi",
 		"ShowCreateAgency":  flags["ShowCreateAgency"],
 		"UserType":          flags["UserType"],
-		"ShowRequestAgency": flags["ShowRequestAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"ShowRequestAgency": flags["ShowRequestAgency"], "ShowNewPost": flags["ShowNewPost"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager": flags["IsManager"],
 	})
 }
@@ -408,7 +417,7 @@ func (h *DashboardHandler) RequestAgencyPage(w http.ResponseWriter, r *http.Requ
 		"User": user, "PageTitle": "Kërko Anëtarësim",
 		"ShowRequestAgency": flags["ShowRequestAgency"],
 		"UserType":          flags["UserType"],
-		"ShowCreateAgency":  flags["ShowCreateAgency"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+		"ShowCreateAgency":  flags["ShowCreateAgency"], "ShowNewPost": flags["ShowNewPost"], "ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager": flags["IsManager"],
 	})
 }
@@ -487,6 +496,7 @@ func (h *DashboardHandler) MyPostsPage(w http.ResponseWriter, r *http.Request) {
 		"SortDir":             sortDir,
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowNewPost":         flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager":           flags["IsManager"],
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
@@ -526,6 +536,7 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 		"PageTitle":           "Krijo postim",
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowNewPost":         flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager":           flags["IsManager"],
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
@@ -562,6 +573,7 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 		"PageTitle":           "Bilanci",
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
+		"ShowNewPost":         flags["ShowNewPost"],
 		"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
 		"IsManager":           flags["IsManager"],
 		"ShowRequestAgency":   flags["ShowRequestAgency"],
