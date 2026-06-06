@@ -40,9 +40,6 @@ func (h *DashboardHandler) getDashboardFlags(ctx context.Context, user *models.U
 	}
 
 	if user.UserType != "agent" {
-		if userType == "simple_user" {
-			flags["ShowCreateAgency"] = true
-		}
 		return flags, nil
 	}
 
