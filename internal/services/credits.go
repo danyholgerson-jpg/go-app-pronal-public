@@ -97,7 +97,8 @@ func (s *CreditService) GetBalance(userID, agencyID *int) (int, error) {
 	return int(total.Int64), nil
 }
 
-// TransferCredits transfers credits from one user to another.
+// TransferCredits transfers credits from one simple user to another.
+// Matches PHP api.php case 'transfer_credits' exactly.
 func (s *CreditService) TransferCredits(fromUserID, toUserID, amount int) error {
 	if amount <= 0 {
 		return fmt.Errorf("credits: transfer amount must be positive")
@@ -106,68 +107,85 @@ func (s *CreditService) TransferCredits(fromUserID, toUserID, amount int) error 
 		return fmt.Errorf("credits: cannot transfer to self")
 	}
 
+	// Idempotency: check for same transfer in last 60 seconds (matches PHP)
+	var existing int
+	err := s.DB.QueryRow(
+		`SELECT 1 FROM credits_history
+		 WHERE type = 'transfer_out' AND user_id = $1 AND reference_id = $2 AND amount = $3
+		 AND created_at > NOW() - INTERVAL '60 seconds'
+		 LIMIT 1`,
+		fromUserID, toUserID, -amount,
+	).Scan(&existing)
+	if err == nil {
+		return nil // Duplicate — return success silently (matches PHP)
+	}
+
 	tx, err := s.DB.Begin()
 	if err != nil {
 		return fmt.Errorf("credits: begin tx: %w", err)
 	}
 	defer tx.Rollback()
 
-	// Check sender balance
+	// Check sender balance (PHP: SELECT COALESCE(SUM(credits), 0) FROM credits WHERE user_id = ?)
 	var fromBalance int
 	err = tx.QueryRow(
-		`SELECT COALESCE(credits, 0) FROM credits WHERE user_id = $1 AND agency_id IS NULL`,
+		`SELECT COALESCE(SUM(credits), 0) FROM credits WHERE user_id = $1`,
 		fromUserID,
 	).Scan(&fromBalance)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			fromBalance = 0
-		} else {
-			return fmt.Errorf("credits: check sender balance: %w", err)
-		}
+		return fmt.Errorf("credits: check sender balance: %w", err)
 	}
 
 	if fromBalance < amount {
 		return fmt.Errorf("credits: insufficient balance: have %d, need %d", fromBalance, amount)
 	}
 
-	// Deduct from sender
-	_, err = tx.Exec(
-		`INSERT INTO credits (user_id, credits)
-		 VALUES ($1, $2)
-		 ON CONFLICT (user_id, agency_id) WHERE agency_id IS NULL
-		 DO UPDATE SET credits = credits.credits - $2`,
-		fromUserID, amount,
+	// Sender: UPDATE only (must affect 1+ rows, matching PHP rowCount() check)
+	result, err := tx.Exec(
+		`UPDATE credits SET credits = credits - $1 WHERE user_id = $2 AND agency_id IS NULL`,
+		amount, fromUserID,
 	)
 	if err != nil {
 		return fmt.Errorf("credits: deduct from sender: %w", err)
 	}
-
-	// Add to receiver
-	_, err = tx.Exec(
-		`INSERT INTO credits (user_id, credits)
-		 VALUES ($1, $2)
-		 ON CONFLICT (user_id, agency_id) WHERE agency_id IS NULL
-		 DO UPDATE SET credits = credits.credits + $2`,
-		toUserID, amount,
-	)
-	if err != nil {
-		return fmt.Errorf("credits: add to receiver: %w", err)
+	rows, _ := result.RowsAffected()
+	if rows < 1 {
+		return fmt.Errorf("credits: no credits row found for your account")
 	}
 
-	// Record history for sender
+	// Record history for sender (PHP: type='transfer_out')
 	_, err = tx.Exec(
-		`INSERT INTO credits_history (user_id, amount, type, reference_id, description)
-		 VALUES ($1, $2, 'transfer', $3, 'transfer_out')`,
+		`INSERT INTO credits_history (user_id, agency_id, amount, type, reference_id)
+		 VALUES ($1, NULL, $2, 'transfer_out', $3)`,
 		fromUserID, -amount, toUserID,
 	)
 	if err != nil {
 		return fmt.Errorf("credits: history sender: %w", err)
 	}
 
-	// Record history for receiver
+	// Recipient: UPDATE first, if 0 rows affected then INSERT new row (matches PHP)
+	result, err = tx.Exec(
+		`UPDATE credits SET credits = credits + $1 WHERE user_id = $2 AND agency_id IS NULL`,
+		amount, toUserID,
+	)
+	if err != nil {
+		return fmt.Errorf("credits: add to receiver: %w", err)
+	}
+	rows, _ = result.RowsAffected()
+	if rows < 1 {
+		_, err = tx.Exec(
+			`INSERT INTO credits (user_id, agency_id, credits) VALUES ($1, NULL, $2)`,
+			toUserID, amount,
+		)
+		if err != nil {
+			return fmt.Errorf("credits: insert receiver row: %w", err)
+		}
+	}
+
+	// Record history for receiver (PHP: type='transfer_in')
 	_, err = tx.Exec(
-		`INSERT INTO credits_history (user_id, amount, type, reference_id, description)
-		 VALUES ($1, $2, 'transfer', $3, 'transfer_in')`,
+		`INSERT INTO credits_history (user_id, agency_id, amount, type, reference_id)
+		 VALUES ($1, NULL, $2, 'transfer_in', $3)`,
 		toUserID, amount, fromUserID,
 	)
 	if err != nil {
