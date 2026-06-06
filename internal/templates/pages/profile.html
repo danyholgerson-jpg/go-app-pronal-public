@@ -196,7 +196,7 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
         <div class="pp-avatar-section">
           <div class="pp-avatar-wrap">
             {{if .User.AvatarLink}}
-            <img src="/{{.User.AvatarLink}}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--bg);" />
+            <img src="/{{thumbUrl .User.AvatarLink}}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--bg);" />
             {{else}}
             <div class="pp-avatar-circle">{{$initials}}</div>
             {{end}}

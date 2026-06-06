@@ -134,6 +134,7 @@ func templateFuncs() template.FuncMap {
 		"formatDate": func(t time.Time) string { return t.Format("02 Jan 2006") },
 		"toJSON":     func(v interface{}) string { b, _ := json.Marshal(v); return string(b) },
 		"ne":         func(a, b interface{}) bool { return a != b },
+		"thumbUrl":   func(url string) string { return strings.Replace(strings.Replace(url, "original_img", "thumb", 1), "medium_img", "thumb", 1) },
 	}
 }
 
@@ -691,20 +692,70 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 		if ext == "" {
 			ext = ".jpg"
 		}
-		avatarPath := fmt.Sprintf("static/uploads/avatars/user_%d%s", user.ID, ext)
+		filename := fmt.Sprintf("avatar_%d_%d%s", user.ID, time.Now().UnixNano(), ext)
 
-		// Ensure directory exists
-		os.MkdirAll(filepath.Dir(avatarPath), 0755)
-
-		// Write file
-		dst, ferr := os.Create(avatarPath)
+		// Save original
+		origPath := h.MediaDir + "/original_img/" + filename
+		os.MkdirAll(filepath.Dir(origPath), 0755)
+		dst, ferr := os.Create(origPath)
 		if ferr == nil {
 			io.Copy(dst, file)
 			dst.Close()
 
-			// Update DB
-			if dbErr := h.UserModel.UpdateAvatar(r.Context(), user.ID, avatarPath); dbErr == nil {
-				user.AvatarLink = &avatarPath
+			// Create medium (1000px)
+			medPath := h.MediaDir + "/medium_img/" + filename
+			os.MkdirAll(filepath.Dir(medPath), 0755)
+			if err := resizeAndSave(origPath, medPath, 1000); err != nil {
+				copyFile(origPath, medPath)
+			}
+
+			// Create thumb (500px)
+			thumbDir := h.MediaDir + "/thumb/"
+			os.MkdirAll(thumbDir, 0755)
+			thumbPath := thumbDir + filename
+			if err := resizeAndSave(origPath, thumbPath, 500); err != nil {
+				copyFile(origPath, thumbPath)
+			}
+
+			mediaURL := "media/img/original_img/" + filename
+
+			// Mark old avatars as to_be_deleted in media_manager
+			h.UserModel.DB.ExecContext(r.Context(),
+				`UPDATE media_manager SET status = 'to_be_deleted' WHERE user_id = $1 AND avatar = true`,
+				user.ID,
+			)
+
+			// Delete old avatar files from disk
+			oldRows, oldErr := h.UserModel.DB.QueryContext(r.Context(),
+				`SELECT media_url FROM media_manager WHERE user_id = $1 AND avatar = true AND status = 'to_be_deleted'`,
+				user.ID,
+			)
+			if oldErr == nil {
+				for oldRows.Next() {
+					var oldURL string
+					oldRows.Scan(&oldURL)
+					if oldURL != "" {
+						parts := strings.Split(oldURL, "/")
+						if len(parts) > 0 {
+							oldFn := parts[len(parts)-1]
+							for _, dir := range []string{h.MediaDir + "/original_img/", h.MediaDir + "/medium_img/", h.MediaDir + "/thumb/"} {
+								os.Remove(dir + oldFn)
+							}
+						}
+					}
+				}
+				oldRows.Close()
+			}
+
+			// Insert new avatar into media_manager
+			h.UserModel.DB.ExecContext(r.Context(),
+				`INSERT INTO media_manager (media_url, user_id, avatar) VALUES ($1, $2, true)`,
+				mediaURL, user.ID,
+			)
+
+			// Update user's avatar_link in users table
+			if dbErr := h.UserModel.UpdateAvatar(r.Context(), user.ID, mediaURL); dbErr == nil {
+				user.AvatarLink = &mediaURL
 			}
 		}
 	}
