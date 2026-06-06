@@ -502,17 +502,15 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"new_status": "active",
 			})
 		} else {
-			// Image audit failed: refund the ask_review credit too (like PHP)
+			// Image audit failed: refund the ask_review credit (like PHP immediate_review.php)
+			// DON'T reject the whole listing — just mark individual images as failed
+			// so the user can remove bad images and re-submit
 			refundAskReviewCredit()
 
-			_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'rejected', reason_not_accepted = 'Image(s) failed content moderation', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
-			if dbErr != nil {
-				slog.Error("ask review: image audit reject error", "error", dbErr)
-			}
 			json.NewEncoder(w).Encode(map[string]string{
-				"status":     "error",
-				"message":    "Postimi u refuzua: Image(s) nuk kaluan moderimin e përmbajtjes.",
-				"new_status": "rejected",
+				"status":     "success",
+				"message":    "Disa imazhe nuk kaluan moderimin. Hiqni imazhet e refuzuara dhe provoni përsëri.",
+				"new_status": "pending",
 			})
 		}
 	}

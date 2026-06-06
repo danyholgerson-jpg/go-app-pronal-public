@@ -1037,8 +1037,8 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 
 	removedRaw := r.FormValue("removed_images")
+	var toRemove []string
 	if removedRaw != "" {
-		var toRemove []string
 		if err := json.Unmarshal([]byte(removedRaw), &toRemove); err == nil && len(toRemove) > 0 {
 			removeSet := make(map[string]bool, len(toRemove))
 			for _, f := range toRemove {
@@ -1051,6 +1051,17 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 				}
 			}
 			keptImages = filtered
+		}
+	}
+
+	// Mark removed images in media_manager as to_be_deleted
+	if len(toRemove) > 0 {
+		for _, removed := range toRemove {
+			mediaURL := "media/img/original_img/" + removed
+			h.ListingModel.DB.ExecContext(r.Context(),
+				`UPDATE media_manager SET status = 'to_be_deleted' WHERE listing_id = $1 AND media_url = $2`,
+				listing.ID, mediaURL,
+			)
 		}
 	}
 
