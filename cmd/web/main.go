@@ -100,6 +100,12 @@ func main() {
 		AppURL:        cfg.AppURL,
 	}
 
+	sudoAdminHandler := &handlers.SudoAdminHandler{
+		UserModel:    userModel,
+		EmailService: emailService,
+		TemplateDir:  tmplDir,
+	}
+
 	contactHandler := &handlers.ContactHandler{
 		ListingModel: listingModel,
 		UserModel:    userModel,
@@ -259,6 +265,16 @@ func main() {
 
 	// Contact form
 	r.Post("/property/{id}/contact", contactHandler.HandleContactForm)
+
+	// Sudo Admin routes
+	r.Get("/sudo-admin/login", sudoAdminHandler.LoginPage)
+	r.Post("/sudo-admin/login", sudoAdminHandler.LoginSubmit)
+	r.Get("/sudo-admin/otp", sudoAdminHandler.OTPPage)
+	r.Post("/sudo-admin/otp", sudoAdminHandler.OTPSubmit)
+	r.Get("/sudo-admin/verify", sudoAdminHandler.VerifyPage)
+	r.Post("/sudo-admin/verify", sudoAdminHandler.VerifySubmit)
+	r.Get("/sudo-admin/dashboard", sudoAdminHandler.Dashboard)
+	r.Get("/sudo-admin/logout", sudoAdminHandler.Logout)
 
 	// Debug: test post creation with file upload (TEMP - REMOVE LATER)
 	r.Post("/api/debug/test-upload", func(w http.ResponseWriter, r *http.Request) {

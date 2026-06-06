@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - PronaAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy: #0D1B2A;
+            --navy-80: rgba(13,27,42,0.8);
+            --navy-60: rgba(13,27,42,0.6);
+            --navy-10: rgba(13,27,42,0.06);
+            --brand: #E85D26;
+            --brand-hover: #CF4E1C;
+            --brand-10: rgba(232,93,38,0.1);
+            --surface: #FFFFFF;
+            --bg: #F7F8FA;
+            --border: #E8EAF0;
+            --border-dark: #D1D5E0;
+            --text-primary: #0D1B2A;
+            --text-secondary: #5A6478;
+            --text-muted: #9AA3B5;
+            --danger: #EF4444;
+            --sidebar-w: 240px;
+            --header-h: 64px;
+            --shadow-sm: 0 1px 3px rgba(13,27,42,0.08);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-full: 9999px;
+            --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { text-decoration: none; color: inherit; }
+        button { font-family: inherit; cursor: pointer; }
+
+        /* ─── HEADER ─── */
+        .sa-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .sa-header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--navy);
+            letter-spacing: -0.3px;
+        }
+        .sa-header-brand .mark {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--brand) 0%, #FF7A45 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .sa-layout {
+            display: flex;
+            padding-top: var(--header-h);
+            min-height: 100vh;
+        }
+        .sa-sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 16px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-height: calc(100vh - var(--header-h));
+        }
+        .sa-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.14s;
+        }
+        .sa-nav-link:hover {
+            background: var(--navy-10);
+            color: var(--text-primary);
+        }
+        .sa-nav-link.active {
+            background: var(--brand-10);
+            color: var(--brand);
+        }
+        .sa-nav-link svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+        .sa-sidebar-spacer {
+            flex: 1;
+        }
+        .sa-logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--danger);
+            transition: all 0.14s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+        .sa-logout-btn:hover {
+            background: rgba(239,68,68,0.08);
+        }
+        .sa-logout-btn svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        /* ─── CONTENT ─── */
+        .sa-content {
+            flex: 1;
+            padding: 32px;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .sa-welcome-card {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            padding: 40px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .sa-welcome-card .icon {
+            width: 64px;
+            height: 64px;
+            background: var(--brand-10);
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            color: var(--brand);
+        }
+        .sa-welcome-card h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .sa-welcome-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="sa-header">
+        <div class="sa-header-brand">
+            <div class="mark">SA</div>
+            <span>Sudo Admin</span>
+        </div>
+    </header>
+
+    <!-- Layout -->
+    <div class="sa-layout">
+        <!-- Sidebar -->
+        <nav class="sa-sidebar">
+            <a href="/profile" class="sa-nav-link">
+                <i data-lucide="user"></i>
+                Profili
+            </a>
+            <a href="/posts" class="sa-nav-link">
+                <i data-lucide="file-text"></i>
+                Postimet e Mia
+            </a>
+            <a href="/balance" class="sa-nav-link">
+                <i data-lucide="wallet"></i>
+                Bilanci
+            </a>
+            <a href="/sudo-admin/test" class="sa-nav-link">
+                <i data-lucide="beaker"></i>
+                Test
+            </a>
+
+            <div class="sa-sidebar-spacer"></div>
+
+            <a href="/sudo-admin/logout" class="sa-logout-btn">
+                <i data-lucide="log-out"></i>
+                Logout
+            </a>
+        </nav>
+
+        <!-- Content -->
+        <main class="sa-content">
+            <div class="sa-welcome-card">
+                <div class="icon">
+                    <i data-lucide="shield" style="width:32px;height:32px;"></i>
+                </div>
+                <h2>Welcome to Sudo Admin Dashboard</h2>
+                <p>You have full administrative access to manage the platform.</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
