@@ -1385,6 +1385,7 @@ function renderListings(){
     if(l.is_new) topBadges += '<span class="badge-sep"></span><span class="badge bg-new"><span class="badge-dot new"></span>New</span>';
     var listedByLabel = '';
     if(l.listed_by === 'agent') listedByLabel = '<span class="badge-sep"></span><span class="badge" style="background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:4px;"><span class="badge-dot" style="background:rgba(255,255,255,0.5);box-shadow:none;width:5px;height:5px;"></span>Agent</span>';
+    else listedByLabel = '<span class="badge-sep"></span><span class="badge" style="background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:4px;"><span class="badge-dot" style="background:rgba(255,255,255,0.5);box-shadow:none;width:5px;height:5px;"></span>PronaAL</span>';
 
     html += '<a href="/property/'+l.id+'" class="prop-card" data-prop-id="'+l.id+'" onmouseenter="delayedHighlight('+l.id+')" onmouseleave="cancelDelayedHighlight('+l.id+')">'+
       '<div class="card-image-wrap">'+
