@@ -115,14 +115,15 @@
             {{if .Error}}
             <div class="error">{{.Error}}</div>
             {{end}}
-            <form method="POST" action="/sudo-admin/verify">
+            <form method="POST" action="/sdadvfy">
+                <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
                 <div class="form-group">
                     <label for="password">Final Password</label>
                     <input type="password" id="password" name="password" placeholder="Enter final password" required>
                 </div>
                 <button type="submit" class="btn">Complete Login</button>
             </form>
-            <a href="/sudo-admin/logout">
+            <a href="/sdadlgout">
                 <button type="button" class="btn-secondary">Start Over</button>
             </a>
         </div>

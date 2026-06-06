@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - PronaAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy: #0D1B2A;
+            --navy-80: rgba(13,27,42,0.8);
+            --navy-60: rgba(13,27,42,0.6);
+            --navy-10: rgba(13,27,42,0.06);
+            --brand: #E85D26;
+            --brand-hover: #CF4E1C;
+            --brand-10: rgba(232,93,38,0.1);
+            --surface: #FFFFFF;
+            --bg: #F7F8FA;
+            --border: #E8EAF0;
+            --text-primary: #0D1B2A;
+            --text-secondary: #5A6478;
+            --text-muted: #9AA3B5;
+            --sidebar-w: 240px;
+            --header-h: 64px;
+            --shadow-sm: 0 1px 3px rgba(13,27,42,0.08);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-full: 9999px;
+            --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { text-decoration: none; color: inherit; }
+
+        /* ─── HEADER ─── */
+        .sa-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .sa-header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--navy);
+            letter-spacing: -0.3px;
+        }
+        .sa-header-brand .mark {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--brand) 0%, #FF7A45 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .sa-layout {
+            display: flex;
+            padding-top: var(--header-h);
+            min-height: 100vh;
+        }
+        .sa-sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 16px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-height: calc(100vh - var(--header-h));
+        }
+        .sa-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.14s;
+        }
+        .sa-nav-link:hover {
+            background: var(--navy-10);
+            color: var(--text-primary);
+        }
+        .sa-nav-link.active {
+            background: var(--brand-10);
+            color: var(--brand);
+        }
+        .sa-nav-link svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+        .sa-sidebar-spacer {
+            flex: 1;
+        }
+        .sa-logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            color: #EF4444;
+            transition: all 0.14s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+        .sa-logout-btn:hover {
+            background: rgba(239,68,68,0.08);
+        }
+        .sa-logout-btn svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        /* ─── CONTENT ─── */
+        .sa-content {
+            flex: 1;
+            padding: 32px;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .sa-card {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+        }
+        .sa-card h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--navy);
+        }
+        .table-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .table-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            transition: all 0.14s;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .table-item:hover {
+            background: var(--navy-10);
+            border-color: var(--border-dark);
+        }
+        .table-item .tbl-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+        .table-item .tbl-icon {
+            color: var(--brand);
+            display: flex;
+            align-items: center;
+        }
+        .table-item .tbl-arrow {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        .table-count {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="sa-header">
+        <div class="sa-header-brand">
+            <div class="mark">SA</div>
+            <span>Sudo Admin</span>
+        </div>
+    </header>
+
+    <!-- Layout -->
+    <div class="sa-layout">
+        <!-- Sidebar -->
+        <nav class="sa-sidebar">
+            <a href="/sdadtbl" class="sa-nav-link active">
+                <i data-lucide="table"></i>
+                Tables
+            </a>
+
+            <div class="sa-sidebar-spacer"></div>
+
+            <a href="/sdadlgout" class="sa-logout-btn">
+                <i data-lucide="log-out"></i>
+                Logout
+            </a>
+        </nav>
+
+        <!-- Content -->
+        <main class="sa-content">
+            <div class="sa-card">
+                <h2>Database Tables</h2>
+                <div class="table-list">
+                    {{range .Tables}}
+                    <div class="table-item" onclick="window.location.href='/sdadtbl/{{.}}'">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span class="tbl-icon"><i data-lucide="table" style="width:18px;height:18px;"></i></span>
+                            <span class="tbl-name">{{.}}</span>
+                        </div>
+                        <span class="tbl-arrow"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></span>
+                    </div>
+                    {{end}}
+                </div>
+                <div class="table-count">{{len .Tables}} tables found</div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

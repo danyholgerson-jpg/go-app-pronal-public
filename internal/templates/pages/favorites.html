@@ -1,59 +1,160 @@
 {{define "content"}}
 <style>
-.fav-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
-.fav-title{font-size:19px;font-weight:800;color:var(--text-primary)}
-.fav-count{font-size:13px;color:var(--text-muted);font-weight:500}
-.fav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.fav-empty{text-align:center;padding:60px 20px;color:var(--text-muted)}
-.fav-empty svg{width:48px;height:48px;margin-bottom:16px;opacity:.3}
-.fav-empty p{font-size:14px;font-weight:500}
-.prop-card{background:var(--surface);border-radius:var(--radius-md);border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow var(--transition-fast),transform var(--transition-fast);text-decoration:none;color:inherit}
-.prop-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.fav-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.fav-gcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.15s;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.fav-gcard:hover{border-color:var(--border-dark)}
+.fav-gimg{width:100%;aspect-ratio:16/9;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:20px;overflow:hidden;flex-shrink:0}
+.fav-gimg img{width:100%;height:100%;object-fit:cover}
+.fav-gbody{padding:10px 12px;flex:1}
+.fav-gtitle{font-size:12.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.fav-gmeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.fav-gbadge{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:500}
+.fav-gprice{font-size:13px;font-weight:700;color:var(--text-primary)}
+.fav-gsub{font-size:11px;color:var(--text-muted);margin-top:3px}
+.fav-gactions{display:flex;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.fav-gbtn{padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px;text-decoration:none}
+.fav-gbtn:hover{background:var(--bg);color:var(--text-primary)}
+@media(max-width:900px){.fav-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.fav-grid{grid-template-columns:1fr}}
 </style>
 
-<div class="fav-header">
-  <div class="fav-title">Të preferuarat</div>
-  <div class="fav-count" id="favCount">0</div>
-</div>
-<div class="fav-grid" id="favGrid">
-  <div class="fav-empty">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-    <p>Nuk keni asnjë pronë të preferuar.</p>
+<section class="dashboard-view" data-view="favorites">
+  <div class="card">
+    <div class="card-header">
+      <h2>Të preferuarat</h2>
+    </div>
+    <div class="card-body">
+      <!-- Stats row -->
+      <div class="agency-posts-stats" id="favStats" style="margin-bottom:16px">
+        <div class="aps-stat" style="--stat-bg:#18181D;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(255,90,90,0.18);--stat-badge-t:#FF5A5A;">
+          <div class="aps-lbl">Të preferuarat</div>
+          <div class="aps-val" id="favTotal">0</div>
+          <span class="aps-badge">Prona</span>
+        </div>
+      </div>
+
+      <!-- View toggle -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:flex-end">
+        <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0">
+          <button class="fav-view-btn on" data-v="grid" onclick="favSwitchView('grid')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;background:var(--brand-10);color:var(--brand);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid</button>
+          <button class="fav-view-btn" data-v="table" onclick="favSwitchView('table')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>Listë</button>
+        </div>
+      </div>
+
+      <!-- Table view -->
+      <div class="ap-tbl-wrap" id="favTblWrap" style="display:none">
+        <table class="ap-table" id="favTable">
+          <thead>
+            <tr>
+              <th style="width:46px">Foto</th>
+              <th style="min-width:160px">Titulli</th>
+              <th style="width:70px">Lloji</th>
+              <th style="width:70px">Qyteti</th>
+              <th style="width:90px">Çmimi</th>
+              <th style="width:80px">Shtuar</th>
+            </tr>
+          </thead>
+          <tbody id="favTbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Grid view -->
+      <div class="fav-grid" id="favGrid"></div>
+    </div>
   </div>
-</div>
+</section>
 
 <script>
-document.addEventListener('DOMContentLoaded', function(){
+function favSwitchView(v) {
+  document.querySelectorAll('.fav-view-btn').forEach(function(b){ b.classList.remove('on'); b.style.background='transparent'; b.style.color='var(--text-muted)'; });
+  var btn = document.querySelector('.fav-view-btn[data-v="'+v+'"]');
+  btn.classList.add('on'); btn.style.background='var(--brand-10)'; btn.style.color='var(--brand)';
+  document.getElementById('favTblWrap').style.display = v === 'table' ? '' : 'none';
+  document.getElementById('favGrid').style.display = v === 'grid' ? 'grid' : 'none';
+  try { localStorage.setItem('fav-view', v); } catch(e) {}
+}
+(function(){ try { var saved = localStorage.getItem('fav-view'); if(saved) favSwitchView(saved); else favSwitchView('grid'); } catch(e){ favSwitchView('grid'); } })();
+
+function escapeHtml(str){ if(!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;'); }
+
+function loadFavorites() {
   fetch('/api/favorites/list')
     .then(function(r){ return r.json(); })
     .then(function(data){
       var listings = data.listings || [];
-      document.getElementById('favCount').textContent = listings.length + ' prona';
-      if(listings.length === 0) return;
+      // Update stats
+      document.getElementById('favTotal').textContent = listings.length;
+
+      // Grid
       var grid = document.getElementById('favGrid');
-      grid.innerHTML = '';
+      var html = '';
       for(var i=0;i<listings.length;i++){
         var l = listings[i];
         var imgSrc = '';
         if(l.image) imgSrc = '/media/img/thumb/'+l.image;
-        else if(l.images){ try{ var imgs = JSON.parse(l.images); if(imgs && imgs.length) imgSrc = '/media/img/thumb/'+imgs[0]; }catch(e){} }
-        var priceStr = '€'+Number(l.price).toLocaleString();
-        var offerDot = l.offer_type === 'sale' ? 'sale' : 'rent';
-        var offerLabel = l.offer_type === 'sale' ? 'For Sale' : 'For Rent';
-        grid.innerHTML += '<a href="/property/'+l.id+'" class="prop-card">'+
-          '<div style="position:relative;height:180px;background:var(--navy);overflow:hidden">'+
-          (imgSrc ? '<img src="'+imgSrc+'" style="width:100%;height:100%;object-fit:cover" alt="">' : '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:rgba(255,255,255,0.2)"><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>')+
-          '<div style="position:absolute;bottom:10px;left:10px;display:flex;gap:6px">'+
-          '<span class="badge-detail bg-'+offerDot+'"><span class="badge-dot-detail '+offerDot+'"></span>'+offerLabel+'</span>'+
-          '</div></div>'+
-          '<div style="padding:14px;flex:1;display:flex;flex-direction:column;gap:4px">'+
-          '<div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px">'+l.type+'</div>'+
-          '<div style="font-size:14px;font-weight:600;color:var(--text-primary);line-height:1.3">'+l.title+'</div>'+
-          '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">'+(l.address?l.address+', ':'')+(l.city||'')+'</div>'+
-          '<div style="font-size:17px;font-weight:800;color:var(--accent);margin-top:auto;padding-top:8px">'+priceStr+'</div>'+
-          '</div></a>';
+        else if(l.images){ try{ var imgs = JSON.parse(l.images); if(imgs&&imgs.length) imgSrc = '/media/img/thumb/'+imgs[0]; }catch(e){} }
+        var priceStr = (l.price != null ? '€'+Number(l.price).toLocaleString() : '');
+        var typeLabel = l.offer_type === 'sale' ? 'Shitje' : (l.offer_type === 'rent' ? 'Qira' : l.offer_type);
+        var propLabel = l.type === 'house' ? 'Shtëpi' : (l.type === 'apartment' ? 'Apartament' : l.type);
+        var created = l.created_at || '';
+        if(created && created.indexOf('T')>0) created=created.split('T')[0];
+        html += '<a href="/property/'+l.id+'" class="fav-gcard">';
+        html += '<div class="fav-gimg">'+(imgSrc?'<img src="'+imgSrc+'" alt="">':'<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>')+'</div>';
+        html += '<div class="fav-gbody">';
+        html += '<div class="fav-gtitle" title="'+escapeHtml(l.title)+'">'+escapeHtml(l.title)+'</div>';
+        html += '<div class="fav-gmeta">';
+        html += '<span class="fav-gbadge" style="background:var(--brand-10);color:var(--brand)">'+typeLabel+'</span>';
+        html += '<span style="font-size:11px;color:var(--text-muted);text-transform:capitalize">'+escapeHtml(propLabel)+'</span>';
+        html += '</div>';
+        html += '<div class="fav-gprice">'+priceStr+'</div>';
+        html += '<div class="fav-gsub">'+escapeHtml(created)+'</div>';
+        html += '</div></a>';
       }
+      if(listings.length===0){
+        grid.innerHTML = '<div class="fav-empty" style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3;margin-bottom:16px"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><p>Nuk keni asnjë pronë të preferuar.</p></div>';
+      } else {
+        grid.innerHTML = html;
+      }
+
+      // Table
+      var tbody = document.getElementById('favTbody');
+      var tblHtml = '';
+      for(var i=0;i<listings.length;i++){
+        var l = listings[i];
+        var imgSrc = '';
+        if(l.image) imgSrc = '/media/img/thumb/'+l.image;
+        else if(l.images){ try{ var imgs = JSON.parse(l.images); if(imgs&&imgs.length) imgSrc = '/media/img/thumb/'+imgs[0]; }catch(e){} }
+        var priceStr = (l.price != null ? '€'+Number(l.price).toLocaleString() : '');
+        var typeLabel = l.offer_type === 'sale' ? 'Shitje' : (l.offer_type === 'rent' ? 'Qira' : l.offer_type);
+        var typeCls = l.offer_type === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
+        var created = l.created_at || '';
+        if(created && created.indexOf('T')>0) created=created.split('T')[0];
+        var city = l.city || '';
+        var title = escapeHtml(l.title || '');
+        tblHtml += '<tr onclick="window.location.href=\'/property/'+l.id+'\'" style="cursor:pointer">';
+        tblHtml += '<td style="padding:6px 8px"><div style="width:36px;height:36px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted)">'+(imgSrc?'<img src="'+imgSrc+'" style="width:100%;height:100%;object-fit:cover">':'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>')+'</div></td>';
+        tblHtml += '<td><div class="ap-tt">'+title+'</div></td>';
+        tblHtml += '<td><span class="ap-tb '+typeCls+'">'+typeLabel+'</span></td>';
+        tblHtml += '<td style="font-size:12px;color:var(--text-secondary)">'+escapeHtml(city)+'</td>';
+        tblHtml += '<td style="font-size:13px;font-weight:600;color:var(--text-primary)">'+priceStr+'</td>';
+        tblHtml += '<td style="font-size:11px;color:var(--text-muted)">'+escapeHtml(created)+'</td>';
+        tblHtml += '</tr>';
+      }
+      if(listings.length===0){
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk keni prona të preferuara.</td></tr>';
+      } else {
+        tbody.innerHTML = tblHtml;
+      }
+    })
+    .catch(function(){
+      document.getElementById('favTbody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim rrjeti.</td></tr>';
     });
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  loadFavorites();
 });
 </script>
 {{end}}

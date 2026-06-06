@@ -767,8 +767,8 @@
             <a href="/balance" class="sidebar-nav-link {{if eq $currentPath "/balance"}}active{{end}}">
                 <i data-lucide="credit-card"></i> {{if eq .UserType "agent"}}Bilanci i Agjencisë{{else}}Bilanci{{end}}
             </a>
-            <a href="/favorites" class="sidebar-nav-link {{if eq $currentPath "/favorites"}}active{{end}}">
-                <i data-lucide="heart"></i> Të preferuarat
+            <a href="/favorites" class="sidebar-nav-link {{if eq $currentPath "/favorites"}}active{{end}}" id="favSidebarLink">
+                <i data-lucide="heart"></i> Të preferuarat <span id="favSidebarCount" style="margin-left:auto;background:var(--brand);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;min-width:16px;text-align:center;display:none">0</span>
             </a>
         </nav>
 
@@ -986,6 +986,23 @@
                 lucide.createIcons();
             }
         }
+
+        // Load favorites count in sidebar
+        function loadFavCount() {
+            var badge = document.getElementById('favSidebarCount');
+            if (!badge) return;
+            fetch('/api/favorites/ids')
+                .then(function(r){ return r.json(); })
+                .then(function(data){
+                    var ids = data.ids || [];
+                    if (ids.length > 0) {
+                        badge.textContent = ids.length > 99 ? '99+' : ids.length;
+                        badge.style.display = 'inline';
+                    }
+                })
+                .catch(function(){});
+        }
+        loadFavCount();
     </script>
 </body>
 </html>

@@ -112,7 +112,8 @@
             {{if .Error}}
             <div class="error">{{.Error}}</div>
             {{end}}
-            <form method="POST" action="/sudo-admin/otp">
+            <form method="POST" action="/sdadotp">
+                <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
                 <div class="form-group">
                     <label for="otp">Enter 6-digit code</label>
                     <input type="text" id="otp" name="otp" placeholder="000000" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" required>

@@ -28,10 +28,14 @@ type I18nHelper struct {
 // HomePage renders the homepage with the new split-panel design.
 func (h *ListingsHandler) HomePage(w http.ResponseWriter, r *http.Request) {
 	lang := middleware.GetLang(r)
+	sessionID := middleware.SessionIDFromRequest(r)
+	csrfToken := middleware.GetCSRFToken(sessionID)
+	middleware.SetCSRFCookie(w, sessionID)
 	data := map[string]interface{}{
 		"Lang":             lang,
 		"IsAuthenticated":  middleware.IsAuthenticated(r),
 		"UserID":           middleware.GetUserIDStr(r),
+		"CSRFToken":        csrfToken,
 	}
 
 	h.renderTemplate(w, r, "home.html", data)
@@ -148,10 +152,15 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		listedByStr = *listing.ListedBy
 	}
 
+	sessionID := middleware.SessionIDFromRequest(r)
+	csrfToken := middleware.GetCSRFToken(sessionID)
+	middleware.SetCSRFCookie(w, sessionID)
+
 	data := map[string]interface{}{
 		"Lang":             lang,
 		"IsAuthenticated":  middleware.IsAuthenticated(r),
 		"UserID":           middleware.GetUserIDStr(r),
+		"CSRFToken":        csrfToken,
 		"Listing":          listing,
 		"Owner":            ownerInfo,
 		"Images":           imageList,

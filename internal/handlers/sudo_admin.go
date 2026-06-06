@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
@@ -82,7 +84,9 @@ func (h *SudoAdminHandler) renderTemplate(w http.ResponseWriter, tmpl string, da
 		data = make(map[string]interface{})
 	}
 	tmplPath := h.TemplateDir + "/" + tmpl
-	t, err := template.ParseFiles(tmplPath)
+	t, err := template.New(tmpl).Funcs(template.FuncMap{
+		"inc": func(i int) int { return i + 1 },
+	}).ParseFiles(tmplPath)
 	if err != nil {
 		log.Printf("sudo_admin template parse error (%s): %v", tmpl, err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
@@ -101,12 +105,12 @@ func (h *SudoAdminHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 	// If already fully authenticated, redirect to dashboard
 	sd := getSudoAdminData(r)
 	if sd != nil && sd.Authenticated {
-		http.Redirect(w, r, "/sudo-admin/dashboard", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdaddb", http.StatusSeeOther)
 		return
 	}
 	// If they're past login step, redirect to OTP
 	if sd != nil && sd.InitialLoginDone && sd.OTP != "" && time.Now().Before(sd.OTPExpiry) {
-		http.Redirect(w, r, "/sudo-admin/otp", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadotp", http.StatusSeeOther)
 		return
 	}
 
@@ -115,9 +119,13 @@ func (h *SudoAdminHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 		errMsg = r.URL.Query().Get("error")
 	}
 
+	sessionID := middleware.SessionIDFromRequest(r)
+	csrfToken := middleware.GetCSRFToken(sessionID)
+	middleware.SetCSRFCookie(w, sessionID)
+
 	h.renderTemplate(w, "sudo_admin_login.html", map[string]interface{}{
-		"Error": errMsg,
-		"Email": sudoAdminEmail,
+		"Error":     errMsg,
+		"CSRFToken": csrfToken,
 	})
 }
 
@@ -132,24 +140,24 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 
 	if email == "" || password == "" {
-		http.Redirect(w, r, "/sudo-admin/login?error=All fields are required.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=All fields are required.", http.StatusSeeOther)
 		return
 	}
 
 	if email != sudoAdminEmail {
-		http.Redirect(w, r, "/sudo-admin/login?error=Invalid credentials.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=Invalid credentials.", http.StatusSeeOther)
 		return
 	}
 
 	// Authenticate user against DB
 	user, err := h.UserModel.Authenticate(email, password)
 	if err != nil {
-		http.Redirect(w, r, "/sudo-admin/login?error=Invalid credentials.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=Invalid credentials.", http.StatusSeeOther)
 		return
 	}
 
 	if user.Email != sudoAdminEmail {
-		http.Redirect(w, r, "/sudo-admin/login?error=Access denied.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=Access denied.", http.StatusSeeOther)
 		return
 	}
 
@@ -174,23 +182,23 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		log.Printf("sudo_admin: send otp email: %v", err)
 	}
 
-	http.Redirect(w, r, "/sudo-admin/otp", http.StatusSeeOther)
+	http.Redirect(w, r, "/sdadotp", http.StatusSeeOther)
 }
 
 // OTPPage renders the OTP input form.
 func (h *SudoAdminHandler) OTPPage(w http.ResponseWriter, r *http.Request) {
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.InitialLoginDone || sd.OTP == "" {
-		http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
 		return
 	}
 	if sd.Authenticated {
-		http.Redirect(w, r, "/sudo-admin/dashboard", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdaddb", http.StatusSeeOther)
 		return
 	}
 	if time.Now().After(sd.OTPExpiry) {
 		clearSudoAdminData(r)
-		http.Redirect(w, r, "/sudo-admin/login?error=OTP expired. Please login again.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=OTP expired. Please login again.", http.StatusSeeOther)
 		return
 	}
 
@@ -199,9 +207,14 @@ func (h *SudoAdminHandler) OTPPage(w http.ResponseWriter, r *http.Request) {
 		errMsg = r.URL.Query().Get("error")
 	}
 
+	sessionID := middleware.SessionIDFromRequest(r)
+	csrfToken := middleware.GetCSRFToken(sessionID)
+	middleware.SetCSRFCookie(w, sessionID)
+
 	h.renderTemplate(w, "sudo_admin_otp.html", map[string]interface{}{
-		"Error": errMsg,
-		"Email": sudoAdminEmail,
+		"Error":     errMsg,
+		"Email":     sudoAdminEmail,
+		"CSRFToken": csrfToken,
 	})
 }
 
@@ -214,19 +227,19 @@ func (h *SudoAdminHandler) OTPSubmit(w http.ResponseWriter, r *http.Request) {
 
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.InitialLoginDone || sd.OTP == "" {
-		http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
 		return
 	}
 
 	if time.Now().After(sd.OTPExpiry) {
 		clearSudoAdminData(r)
-		http.Redirect(w, r, "/sudo-admin/login?error=OTP expired. Please login again.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg?error=OTP expired. Please login again.", http.StatusSeeOther)
 		return
 	}
 
 	otpInput := r.FormValue("otp")
 	if otpInput != sd.OTP {
-		http.Redirect(w, r, "/sudo-admin/otp?error=Invalid verification code.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadotp?error=Invalid verification code.", http.StatusSeeOther)
 		return
 	}
 
@@ -235,23 +248,23 @@ func (h *SudoAdminHandler) OTPSubmit(w http.ResponseWriter, r *http.Request) {
 	sd.OTPExpiry = time.Time{}
 	setSudoAdminData(r, sd)
 
-	http.Redirect(w, r, "/sudo-admin/verify", http.StatusSeeOther)
+	http.Redirect(w, r, "/sdadvfy", http.StatusSeeOther)
 }
 
 // VerifyPage renders the final password form.
 func (h *SudoAdminHandler) VerifyPage(w http.ResponseWriter, r *http.Request) {
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.InitialLoginDone {
-		http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
 		return
 	}
 	if sd.Authenticated {
-		http.Redirect(w, r, "/sudo-admin/dashboard", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdaddb", http.StatusSeeOther)
 		return
 	}
 	// If they still have an unexpired OTP, they haven't completed OTP step
 	if sd.OTP != "" {
-		http.Redirect(w, r, "/sudo-admin/otp", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadotp", http.StatusSeeOther)
 		return
 	}
 
@@ -260,8 +273,13 @@ func (h *SudoAdminHandler) VerifyPage(w http.ResponseWriter, r *http.Request) {
 		errMsg = r.URL.Query().Get("error")
 	}
 
+	sessionID := middleware.SessionIDFromRequest(r)
+	csrfToken := middleware.GetCSRFToken(sessionID)
+	middleware.SetCSRFCookie(w, sessionID)
+
 	h.renderTemplate(w, "sudo_admin_verify.html", map[string]interface{}{
-		"Error": errMsg,
+		"Error":     errMsg,
+		"CSRFToken": csrfToken,
 	})
 }
 
@@ -274,17 +292,17 @@ func (h *SudoAdminHandler) VerifySubmit(w http.ResponseWriter, r *http.Request) 
 
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.InitialLoginDone {
-		http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
 		return
 	}
 	if sd.OTP != "" {
-		http.Redirect(w, r, "/sudo-admin/otp", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadotp", http.StatusSeeOther)
 		return
 	}
 
 	finalPassword := r.FormValue("password")
 	if finalPassword != sudoAdminFinalPassword {
-		http.Redirect(w, r, "/sudo-admin/verify?error=Invalid final password.", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadvfy?error=Invalid final password.", http.StatusSeeOther)
 		return
 	}
 
@@ -292,14 +310,14 @@ func (h *SudoAdminHandler) VerifySubmit(w http.ResponseWriter, r *http.Request) 
 	sd.Authenticated = true
 	setSudoAdminData(r, sd)
 
-	http.Redirect(w, r, "/sudo-admin/dashboard", http.StatusSeeOther)
+	http.Redirect(w, r, "/sdaddb", http.StatusSeeOther)
 }
 
 // Dashboard renders the sudo admin dashboard.
 func (h *SudoAdminHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.Authenticated {
-		http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
 		return
 	}
 
@@ -311,5 +329,162 @@ func (h *SudoAdminHandler) Dashboard(w http.ResponseWriter, r *http.Request) {
 // Logout clears the sudo admin session and redirects to login.
 func (h *SudoAdminHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	clearSudoAdminData(r)
-	http.Redirect(w, r, "/sudo-admin/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+}
+
+// TableView renders all data from a given table with sort/search.
+func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
+	sd := getSudoAdminData(r)
+	if sd == nil || !sd.Authenticated {
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+		return
+	}
+
+	tableName := chi.URLParam(r, "tablename")
+	if tableName == "" {
+		http.Error(w, "Missing table name", http.StatusBadRequest)
+		return
+	}
+
+	db := models.GetDB()
+
+	// Verify table exists (SQL injection guard)
+	var exists bool
+	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)`, tableName).Scan(&exists)
+	if err != nil || !exists {
+		http.Error(w, "Table not found", http.StatusNotFound)
+		return
+	}
+
+	// Get column names and types
+	colRows, err := db.Query(`SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tableName)
+	if err != nil {
+		log.Printf("sudo_admin: query columns for %s: %v", tableName, err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer colRows.Close()
+
+	type colInfo struct {
+		Name string
+		Type string
+	}
+	var columns []colInfo
+	for colRows.Next() {
+		var c colInfo
+		if err := colRows.Scan(&c.Name, &c.Type); err != nil {
+			log.Printf("sudo_admin: scan column: %v", err)
+			continue
+		}
+		columns = append(columns, c)
+	}
+
+	// Build a SELECT with quoted column names
+	colNames := make([]string, len(columns))
+	colTypes := make([]string, len(columns))
+	for i, c := range columns {
+		colNames[i] = c.Name
+		colTypes[i] = c.Type
+	}
+	query := `SELECT ` + buildQuotedColumns(colNames) + ` FROM ` + quoteIdent(tableName) + ` LIMIT 500`
+
+	dataRows, err := db.Query(query)
+	if err != nil {
+		log.Printf("sudo_admin: query data for %s: %v", tableName, err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer dataRows.Close()
+
+	// Scan all rows into []map[string]interface{}
+	var rowsData []map[string]interface{}
+	for dataRows.Next() {
+		vals := make([]interface{}, len(columns))
+		valPtrs := make([]interface{}, len(columns))
+		for i := range vals {
+			valPtrs[i] = &vals[i]
+		}
+		if err := dataRows.Scan(valPtrs...); err != nil {
+			log.Printf("sudo_admin: scan row: %v", err)
+			continue
+		}
+		row := make(map[string]interface{})
+		for i, c := range columns {
+			row[c.Name] = formatDBValue(vals[i])
+		}
+		rowsData = append(rowsData, row)
+	}
+
+	h.renderTemplate(w, "sudo_admin_table_view.html", map[string]interface{}{
+		"Title":    "Table: " + tableName,
+		"Table":    tableName,
+		"Columns":  colNames,
+		"ColTypes": colTypes,
+		"Rows":     rowsData,
+		"RowCount": len(rowsData),
+	})
+}
+
+func buildQuotedColumns(names []string) string {
+	s := ""
+	for i, n := range names {
+		if i > 0 {
+			s += ", "
+		}
+		s += quoteIdent(n)
+	}
+	return s
+}
+
+func quoteIdent(name string) string {
+	return `"` + name + `"`
+}
+
+func formatDBValue(v interface{}) string {
+	if v == nil {
+		return "<em>NULL</em>"
+	}
+	switch val := v.(type) {
+	case []byte:
+		return string(val)
+	case string:
+		return val
+	case int64, float64, bool:
+		return fmt.Sprintf("%v", val)
+	default:
+		return fmt.Sprintf("%v", val)
+	}
+}
+
+// Tables queries all public table names from the DB and lists them.
+func (h *SudoAdminHandler) Tables(w http.ResponseWriter, r *http.Request) {
+	sd := getSudoAdminData(r)
+	if sd == nil || !sd.Authenticated {
+		http.Redirect(w, r, "/sdadlg", http.StatusSeeOther)
+		return
+	}
+
+	db := models.GetDB()
+	rows, err := db.Query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`)
+	if err != nil {
+		log.Printf("sudo_admin: query tables: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var tables []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			log.Printf("sudo_admin: scan table name: %v", err)
+			continue
+		}
+		tables = append(tables, name)
+	}
+
+	h.renderTemplate(w, "sudo_admin_tables.html", map[string]interface{}{
+		"Title":  "Database Tables",
+		"Tables": tables,
+	})
 }

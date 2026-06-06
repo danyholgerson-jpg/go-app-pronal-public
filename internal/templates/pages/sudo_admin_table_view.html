@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - PronaAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy: #0D1B2A;
+            --navy-80: rgba(13,27,42,0.8);
+            --navy-60: rgba(13,27,42,0.6);
+            --navy-10: rgba(13,27,42,0.06);
+            --brand: #E85D26;
+            --brand-hover: #CF4E1C;
+            --brand-10: rgba(232,93,38,0.1);
+            --surface: #FFFFFF;
+            --bg: #F7F8FA;
+            --border: #E8EAF0;
+            --border-dark: #D1D5E0;
+            --text-primary: #0D1B2A;
+            --text-secondary: #5A6478;
+            --text-muted: #9AA3B5;
+            --sidebar-w: 240px;
+            --header-h: 64px;
+            --shadow-sm: 0 1px 3px rgba(13,27,42,0.08);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-full: 9999px;
+            --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { text-decoration: none; color: inherit; }
+
+        .sa-header {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: var(--header-h);
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            padding: 0 24px; z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .sa-header-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 1.1rem; font-weight: 800;
+            color: var(--navy); letter-spacing: -0.3px;
+        }
+        .sa-header-brand .mark {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--brand) 0%, #FF7A45 100%);
+            border-radius: 8px; display: flex; align-items: center;
+            justify-content: center; color: white;
+            font-size: 14px; font-weight: 700;
+        }
+        .sa-layout {
+            display: flex;
+            padding-top: var(--header-h);
+            min-height: 100vh;
+        }
+        .sa-sidebar {
+            width: var(--sidebar-w); flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 16px 10px;
+            display: flex; flex-direction: column; gap: 2px;
+            min-height: calc(100vh - var(--header-h));
+        }
+        .sa-nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; border-radius: var(--radius-sm);
+            font-size: 14px; font-weight: 500;
+            color: var(--text-secondary); transition: all 0.14s;
+        }
+        .sa-nav-link:hover { background: var(--navy-10); color: var(--text-primary); }
+        .sa-nav-link.active { background: var(--brand-10); color: var(--brand); }
+        .sa-nav-link svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .sa-sidebar-spacer { flex: 1; }
+        .sa-logout-btn {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; border-radius: var(--radius-sm);
+            font-size: 14px; font-weight: 500;
+            color: #EF4444; transition: all 0.14s;
+            border: none; background: transparent; width: 100%; text-align: left;
+        }
+        .sa-logout-btn:hover { background: rgba(239,68,68,0.08); }
+        .sa-logout-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .sa-content {
+            flex: 1; padding: 24px 32px;
+            max-width: 1400px; width: 100%; margin: 0 auto;
+            overflow-x: auto;
+        }
+
+        /* ─── TOOLBAR ─── */
+        .tb-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+        }
+        .tb-header h2 {
+            font-size: 1.3rem; font-weight: 700; color: var(--navy);
+        }
+        .tb-header .back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: var(--radius-sm);
+            font-size: 13px; font-weight: 500; color: var(--text-secondary);
+            transition: all 0.14s;
+        }
+        .tb-header .back-link:hover {
+            background: var(--navy-10); color: var(--text-primary);
+        }
+        .tb-controls {
+            display: flex; gap: 10px; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .tb-search {
+            flex: 1; min-width: 200px;
+            padding: 10px 14px; border: 2px solid var(--border);
+            border-radius: var(--radius-sm); font-size: 14px;
+            transition: all 0.2s;
+        }
+        .tb-search:focus {
+            border-color: var(--brand); outline: none;
+            box-shadow: 0 0 0 3px var(--brand-10);
+        }
+        .tb-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 16px; border: 1px solid var(--border);
+            border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+            background: var(--surface); color: var(--text-secondary);
+            cursor: pointer; transition: all 0.14s;
+        }
+        .tb-btn:hover { background: var(--navy-10); border-color: var(--border-dark); }
+        .tb-count {
+            font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;
+        }
+
+        /* ─── TABLE ─── */
+        .tb-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        .tb-scroll {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%; border-collapse: collapse;
+            font-size: 13px;
+            min-width: 600px;
+        }
+        thead { position: sticky; top: 0; z-index: 2; }
+        th {
+            background: #f8f9fc;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        th:hover { background: #eef0f5; }
+        th .sort-icon {
+            display: inline-block;
+            margin-left: 4px;
+            opacity: 0.3;
+            font-size: 10px;
+        }
+        th.sorted-asc .sort-icon { opacity: 1; color: var(--brand); }
+        th.sorted-desc .sort-icon { opacity: 1; color: var(--brand); }
+        th .col-type {
+            display: block;
+            font-weight: 400;
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: lowercase;
+            letter-spacing: 0;
+            margin-top: 1px;
+        }
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: top;
+        }
+        td em { color: var(--text-muted); font-style: italic; }
+        tr:hover td { background: var(--navy-10); }
+        tr:nth-child(even) td { background: #fafbfc; }
+        tr:nth-child(even):hover td { background: var(--navy-10); }
+
+        .tb-cell-text {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+        .tb-cell-text.expandable {
+            cursor: pointer;
+            color: var(--brand);
+        }
+        .tb-cell-text.expandable:hover {
+            text-decoration: underline;
+        }
+
+        /* ─── MODAL ─── */
+        .modal-overlay {
+            display: none;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+        .modal-box h3 { margin-bottom: 12px; font-size: 1rem; }
+        .modal-box pre {
+            background: #f3f4f6;
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .modal-close {
+            float: right;
+            background: none; border: none;
+            font-size: 20px; cursor: pointer;
+            color: var(--text-muted);
+        }
+        .modal-close:hover { color: var(--text-primary); }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 768px) {
+            .sa-content { padding: 16px; }
+            .tb-controls { flex-direction: column; }
+            .tb-search { width: 100%; }
+            td { max-width: 150px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="sa-header">
+        <div class="sa-header-brand">
+            <div class="mark">SA</div>
+            <span>Sudo Admin</span>
+        </div>
+    </header>
+
+    <div class="sa-layout">
+        <nav class="sa-sidebar">
+            <a href="/sdadtbl" class="sa-nav-link active">
+                <i data-lucide="table"></i>
+                Tables
+            </a>
+            <div class="sa-sidebar-spacer"></div>
+            <a href="/sdadlgout" class="sa-logout-btn">
+                <i data-lucide="log-out"></i> Logout
+            </a>
+        </nav>
+
+        <main class="sa-content">
+            <div class="tb-header">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <a href="/sdadtbl" class="back-link">
+                        <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+                        All Tables
+                    </a>
+                    <h2>{{.Table}}</h2>
+                </div>
+            </div>
+
+            <div class="tb-controls">
+                <input type="text" class="tb-search" id="searchInput" placeholder="Search in table..." oninput="filterTable()">
+                <button class="tb-btn" onclick="copyTableAsJSON()">
+                    <i data-lucide="clipboard" style="width:14px;height:14px;"></i>
+                    Copy JSON
+                </button>
+                <button class="tb-btn" onclick="downloadAsJSON()">
+                    <i data-lucide="download" style="width:14px;height:14px;"></i>
+                    Download JSON
+                </button>
+                <button class="tb-btn" onclick="downloadAsCSV()">
+                    <i data-lucide="file-text" style="width:14px;height:14px;"></i>
+                    Download CSV
+                </button>
+            </div>
+
+            <div class="tb-count" id="rowCount">Showing {{.RowCount}} rows (max 500)</div>
+
+            <div class="tb-wrap">
+                <div class="tb-scroll">
+                    <table id="dataTable">
+                        <thead>
+                            <tr>
+                                <th style="cursor:default;width:40px;">#</th>
+                                {{range $i, $col := .Columns}}
+                                <th onclick="sortTable({{$i}})" id="th-{{$i}}">
+                                    {{$col}}
+                                    <span class="col-type">{{index $.ColTypes $i}}</span>
+                                    <span class="sort-icon">▲▼</span>
+                                </th>
+                                {{end}}
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            {{range $rowIdx, $row := .Rows}}
+                            <tr>
+                                <td style="color:var(--text-muted);font-size:12px;">{{inc $rowIdx}}</td>
+                                {{range $col := $.Columns}}
+                                <td>
+                                    {{$val := index $row $col}}
+                                    <span class="tb-cell-text" onclick="showCellValue(this)">{{$val}}</span>
+                                </td>
+                                {{end}}
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="cellModal" onclick="closeModal(event)">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <h3 id="modalTitle">Cell Value</h3>
+            <pre id="modalContent"></pre>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        let sortCol = -1;
+        let sortAsc = true;
+        let originalRows = [];
+
+        // Capture original row data for sorting
+        document.addEventListener('DOMContentLoaded', function() {
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach(function(row) {
+                const cells = row.querySelectorAll('td');
+                const vals = [];
+                cells.forEach(function(cell) {
+                    const span = cell.querySelector('.tb-cell-text');
+                    vals.push(span ? span.textContent.trim() : cell.textContent.trim());
+                });
+                originalRows.push({ row: row, vals: vals });
+            });
+        });
+
+        function sortTable(colIdx) {
+            if (sortCol === colIdx) {
+                sortAsc = !sortAsc;
+            } else {
+                sortCol = colIdx;
+                sortAsc = true;
+            }
+
+            // Update header indicators
+            document.querySelectorAll('th').forEach(function(th) {
+                th.classList.remove('sorted-asc', 'sorted-desc');
+            });
+            const th = document.getElementById('th-' + colIdx);
+            if (th) {
+                th.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');
+            }
+
+            // Sort
+            const tbody = document.getElementById('tableBody');
+            const sorted = [...originalRows].sort(function(a, b) {
+                // colIdx+1 because the first column is the row number
+                const idx = colIdx + 1;
+                const va = a.vals[idx] || '';
+                const vb = b.vals[idx] || '';
+                const na = parseFloat(va.replace(/<[^>]*>/g, ''));
+                const nb = parseFloat(vb.replace(/<[^>]*>/g, ''));
+                if (!isNaN(na) && !isNaN(nb)) {
+                    return sortAsc ? na - nb : nb - na;
+                }
+                return sortAsc
+                    ? va.localeCompare(vb)
+                    : vb.localeCompare(va);
+            });
+
+            tbody.innerHTML = '';
+            sorted.forEach(function(item) {
+                tbody.appendChild(item.row.cloneNode(true));
+            });
+
+            reapplyFilter();
+        }
+
+        function filterTable() {
+            reapplyFilter();
+        }
+
+        function reapplyFilter() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            let visible = 0;
+
+            rows.forEach(function(row) {
+                let match = false;
+                const cells = row.querySelectorAll('td');
+                cells.forEach(function(cell) {
+                    if (cell.textContent.toLowerCase().includes(q)) {
+                        match = true;
+                    }
+                });
+                row.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+
+            document.getElementById('rowCount').textContent = 'Showing ' + visible + ' rows (max 500)';
+        }
+
+        function showCellValue(el) {
+            const text = el.textContent.trim();
+            if (text.length < 50 && !text.includes('\n')) return;
+            document.getElementById('modalTitle').textContent = 'Cell Value';
+            document.getElementById('modalContent').textContent = text;
+            document.getElementById('cellModal').classList.add('open');
+        }
+
+        function closeModal(e) {
+            if (e && e.target !== e.currentTarget) return;
+            document.getElementById('cellModal').classList.remove('open');
+        }
+
+        function getTableData() {
+            const headers = [];
+            document.querySelectorAll('#dataTable thead th').forEach(function(th, i) {
+                if (i === 0) return; // skip row number
+                // Get just the column name (first text node before the type span)
+                const txt = th.childNodes[0]?.textContent?.trim() || th.textContent.trim();
+                headers.push(txt);
+            });
+
+            const data = [];
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach(function(row) {
+                if (row.style.display === 'none') return;
+                const obj = {};
+                const cells = row.querySelectorAll('td');
+                cells.forEach(function(cell, i) {
+                    if (i === 0) return;
+                    const span = cell.querySelector('.tb-cell-text');
+                    let val = span ? span.textContent.trim() : cell.textContent.trim();
+                    // Clean NULL placeholders
+                    if (val === '<em>NULL</em>' || val.includes('NULL')) {
+                        val = null;
+                    }
+                    const num = parseFloat(val);
+                    obj[headers[i - 1]] = !isNaN(num) && String(num) === val ? num : val;
+                });
+                data.push(obj);
+            });
+            return data;
+        }
+
+        function copyTableAsJSON() {
+            const data = getTableData();
+            navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+                .then(function() { alert('Copied ' + data.length + ' rows as JSON'); })
+                .catch(function() { alert('Failed to copy'); });
+        }
+
+        function downloadAsJSON() {
+            const data = getTableData();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '{{.Table}}.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadAsCSV() {
+            const headers = [];
+            document.querySelectorAll('#dataTable thead th').forEach(function(th, i) {
+                if (i === 0) return;
+                headers.push(th.childNodes[0]?.textContent?.trim() || th.textContent.trim());
+            });
+
+            let csv = headers.map(function(h) { return '"' + h + '"'; }).join(',') + '\n';
+
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach(function(row) {
+                if (row.style.display === 'none') return;
+                const vals = [];
+                const cells = row.querySelectorAll('td');
+                cells.forEach(function(cell, i) {
+                    if (i === 0) return;
+                    const span = cell.querySelector('.tb-cell-text');
+                    let val = span ? span.textContent.trim() : cell.textContent.trim();
+                    if (val.includes('<em>') || val === 'NULL') val = '';
+                    vals.push('"' + val.replace(/"/g, '""') + '"');
+                });
+                csv += vals.join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '{{.Table}}.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
