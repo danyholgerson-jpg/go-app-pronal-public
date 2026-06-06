@@ -72,10 +72,11 @@ func main() {
 	}
 
 	agencyHandler := &handlers.AgencyHandler{
-		AgencyModel:  agencyModel,
-		UserModel:    userModel,
-		ListingModel: listingModel,
-		TemplateDir:  tmplDir,
+		AgencyModel:   agencyModel,
+		UserModel:     userModel,
+		ListingModel:  listingModel,
+		CreditService: creditService,
+		TemplateDir:   tmplDir,
 	}
 
 	stripeHandler := &handlers.StripeHandler{

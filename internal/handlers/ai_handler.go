@@ -15,7 +15,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
 // AIHandler handles AI suggestion and translation requests.
@@ -294,10 +296,12 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 
 	db := models.GetDB()
 	var title, description, titleEn, descEn sql.NullString
+	var responsableID sql.NullInt64
+	var pendingCredits int
 	err = db.QueryRow(
-		`SELECT title, description, title_english, description_english FROM listings WHERE id = $1 AND status = 'pending'`,
+		`SELECT title, description, title_english, description_english, responsable_id, pending_credits FROM listings WHERE id = $1 AND status = 'pending'`,
 		id,
-	).Scan(&title, &description, &titleEn, &descEn)
+	).Scan(&title, &description, &titleEn, &descEn, &responsableID, &pendingCredits)
 	if err != nil {
 		log.Printf("ask review: fetch error: %v", err)
 		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Listing not found or not pending."})
@@ -313,6 +317,96 @@ func (h *AIHandler) AskReview(w http.ResponseWriter, r *http.Request) {
 		descStr = description.String
 	}
 
+	// Determine if the current user or their agency owns this, and get agency/balance info
+	uid := middleware.GetUserID(r)
+	if uid == 0 {
+		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Not authenticated."})
+		return
+	}
+
+	// Check if user has access to this listing
+	responsableIDInt := 0
+	if responsableID.Valid {
+		responsableIDInt = int(responsableID.Int64)
+	}
+	if responsableIDInt != uid {
+		// Check if user is agency manager for this listing
+		var isManager bool
+		db.QueryRow(
+			`SELECT 1 FROM agencies a
+			 JOIN "groups" g ON g.agency_id = a.id
+			 JOIN group_members gm ON gm.group_id = g.id AND gm.status = 'active'
+			 WHERE a.agency_manager_id = $1 AND gm.user_id = $2
+			 LIMIT 1`, uid, responsableIDInt,
+		).Scan(&isManager)
+		if !isManager {
+			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "You can only request review for your own listings or your agency listings."})
+			return
+		}
+	}
+
+	// Determine agency credits
+	useAgencyCredits := false
+	var agencyID *int
+	var agencyIdVal int
+	err = db.QueryRow(
+		`SELECT g.agency_id FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
+		 LIMIT 1`, uid,
+	).Scan(&agencyIdVal)
+	if err == nil {
+		useAgencyCredits = true
+		agencyID = &agencyIdVal
+	}
+
+	askReviewCost := 1
+
+	// Deduct 1 credit FIRST (like PHP)
+	creditDeducted := false
+	creditSvc := services.NewCreditService(db)
+	if useAgencyCredits && agencyID != nil {
+		if ok, deductErr := creditSvc.UseCredits(&uid, agencyID, askReviewCost, "use_ask_review", &id); deductErr != nil {
+			log.Printf("ask review: deduct agency credit error: %v", deductErr)
+			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Could not deduct credit."})
+			return
+		} else if !ok {
+			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Not enough credits. Ask Review uses 1 credit."})
+			return
+		}
+	} else {
+		if ok, deductErr := creditSvc.UseCredits(&uid, nil, askReviewCost, "use_ask_review", &id); deductErr != nil {
+			log.Printf("ask review: deduct user credit error: %v", deductErr)
+			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Could not deduct credit."})
+			return
+		} else if !ok {
+			json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Not enough credits. Ask Review uses 1 credit."})
+			return
+		}
+	}
+	creditDeducted = true
+
+	// Refund helper
+	refundAskReviewCredit := func() {
+		if !creditDeducted {
+			return
+		}
+		if useAgencyCredits && agencyID != nil {
+			creditSvc.AddCredits(&uid, agencyID, askReviewCost, "refund_ask_review", &id)
+		} else {
+			creditSvc.AddCredits(&uid, nil, askReviewCost, "refund_ask_review", &id)
+		}
+		creditDeducted = false
+	}
+
+	// Helper to return error with refund
+	sendError := func(message string) {
+		if creditDeducted {
+			refundAskReviewCredit()
+		}
+		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": message})
+	}
+
 	// Call DeepSeek for content moderation
 	systemPrompt := `You are a content moderator. Reply with ONLY a valid JSON object with keys "pass" (boolean) and "reason" (string, required when pass is false). No other text.`
 
@@ -324,12 +418,12 @@ Title: ` + titleStr + `
 
 Description: ` + descStr + `
 
-Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "reason" (short string, required when pass is false). Example pass: {"pass": true}. Example fail: {"pass": false, "reason": "offensive language"}.`
+Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "reason" (string, required when pass is false). Example pass: {"pass": true}. Example fail: {"pass": false, "reason": "offensive language"}.`
 
 	resp, err := h.callDeepSeek(systemPrompt, userContent, 512)
 	if err != nil {
 		log.Printf("ask review: deepseek error: %v", err)
-		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Review service error."})
+		sendError("Review service error.")
 		return
 	}
 
@@ -339,7 +433,48 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 	}
 	if err := json.Unmarshal([]byte(resp), &modResult); err != nil {
 		log.Printf("ask review: parse error: %v, raw: %s", err, resp)
-		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Could not understand review response."})
+		sendError("Could not understand review response.")
+		return
+	}
+
+	if !modResult.Pass {
+		// Content did not pass moderation → refund pending_credits
+		reason := modResult.Reason
+		if reason == "" {
+			reason = "Content does not meet our guidelines."
+		}
+
+		// Refund pending_credits (like PHP immediate_review.php)
+		if pendingCredits > 0 && responsableIDInt > 0 {
+			// Determine if the listing owner is in an agency
+			var ownerAgencyID *int
+			var ownerAgencyIdVal int
+			err := db.QueryRow(
+				`SELECT g.agency_id FROM group_members gm
+				 JOIN "groups" g ON g.id = gm.group_id
+				 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
+				 LIMIT 1`, responsableIDInt,
+			).Scan(&ownerAgencyIdVal)
+			if err == nil {
+				ownerAgencyID = &ownerAgencyIdVal
+			}
+
+			if ownerAgencyID != nil {
+				creditSvc.AddCredits(&responsableIDInt, ownerAgencyID, pendingCredits, "refund_non_accepted", &id)
+			} else {
+				creditSvc.AddCredits(&responsableIDInt, nil, pendingCredits, "refund_non_accepted", &id)
+			}
+		}
+
+		_, dbErr := db.Exec(`UPDATE listings SET status = 'non_accepted', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)
+		if dbErr != nil {
+			log.Printf("ask review: reject update error: %v", dbErr)
+		}
+		json.NewEncoder(w).Encode(map[string]string{
+			"status":     "error",
+			"message":    "Postimi u rishikua dhe nuk u pranua. 1 kredi u zbrit. Kreditë për postimin u rimbursuan.",
+			"new_status": "non_accepted",
+		})
 		return
 	}
 
@@ -351,10 +486,13 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 		}
 
 		if allImagesPassed {
-			_, dbErr := db.Exec(`UPDATE listings SET status = 'active', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
+			// Success: set pending_credits = 0 (credits consumed), status = active
+			validFrom := time.Now().Format("2006-01-02")
+			validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
+			_, dbErr := db.Exec(`UPDATE listings SET status = 'active', pending_credits = 0, audit_images = false, valid_from = $1, valid_until = $2, subscription_valid_until = $2, updated_at = NOW() WHERE id = $3`, validFrom, validUntil, id)
 			if dbErr != nil {
 				log.Printf("ask review: update error: %v", dbErr)
-				json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Failed to update listing status."})
+				sendError("Failed to update listing status.")
 				return
 			}
 			json.NewEncoder(w).Encode(map[string]string{
@@ -363,6 +501,9 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"new_status": "active",
 			})
 		} else {
+			// Image audit failed: refund the ask_review credit too (like PHP)
+			refundAskReviewCredit()
+
 			_, dbErr := db.Exec(`UPDATE listings SET status = 'rejected', reason_not_accepted = 'Image(s) failed content moderation', audit_images = false, updated_at = NOW() WHERE id = $1`, id)
 			if dbErr != nil {
 				log.Printf("ask review: image audit reject error: %v", dbErr)
@@ -373,20 +514,6 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"new_status": "rejected",
 			})
 		}
-	} else {
-		reason := modResult.Reason
-		if reason == "" {
-			reason = "Content does not meet our guidelines."
-		}
-		_, dbErr := db.Exec(`UPDATE listings SET status = 'rejected', reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)
-		if dbErr != nil {
-			log.Printf("ask review: reject update error: %v", dbErr)
-		}
-		json.NewEncoder(w).Encode(map[string]string{
-			"status":     "error",
-			"message":    "Postimi u refuzua: " + reason,
-			"new_status": "rejected",
-		})
 	}
 }
 

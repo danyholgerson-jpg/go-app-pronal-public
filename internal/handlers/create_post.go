@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"database/sql"
+
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 )
 
@@ -225,6 +227,43 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		listedBy = "agent"
 	}
 	uid := user.ID
+
+	// Check balance and deduct credits BEFORE creating listing
+	agencyID := h.getUserAgencyID(uid)
+	ok, deductErr := h.CreditService.UseCredits(&uid, agencyID, pendingCredits, "use_create_post", nil)
+	if deductErr != nil {
+		log.Printf("dashboard: credit check error: %v", deductErr)
+		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
+			"User":                user,
+			"PageTitle":           "Krijo postim",
+			"Error":               "Gabim gjatë kontrollit të kredive: " + deductErr.Error(),
+			"Features":            h.loadFeatures(),
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
+		})
+		return
+	}
+	if !ok {
+		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
+			"User":                user,
+			"PageTitle":           "Krijo postim",
+			"Error":               "Kredi të pamjaftueshme. Ju lutemi blini kredi për të krijuar një postim.",
+			"Features":            h.loadFeatures(),
+			"UserType":            flags["UserType"],
+			"ShowCreateAgency":    flags["ShowCreateAgency"],
+			"ShowMyAgencyProfile": flags["ShowMyAgencyProfile"],
+			"IsManager":           flags["IsManager"],
+			"ShowRequestAgency":   flags["ShowRequestAgency"],
+			"AgencyName":          flags["AgencyName"],
+			"AgencyID":            flags["AgencyID"],
+		})
+		return
+	}
 
 	listing := &models.Listing{
 		Title:              title,
@@ -764,6 +803,18 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 	uid := user.ID
 
+	// Check balance and deduct credits BEFORE creating listing (simple users, no agency)
+	if ok, deductErr := h.CreditService.UseCredits(&uid, nil, pendingCredits, "use_create_post", nil); deductErr != nil {
+		log.Printf("dashboard: create simple credit error: %v", deductErr)
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë kontrollit të kredive."})
+		return
+	} else if !ok {
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Kredi të pamjaftueshme. Ju lutemi blini kredi."})
+		return
+	}
+
 	listing := &models.Listing{
 		Title:              title,
 		TitleEnglish:       titleEng,
@@ -1139,8 +1190,25 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
 		return
 	}
-	_, dbErr := h.ListingModel.DB.Exec(`UPDATE listings SET status = 'pending', active = true WHERE id = $1`, id)
+
+	// Deduct 1 credit before reviving (use agency credits if applicable)
+	uid := user.ID
+	agencyID := h.getUserAgencyID(uid)
+	if ok, creditErr := h.CreditService.UseCredits(&uid, agencyID, 1, "use_revive_post", &id); creditErr != nil {
+		log.Printf("dashboard: revive credit error: %v", creditErr)
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Gabim gjatë kontrollit të kredive."})
+		return
+	} else if !ok {
+		w.WriteHeader(http.StatusPaymentRequired)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Kredi të pamjaftueshme për të rifreskuar postimin."})
+		return
+	}
+
+	validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
+	_, dbErr := h.ListingModel.DB.Exec(`UPDATE listings SET status = 'pending', active = true, valid_until = $1 WHERE id = $2`, validUntil, id)
 	if dbErr != nil {
+		log.Printf("dashboard: revive post db error: %v", dbErr)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to revive post"})
 		return
@@ -1208,6 +1276,31 @@ func (h *DashboardHandler) isUserAgencyManagerForListing(uid, listingID int) boo
 		 LIMIT 1`, uid, listingID,
 	).Scan(&exists)
 	return err == nil
+}
+
+// getUserAgencyID returns the agency ID for a user if they belong to an agency.
+// Returns nil if the user is not an agent, not in an agency, or not found.
+func (h *DashboardHandler) getUserAgencyID(uid int) *int {
+	if h.UserModel == nil || h.UserModel.DB == nil {
+		return nil
+	}
+	var foundAgencyID sql.NullInt64
+	err := h.UserModel.DB.QueryRow(
+		`SELECT g.agency_id
+		 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1
+		   AND g.is_agency = true
+		   AND g.agency_id IS NOT NULL
+		   AND gm.status = 'active'
+		 LIMIT 1`,
+		uid,
+	).Scan(&foundAgencyID)
+	if err != nil || !foundAgencyID.Valid {
+		return nil
+	}
+	aid := int(foundAgencyID.Int64)
+	return &aid
 }
 
 // EditPostPage renders the edit post page.

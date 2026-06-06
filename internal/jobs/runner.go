@@ -127,7 +127,7 @@ func (r *Runner) RunPendingReview() {
 	log.Println("[cron] PendingReview: processing pending listings...")
 
 	rows, err := r.DB.Query(
-		`SELECT id, title, description FROM listings
+		`SELECT id, title, description, responsable_id, pending_credits FROM listings
 		 WHERE status = 'pending' AND active = true
 		 ORDER BY id ASC LIMIT 50`,
 	)
@@ -138,20 +138,26 @@ func (r *Runner) RunPendingReview() {
 	defer rows.Close()
 
 	type pendingItem struct {
-		ID          int
-		Title       string
-		Description string
+		ID              int
+		Title           string
+		Description     string
+		ResponsableID   int
+		PendingCredits  int
 	}
 	var items []pendingItem
 	for rows.Next() {
 		var item pendingItem
 		var desc sql.NullString
-		if err := rows.Scan(&item.ID, &item.Title, &desc); err != nil {
+		var respID sql.NullInt64
+		if err := rows.Scan(&item.ID, &item.Title, &desc, &respID, &item.PendingCredits); err != nil {
 			log.Printf("[cron] PendingReview: scan error: %v", err)
 			continue
 		}
 		if desc.Valid {
 			item.Description = desc.String
+		}
+		if respID.Valid {
+			item.ResponsableID = int(respID.Int64)
 		}
 		items = append(items, item)
 	}
@@ -176,9 +182,30 @@ func (r *Runner) RunPendingReview() {
 		}
 
 		if !pass {
-			// Content failed moderation
+			// Content failed moderation — refund pending credits
+			if item.PendingCredits > 0 && item.ResponsableID > 0 {
+				// Determine if the listing owner is in an agency
+				var ownerAgencyID *int
+				var ownerAgencyIdVal int
+				err := r.DB.QueryRow(
+					`SELECT g.agency_id FROM group_members gm
+					 JOIN "groups" g ON g.id = gm.group_id
+					 WHERE gm.user_id = $1 AND g.is_agency = true AND (gm.status = 'active')
+					 LIMIT 1`, item.ResponsableID,
+				).Scan(&ownerAgencyIdVal)
+				if err == nil {
+					ownerAgencyID = &ownerAgencyIdVal
+				}
+
+				if ownerAgencyID != nil {
+					r.CreditService.AddCredits(&item.ResponsableID, ownerAgencyID, item.PendingCredits, "refund_non_accepted", &item.ID)
+				} else {
+					r.CreditService.AddCredits(&item.ResponsableID, nil, item.PendingCredits, "refund_non_accepted", &item.ID)
+				}
+			}
+
 			_, updateErr := r.DB.Exec(
-				`UPDATE listings SET status = 'rejected', reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`,
+				`UPDATE listings SET status = 'rejected', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`,
 				reason, item.ID,
 			)
 			if updateErr != nil {
@@ -203,6 +230,7 @@ func (r *Runner) RunPendingReview() {
 		_, updateErr := r.DB.Exec(
 			`UPDATE listings SET
 				status = 'accepted',
+				pending_credits = 0,
 				title_english = $1, description_english = $2,
 				title_italian = $3, description_italian = $4,
 				updated_at = NOW()

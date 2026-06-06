@@ -17,6 +17,7 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
 // AgencyHandler holds dependencies for agency-related handlers.
@@ -24,6 +25,7 @@ type AgencyHandler struct {
 	AgencyModel  *models.AgencyModel
 	UserModel    *models.UserModel
 	ListingModel *models.ListingModel
+	CreditService *services.CreditService
 	TemplateDir  string
 }
 
@@ -282,6 +284,14 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 			 VALUES ($1, $2, $3, $4, 'active')`,
 			groupID, uid, input.Name+" Group", input.Name, // user_name = agency name as default
 		)
+	}
+
+	// Grant 100 initial credits to the new agency (like PHP api.php create_agency)
+	if h.CreditService != nil {
+		initialCredits := 100
+		if addErr := h.CreditService.AddCredits(nil, &id, initialCredits, "new_account_agency", nil); addErr != nil {
+			log.Printf("create agency: grant credits error: %v", addErr)
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")

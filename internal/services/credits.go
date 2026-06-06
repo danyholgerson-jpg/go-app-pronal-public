@@ -251,7 +251,9 @@ func isValidTxType(txType string) bool {
 	switch txType {
 	case "buy", "new_account_user", "new_account_agency",
 		"transfer_out", "transfer_in",
-		"use_create_post", "use_edit_post", "refund_non_accepted":
+		"use_create_post", "use_edit_post",
+		"use_ask_review", "refund_ask_review", "refund_non_accepted",
+		"use_revive_post":
 		return true
 	default:
 		return false
@@ -264,9 +266,9 @@ func mapTxTypeToHistory(txType string) string {
 	switch txType {
 	case "buy":
 		return "purchase"
-	case "use_create_post", "use_edit_post":
+	case "use_create_post", "use_edit_post", "use_ask_review", "use_revive_post":
 		return "usage"
-	case "refund_non_accepted":
+	case "refund_non_accepted", "refund_ask_review":
 		return "refund"
 	case "new_account_user", "new_account_agency":
 		return "bonus"
@@ -275,6 +277,12 @@ func mapTxTypeToHistory(txType string) string {
 	default:
 		return "adjustment"
 	}
+}
+
+// GetBalanceForUserAndAgency returns the combined balance for a user and their agency.
+// If agencyID is nil, returns only the user's personal balance.
+func (s *CreditService) GetBalanceForUserAndAgency(userID int, agencyID *int) (int, error) {
+	return s.GetBalance(&userID, agencyID)
 }
 
 // Helper to join conditions with an operator.
