@@ -866,6 +866,16 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Record images in media_manager for audit (matching PHP dashboard_create_post_media.php pattern)
+	for _, p := range paths {
+		mediaURL := "media/img/original_img/" + p
+		h.ListingModel.DB.ExecContext(r.Context(),
+			`INSERT INTO media_manager (media_url, listing_id, user_id, avatar, to_audit, audit_status)
+			 VALUES ($1, $2, $3, false, true, NULL)`,
+			mediaURL, id, uid,
+		)
+	}
+
 	slog.Info("Listing created via simple: ", "id", id, "title", title, "user_id", uid)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -1048,6 +1058,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
 	}
+	var newImagePaths []string
 	if len(files) > 0 {
 		shard := imageShardPath()
 		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
@@ -1082,7 +1093,9 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 				copyFile(tmpPath, thumbPath)
 			}
 			os.Remove(tmpPath)
-			keptImages = append(keptImages, shard+filename)
+			newPath := shard + filename
+			keptImages = append(keptImages, newPath)
+			newImagePaths = append(newImagePaths, newPath)
 		}
 	}
 
@@ -1143,6 +1156,16 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
 		return
+	}
+
+	// Record new images in media_manager for audit
+	for _, p := range newImagePaths {
+		mediaURL := "media/img/original_img/" + p
+		h.ListingModel.DB.ExecContext(r.Context(),
+			`INSERT INTO media_manager (media_url, listing_id, user_id, avatar, to_audit, audit_status)
+			 VALUES ($1, $2, $3, false, true, NULL)`,
+			mediaURL, listing.ID, uid,
+		)
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
