@@ -1202,6 +1202,7 @@
 <!-- ═══════════ JAVASCRIPT ═══════════ -->
 <script>
 // ─── STATE ───
+var isAuth = {{.IsAuthenticated}};
 var currentView = 'grid';
 var currentOfferType = '';
 var currentSort = 'newest';
@@ -1332,6 +1333,7 @@ function buildApiQueryFromSidebar(){
 
 // ─── FAVORITES ───
 function loadFavoriteIds(){
+  if(!isAuth) { favoriteIds = []; return; }
   fetch('/api/favorites/ids')
     .then(function(r){ return r.json(); })
     .then(function(data){
@@ -1456,7 +1458,7 @@ function renderListings(){
         '<div class="card-badges">'+topBadges+listedByLabel+'</div>'+
         '<div class="card-offer-badge"><span class="badge bg-'+offerDot+'"><span class="badge-dot '+offerDot+'"></span>'+offerLabel+'</span></div>'+
         '<div class="card-price-pill">'+priceStr+'</div>'+
-        '<button class="card-fav-btn" onclick="event.preventDefault();event.stopPropagation();toggleFavorite('+l.id+',this)" data-id="'+l.id+'"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>'+
+        (isAuth ? '<button class="card-fav-btn" onclick="event.preventDefault();event.stopPropagation();toggleFavorite('+l.id+',this)" data-id="'+l.id+'"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>' : '')+
       '</div>'+
       '<div class="card-body">'+
         '<div class="card-type-label">'+l.type+'</div>'+
