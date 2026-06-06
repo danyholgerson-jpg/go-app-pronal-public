@@ -260,10 +260,17 @@ func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 
 // GoogleCallback handles the Google OAuth callback.
 func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
+	// Handle cancellation / error from Google
+	if errParam := r.URL.Query().Get("error"); errParam != "" {
+		log.Printf("Google callback: user cancelled or error: %s", errParam)
+		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+		return
+	}
+
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		log.Printf("Google callback: missing authorization code")
-		http.Error(w, "Missing authorization code", http.StatusBadRequest)
+		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 		return
 	}
 
