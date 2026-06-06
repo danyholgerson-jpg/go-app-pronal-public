@@ -629,7 +629,7 @@ func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listi
 		`SELECT id, media_url FROM media_manager
 		 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
 		 AND media_url LIKE 'media/img/%'
-		 AND (status IS NULL OR status != 'to_be_deleted')
+		 AND (status IS NULL OR status NOT IN ('archived'))
 		 ORDER BY id`, listingID)
 	if err != nil {
 		slog.Error("audit images: query error", "error", err)

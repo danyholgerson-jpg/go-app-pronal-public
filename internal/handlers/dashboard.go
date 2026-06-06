@@ -719,15 +719,15 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 
 			mediaURL := "media/img/original_img/" + filename
 
-			// Mark old avatars as to_be_deleted in media_manager
+			// Mark old avatars as archived in media_manager
 			h.UserModel.DB.ExecContext(r.Context(),
-				`UPDATE media_manager SET status = 'to_be_deleted' WHERE user_id = $1 AND avatar = true`,
+				`UPDATE media_manager SET status = 'archived' WHERE user_id = $1 AND avatar = true`,
 				user.ID,
 			)
 
 			// Delete old avatar files from disk
 			oldRows, oldErr := h.UserModel.DB.QueryContext(r.Context(),
-				`SELECT media_url FROM media_manager WHERE user_id = $1 AND avatar = true AND status = 'to_be_deleted'`,
+				`SELECT media_url FROM media_manager WHERE user_id = $1 AND avatar = true AND status = 'archived'`,
 				user.ID,
 			)
 			if oldErr == nil {

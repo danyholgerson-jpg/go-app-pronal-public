@@ -40,7 +40,7 @@ func HandleImageAudit(db *sql.DB, kimiAPIKey, kimiVisionModel, imagesBasePath st
 			`SELECT id, media_url FROM media_manager
 			 WHERE listing_id = $1 AND audit_status IS NULL AND to_audit = true AND avatar = false
 			 AND media_url LIKE 'media/img/%'
-			 AND (status IS NULL OR status != 'to_be_deleted')
+			 AND (status IS NULL OR status NOT IN ('archived'))
 			 ORDER BY id`, p.ListingID)
 		if err != nil {
 			return fmt.Errorf("image audit: query: %w", err)
