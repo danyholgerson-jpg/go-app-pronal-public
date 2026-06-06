@@ -19,9 +19,9 @@ func InitDB(databaseURL string) error {
 		return fmt.Errorf("db: open: %w", err)
 	}
 
-	// Pool settings
-	DB.SetMaxOpenConns(25)
-	DB.SetMaxIdleConns(10)
+	// Pool settings (tuned for PgBouncer transaction pooling)
+	DB.SetMaxOpenConns(150)
+	DB.SetMaxIdleConns(50)
 	DB.SetConnMaxLifetime(5 * time.Minute)
 	DB.SetConnMaxIdleTime(2 * time.Minute)
 
