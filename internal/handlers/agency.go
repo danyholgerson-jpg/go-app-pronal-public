@@ -429,7 +429,8 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 	os.MkdirAll(mediaDir+"/thumb/"+shard, 0755)
 
 	// Save original
-	dst, err := os.Create(mediaDir + "/original_img/" + shard + filename)
+	origPath := mediaDir + "/original_img/" + shard + filename
+	dst, err := os.Create(origPath)
 	if err != nil {
 		slog.Error("create logo file error", "error", err)
 		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
@@ -443,7 +444,57 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Create medium (1000px)
+	medPath := mediaDir + "/medium_img/" + shard + filename
+	if err := resizeAndSave(origPath, medPath, 1000); err != nil {
+		copyFile(origPath, medPath)
+	}
+
+	// Create thumb (500px)
+	thumbPath := mediaDir + "/thumb/" + shard + filename
+	if err := resizeAndSave(origPath, thumbPath, 500); err != nil {
+		copyFile(origPath, thumbPath)
+	}
+
 	imagePath := "media/img/original_img/" + shard + filename
+
+	// Mark old agency logo records in media_manager as to_be_deleted
+	h.UserModel.DB.ExecContext(r.Context(),
+		`UPDATE media_manager SET status = 'to_be_deleted' WHERE agency_id = $1 AND avatar = true`,
+		id,
+	)
+
+	// Delete old logo files from disk
+	oldRows, oldErr := h.UserModel.DB.QueryContext(r.Context(),
+		`SELECT media_url FROM media_manager WHERE agency_id = $1 AND avatar = true AND status = 'to_be_deleted'`,
+		id,
+	)
+	if oldErr == nil {
+		for oldRows.Next() {
+			var oldURL string
+			oldRows.Scan(&oldURL)
+			if oldURL != "" {
+				parts := strings.Split(oldURL, "/")
+				if len(parts) > 0 {
+					oldFn := parts[len(parts)-1]
+					for _, dir := range []string{mediaDir + "/original_img/", mediaDir + "/medium_img/", mediaDir + "/thumb/"} {
+						// Try with and without shard
+						os.Remove(dir + oldFn)
+						if shard != "" {
+							os.Remove(dir + shard + oldFn)
+						}
+					}
+				}
+			}
+		}
+		oldRows.Close()
+	}
+
+	// Insert new logo into media_manager
+	h.UserModel.DB.ExecContext(r.Context(),
+		`INSERT INTO media_manager (media_url, agency_id, avatar) VALUES ($1, $2, true)`,
+		imagePath, id,
+	)
 
 	// Update agency record
 	_, err = h.UserModel.DB.ExecContext(r.Context(),
