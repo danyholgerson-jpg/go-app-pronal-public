@@ -322,10 +322,10 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		)
 	}
 
-	// Grant 100 initial credits to the new agency (like PHP api.php create_agency)
+	// Grant 1000 initial credits to the new agency
 	if h.CreditService != nil {
-		initialCredits := 100
-		if addErr := h.CreditService.AddCredits(nil, &id, initialCredits, "new_account_agency", nil); addErr != nil {
+		initialCredits := 1000
+		if addErr := h.CreditService.AddCredits(&uid, &id, initialCredits, "new_account_agency", nil); addErr != nil {
 			slog.Error("create agency: grant credits error", "error", addErr)
 		}
 	}

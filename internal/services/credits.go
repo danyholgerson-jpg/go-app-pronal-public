@@ -40,7 +40,7 @@ func (s *CreditService) AddCredits(userID, agencyID *int, amount int, txType str
 		_, err = tx.Exec(
 			`INSERT INTO credits (user_id, agency_id, credits)
 			 VALUES ($1, $2, $3)
-			 ON CONFLICT (user_id, COALESCE(agency_id, 0))
+			 ON CONFLICT (user_id, agency_id)
 			 DO UPDATE SET credits = credits.credits + $3`,
 			*userID, agencyID, amount,
 		)
@@ -112,7 +112,7 @@ func (s *CreditService) TransferCredits(ctx context.Context, fromUserID, toUserI
 	var existing int
 	err := s.DB.QueryRowContext(ctx,
 		`SELECT 1 FROM credits_history
-		 WHERE type = 'transfer_out' AND user_id = $1 AND reference_id = $2 AND amount = $3
+		 WHERE type = 'transfer' AND user_id = $1 AND reference_id = $2 AND amount = $3
 		 AND created_at > NOW() - INTERVAL '60 seconds'
 		 LIMIT 1`,
 		fromUserID, toUserID, -amount,
@@ -154,10 +154,10 @@ func (s *CreditService) TransferCredits(ctx context.Context, fromUserID, toUserI
 		return fmt.Errorf("credits: no credits row found for your account")
 	}
 
-	// Record history for sender (PHP: type='transfer_out')
+	// Record history for sender
 	_, err = tx.Exec(
 		`INSERT INTO credits_history (user_id, agency_id, amount, type, reference_id)
-		 VALUES ($1, NULL, $2, 'transfer_out', $3)`,
+		 VALUES ($1, NULL, $2, 'transfer', $3)`,
 		fromUserID, -amount, toUserID,
 	)
 	if err != nil {
@@ -183,10 +183,10 @@ func (s *CreditService) TransferCredits(ctx context.Context, fromUserID, toUserI
 		}
 	}
 
-	// Record history for receiver (PHP: type='transfer_in')
+	// Record history for receiver
 	_, err = tx.Exec(
 		`INSERT INTO credits_history (user_id, agency_id, amount, type, reference_id)
-		 VALUES ($1, NULL, $2, 'transfer_in', $3)`,
+		 VALUES ($1, NULL, $2, 'transfer', $3)`,
 		toUserID, amount, fromUserID,
 	)
 	if err != nil {

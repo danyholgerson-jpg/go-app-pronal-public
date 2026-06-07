@@ -262,6 +262,7 @@ func main() {
 	r.With(middleware.RateLimitAPI).Post("/api/posts/revive", dashboardHandler.RevivePost)
 	r.With(middleware.RateLimitAPI).Post("/api/posts/toggle-active", dashboardHandler.ToggleActive)
 	r.With(middleware.RateLimitAPI).Post("/api/balance/transfer", dashboardHandler.APITransferCredits)
+	r.Get("/api/users/search", dashboardHandler.APISearchUsers)
 
 	// Agency routes — Public profiles
 	r.Get("/agency/{id}", agencyHandler.AgencyProfile)

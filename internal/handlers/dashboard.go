@@ -865,6 +865,45 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 	})
 }
 
+// APISearchUsers searches users by email prefix for autocomplete.
+// GET /api/users/search?q=
+func (h *DashboardHandler) APISearchUsers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if query == "" || len(query) < 1 {
+		json.NewEncoder(w).Encode([]interface{}{})
+		return
+	}
+
+	users, err := h.UserModel.SearchByEmail(r.Context(), query, 10)
+	if err != nil {
+		slog.Error("search users error", "error", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Search failed"})
+		return
+	}
+
+	type userResult struct {
+		ID        int    `json:"id"`
+		Email     string `json:"email"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+	}
+
+	results := make([]userResult, 0, len(users))
+	for _, u := range users {
+		results = append(results, userResult{
+			ID:        u.ID,
+			Email:     u.Email,
+			FirstName: u.FirstName,
+			LastName:  u.LastName,
+		})
+	}
+
+	json.NewEncoder(w).Encode(results)
+}
+
 // APITransferCredits handles credit transfers (POST /api/balance/transfer).
 func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -927,17 +966,17 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// PHP: only simple users can transfer credits
-	if user.UserType != "simple_user" {
+	// Allow any active user to transfer credits
+	if !user.Active {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Only simple users can transfer credits."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Account is not active."})
 		return
 	}
 
-	// PHP: recipient must be an active simple user
-	if toUser.UserType != "simple_user" || !toUser.Active {
+	// Recipient must be an active user
+	if !toUser.Active {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient must be an active simple user."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient must be an active user."})
 		return
 	}
 

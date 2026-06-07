@@ -163,6 +163,35 @@ func (m *UserModel) FindByEmail(ctx context.Context, email string) (*User, error
 	return scanUser(row)
 }
 
+// SearchByEmail searches users by email prefix (for autocomplete).
+// Returns up to limit matching users with id, email, first_name, last_name.
+func (m *UserModel) SearchByEmail(ctx context.Context, query string, limit int) ([]User, error) {
+	like := query + "%"
+	rows, err := m.DB.QueryContext(ctx,
+		`SELECT id, sys_id, first_name, last_name, email, mobile_phone,
+				username, password_hash, user_type, active,
+				avatar_link, bio, email_verified, mobile_phone_verified,
+				email_otp, email_otp_expires, email_verify_token, email_verify_expires,
+				lang, stripe_customer_id, has_whatsapp, password_change_otp, password_change_otp_expires, pending_password_hash, created_at, updated_at
+		 FROM users WHERE email ILIKE $1 AND active = true
+		 ORDER BY email ASC LIMIT $2`, like, limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("search users: %w", err)
+	}
+	defer rows.Close()
+
+	var users []User
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, fmt.Errorf("search users: scan: %w", err)
+		}
+		users = append(users, *u)
+	}
+	return users, rows.Err()
+}
+
 // FindByUsername retrieves a user by username.
 func (m *UserModel) FindByUsername(ctx context.Context, username string) (*User, error) {
 	row := m.DB.QueryRowContext(ctx,
