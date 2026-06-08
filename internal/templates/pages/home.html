@@ -1854,11 +1854,6 @@ function resetFilters(){
   }
   window._drawPoints = [];
 
-  // Reset draw map view to Tirana
-  if(drawMap){
-    drawMap.setView([41.3275, 19.8187], 11);
-  }
-
   // Reset sort
   document.getElementById('sortSelect').value = 'newest';
   currentSort = 'newest';
@@ -2004,17 +1999,6 @@ function initAreaAutocomplete(){
     if(q.length < 3){
       document.getElementById('areaSuggestions').classList.remove('visible');
       document.getElementById('areaSuggestions').innerHTML = '';
-      // If input was cleared, reset draw map to Tirana
-      if(q.length === 0){
-        document.getElementById('areaMinLat').value = '';
-        document.getElementById('areaMaxLat').value = '';
-        document.getElementById('areaMinLng').value = '';
-        document.getElementById('areaMaxLng').value = '';
-        document.getElementById('drawnShapeJson').value = '';
-        if(drawLayer) drawLayer.clearLayers();
-        window._drawPoints = [];
-        if(drawMap) drawMap.setView([41.3275, 19.8187], 11);
-      }
       return;
     }
     areaDebounceTimer = setTimeout(function(){
@@ -2032,7 +2016,7 @@ function initAreaAutocomplete(){
             item.className = 'area-suggestion-item';
             item.textContent = data[i].display_name || data[i].name || '';
             item.setAttribute('data-lat', data[i].lat);
-            item.setAttribute('data-lng', data[i].lon);
+            item.setAttribute('data-lng', data[i].lng);
             if(data[i].boundingbox){
               item.setAttribute('data-bbox', JSON.stringify(data[i].boundingbox));
             }
@@ -2098,17 +2082,6 @@ function selectAreaSuggestion(item){
   }
 
   onFilterChange();
-
-  // Relocate the draw map to the selected location
-  initDrawMapLazy();
-  if(drawMap && lat && lng){
-    drawMap.setView([parseFloat(lat), parseFloat(lng)], 12);
-    window._drawPoints = [];
-    if(drawLayer) drawLayer.clearLayers();
-    L.circleMarker([parseFloat(lat), parseFloat(lng)], {
-      radius: 8, color: '#E85D26', fillColor: '#E85D26', fillOpacity: 0.8
-    }).addTo(drawLayer);
-  }
 }
 
 // ─── HEADER SEARCH ───

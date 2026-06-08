@@ -811,9 +811,8 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 	uid := user.ID
 
-	// Check balance and deduct credits BEFORE creating listing
-	agencyID := h.getUserAgencyID(uid)
-	if ok, deductErr := h.CreditService.UseCredits(&uid, agencyID, pendingCredits, "use_create_post", nil); deductErr != nil {
+	// Check balance and deduct credits BEFORE creating listing (simple users, no agency)
+	if ok, deductErr := h.CreditService.UseCredits(&uid, nil, pendingCredits, "use_create_post", nil); deductErr != nil {
 		slog.Error("dashboard: create simple credit error", "error", deductErr)
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë kontrollit të kredive."})
@@ -1326,7 +1325,6 @@ func (h *DashboardHandler) isUserAgencyManagerForListing(ctx context.Context, ui
 // Returns nil if the user is not an agent, not in an agency, or not found.
 func (h *DashboardHandler) getUserAgencyID(uid int) *int {
 	if h.UserModel == nil || h.UserModel.DB == nil {
-		slog.Warn("getUserAgencyID: UserModel or DB is nil", "uid", uid)
 		return nil
 	}
 	var foundAgencyID sql.NullInt64
@@ -1341,17 +1339,11 @@ func (h *DashboardHandler) getUserAgencyID(uid int) *int {
 		 LIMIT 1`,
 		uid,
 	).Scan(&foundAgencyID)
-	if err != nil {
-		slog.Warn("getUserAgencyID: query error", "uid", uid, "error", err)
+	if err != nil || !foundAgencyID.Valid {
 		return nil
 	}
-	if !foundAgencyID.Valid {
-		slog.Warn("getUserAgencyID: foundAgencyID not valid", "uid", uid)
-		return nil
-	}
-	aID := int(foundAgencyID.Int64)
-	slog.Info("getUserAgencyID: found", "uid", uid, "agencyID", aID)
-	return &aID
+	aid := int(foundAgencyID.Int64)
+	return &aid
 }
 
 // EditPostPage renders the edit post page.
