@@ -577,7 +577,14 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	uid := user.ID
-	balance, err := h.CreditService.GetBalance(r.Context(), &uid, nil)
+	// If user is in an agency, show agency credits only
+	var agencyID *int
+	if dflags, _ := h.getDashboardFlags(r.Context(), user); dflags != nil {
+		if aid, ok := dflags["AgencyID"].(int); ok && aid > 0 {
+			agencyID = &aid
+		}
+	}
+	balance, err := h.CreditService.GetBalance(r.Context(), &uid, agencyID)
 	if err != nil {
 		slog.Error("dashboard: get balance error", "error", err)
 		balance = 0

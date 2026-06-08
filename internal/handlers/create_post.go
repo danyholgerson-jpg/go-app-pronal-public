@@ -592,7 +592,8 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 
 	// Charge 1 credit
 	uid := user.ID
-	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
+	agencyID := h.getUserAgencyID(uid)
+	if ok, err := h.CreditService.UseCredits(&uid, agencyID, 1, "use_edit_post", &listing.ID); err != nil {
 		slog.Error("dashboard: update listing credit error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusPaymentRequired)
@@ -1151,7 +1152,8 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	listing.PendingCredits = listing.PendingCredits + 1
 
 	uid := user.ID
-	if ok, err := h.CreditService.UseCredits(&uid, nil, 1, "use_edit_post", &listing.ID); err != nil {
+	agencyID := h.getUserAgencyID(uid)
+	if ok, err := h.CreditService.UseCredits(&uid, agencyID, 1, "use_edit_post", &listing.ID); err != nil {
 		slog.Error("dashboard: update listing simple credit error", "error", err)
 		w.WriteHeader(http.StatusPaymentRequired)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})

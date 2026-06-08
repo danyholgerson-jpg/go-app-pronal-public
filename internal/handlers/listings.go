@@ -137,6 +137,40 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 			imageList = []string{}
 		}
 	}
+	// Filter out rejected (banned) images from public view
+	if len(imageList) > 0 {
+		var rejectedPaths []string
+		mRows, mErr := h.ListingModel.DB.QueryContext(r.Context(),
+			`SELECT media_url FROM media_manager WHERE listing_id = $1 AND audit_status = 'rejected' AND status = 'to_be_deleted'`,
+			id)
+		if mErr == nil {
+			for mRows.Next() {
+				var mu string
+				mRows.Scan(&mu)
+				if mu != "" {
+					rejPath := strings.Replace(mu, "media/img/original_img/", "", 1)
+					rejectedPaths = append(rejectedPaths, rejPath)
+				}
+			}
+			mRows.Close()
+		}
+		if len(rejectedPaths) > 0 {
+			var filtered []string
+			for _, img := range imageList {
+				isRejected := false
+				for _, rp := range rejectedPaths {
+					if img == rp {
+						isRejected = true
+						break
+					}
+				}
+				if !isRejected {
+					filtered = append(filtered, img)
+				}
+			}
+			imageList = filtered
+		}
+	}
 	if imageList == nil {
 		imageList = []string{}
 	}

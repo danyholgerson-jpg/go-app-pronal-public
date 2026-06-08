@@ -354,9 +354,15 @@ func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, li
 			lastErr = err
 			continue
 		}
-		// Replace {{images_with_thumbs}} in HTML body (matches PHP behavior)
+		// Inject images into HTML body
 		if imagesWithThumbs != "" {
-			bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+			if strings.Contains(bodyHTML, "{{images_with_thumbs}}") {
+				bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+			} else {
+				if idx := strings.LastIndex(bodyHTML, "</div>"); idx >= 0 {
+					bodyHTML = bodyHTML[:idx] + imagesWithThumbs + bodyHTML[idx:]
+				} else { bodyHTML += imagesWithThumbs }
+			}
 		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
@@ -388,7 +394,17 @@ func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, li
 		if !ok {
 			continue
 		}
-		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, fb.bodyHTML)
+		bodyHTML := fb.bodyHTML
+		if imagesWithThumbs != "" {
+			if strings.Contains(bodyHTML, "{{images_with_thumbs}}") {
+				bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+			} else {
+				if idx := strings.LastIndex(bodyHTML, "</div>"); idx >= 0 {
+					bodyHTML = bodyHTML[:idx] + imagesWithThumbs + bodyHTML[idx:]
+				} else { bodyHTML += imagesWithThumbs }
+			}
+		}
+		return s.sendEmailSMTP(to, fb.subject, fb.bodyPlain, bodyHTML)
 	}
 	return fmt.Errorf("post status update: %w", lastErr)
 }

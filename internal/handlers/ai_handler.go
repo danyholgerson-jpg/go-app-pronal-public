@@ -674,7 +674,7 @@ func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listi
 		result, err := h.callKimiVision(filePath)
 		if err != nil {
 			slog.Error("audit images: Kimi error", "media_id", mr.ID, "error", err)
-			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', status = 'to_be_deleted', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				fmt.Sprintf("API error: %v", err), mr.ID)
 			allPassed = false
 			continue
@@ -689,7 +689,7 @@ func (h *AIHandler) auditImagesForListing(ctx context.Context, db *sql.DB, listi
 				reason = reason[:512]
 			}
 			slog.Warn("audit images: media FAIL", "media_id", mr.ID, "reason", reason)
-			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', to_audit = false, reason_failed = $1 WHERE id = $2`,
+			db.ExecContext(ctx, `UPDATE media_manager SET audit_status = 'rejected', status = 'to_be_deleted', to_audit = false, reason_failed = $1 WHERE id = $2`,
 				reason, mr.ID)
 			allPassed = false
 		} else {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 )
 
 // CreditService handles all credit operations for users and agencies.
@@ -228,6 +229,7 @@ func (s *CreditService) UseCredits(userID, agencyID *int, amount int, txType str
 		}
 	}
 
+	slog.Info("UseCredits", "user_id", userID, "agency_id", agencyID, "balance", currentBalance.Int64, "amount", amount, "valid", currentBalance.Valid)
 	if int(currentBalance.Int64) < amount {
 		return false, nil // insufficient balance
 	}
