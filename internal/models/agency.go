@@ -279,3 +279,47 @@ func (m *AgencyModel) List(ctx context.Context) ([]Agency, error) {
 	}
 	return agencies, nil
 }
+
+// Search searches active agencies by name with a limit.
+func (m *AgencyModel) Search(ctx context.Context, query string, limit int) ([]Agency, error) {
+	rows, err := m.DB.QueryContext(ctx,
+		`SELECT id, sys_id, name,
+			description_en, description_al, description_it,
+			agency_profile_image_id,
+			year_created,
+			address, city, county,
+			lat, lng,
+			phone, website,
+			email, email_verified,
+			agency_manager_id,
+			subscription_valid_until::text,
+			is_active,
+			facebook, instagram, twitter, linkedin, youtube, tiktok, whatsapp,
+			created_at, updated_at
+		 FROM agencies
+		 WHERE is_active = true AND name ILIKE $1
+		 ORDER BY name ASC
+		 LIMIT $2`,
+		"%"+query+"%", limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("search agencies: %w", err)
+	}
+	defer rows.Close()
+
+	var agencies []Agency
+	for rows.Next() {
+		a, err := scanAgency(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan agency row: %w", err)
+		}
+		agencies = append(agencies, *a)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("agencies rows: %w", err)
+	}
+	if agencies == nil {
+		agencies = []Agency{}
+	}
+	return agencies, nil
+}

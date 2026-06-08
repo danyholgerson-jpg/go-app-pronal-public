@@ -6,142 +6,210 @@
         </div>
         <div class="card-body">
             <p style="margin-bottom:16px;font-size:13px;color:var(--text-muted);">
-                Zgjidh një agjenci dhe kliko <strong>Request</strong>. Mund të kesh vetëm një kërkesë në pritje njëherësh. Për të anuluar, kliko <strong>Cancel request</strong>.
+                Kërko një agjenci duke shkruar emrin më poshtë. Pasi të zgjedhësh, kliko <strong>Kërko</strong> për të dërguar kërkesën.
             </p>
             <div id="request-agency-message" class="dashboard-message" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:var(--radius);font-size:13px;"></div>
-            <div id="request-agency-list" class="data-table-wrapper">
-                <div id="request-agency-loading" style="text-align:center;padding:40px;color:var(--text-muted);">Duke ngarkuar agjencitë...</div>
-                <table id="request-agency-table" class="data-table" style="display:none;">
-                    <thead>
-                        <tr>
-                            <th style="width:40px;">#</th>
-                            <th>Agjenci</th>
-                            <th style="width:200px;text-align:center;">Veprim</th>
-                        </tr>
-                    </thead>
-                    <tbody id="request-agency-tbody"></tbody>
-                </table>
-                <div id="request-agency-empty" style="display:none;text-align:center;padding:40px;color:var(--text-muted);">Nuk ka agjenci të disponueshme.</div>
-                <div class="load-more-wrap" id="loadMoreRequestAgency" data-list="request-agency" style="display:none;text-align:center;padding:16px 0;">
-                    <button type="button" class="btn btn-primary" data-load-more="request-agency">Ngarko më shumë</button>
+
+            <!-- Search input -->
+            <div style="position:relative;margin-bottom:16px;">
+                <input type="text" id="agency-search-input" placeholder="Shkruaj emrin e agjencisë..." autocomplete="off"
+                    style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:14px;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor=''" />
+                <div id="agency-search-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,0.1);z-index:100;max-height:220px;overflow-y:auto;"></div>
+            </div>
+
+            <!-- Selected agency -->
+            <div id="selected-agency-card" style="display:none;padding:16px;border:1.5px solid var(--border);border-radius:var(--radius);margin-bottom:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <div>
+                        <strong id="selected-agency-name" style="font-size:15px;"></strong>
+                        <div id="selected-agency-city" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+                    </div>
+                    <button id="request-agency-btn" class="btn btn-sm" style="background:var(--brand);color:white;border:none;border-radius:var(--radius-full);padding:6px 20px;cursor:pointer;font-size:13px;font-weight:600;">Kërko</button>
                 </div>
             </div>
         </div>
     </div>
+
 <script>
-function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 
-function showMsg(type, msg) {
-    var el = document.getElementById('msg-' + type);
-    if (el) { el.textContent = msg; el.style.display = 'block'; setTimeout(function() { el.style.display = 'none'; }, 5000); }
+function showMessage(msg, isSuccess) {
+    var msgEl = document.getElementById('request-agency-message');
+    if (!msgEl) return;
+    msgEl.textContent = msg;
+    msgEl.style.display = '';
+    if (isSuccess) {
+        msgEl.style.background = 'rgba(16,185,129,0.1)';
+        msgEl.style.color = 'var(--success)';
+        msgEl.style.border = '1px solid rgba(16,185,129,0.2)';
+    } else {
+        msgEl.style.background = 'rgba(239,68,68,0.1)';
+        msgEl.style.color = 'var(--danger)';
+        msgEl.style.border = '1px solid rgba(239,68,68,0.2)';
+    }
+    setTimeout(function() { msgEl.style.display = 'none'; }, 5000);
 }
 
-function loadRequestAgencyList(page) {
-    page = page || 0;
-    var loadingEl = document.getElementById('request-agency-loading');
-    var tableEl = document.getElementById('request-agency-table');
-    var tbodyEl = document.getElementById('request-agency-tbody');
-    var emptyEl = document.getElementById('request-agency-empty');
-    var loadMoreWrap = document.getElementById('loadMoreRequestAgency');
+var selectedAgencyId = null;
+var searchTimeout = null;
 
-    if (loadingEl) loadingEl.style.display = '';
-    if (tableEl) tableEl.style.display = 'none';
-    if (emptyEl) emptyEl.style.display = 'none';
-    if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+function doSearch() {
+    var input = document.getElementById('agency-search-input');
+    var q = input.value.trim();
+    var suggestionsEl = document.getElementById('agency-search-suggestions');
 
-    var params = new URLSearchParams();
-    params.append('page', page);
-    fetch('/api/agency/list?' + params.toString())
+    if (q.length < 3) {
+        suggestionsEl.style.display = 'none';
+        return;
+    }
+
+    // If user selected an agency and is now typing, clear selection
+    if (selectedAgencyId) {
+        selectedAgencyId = null;
+        document.getElementById('selected-agency-card').style.display = 'none';
+    }
+
+    fetch('/api/agency/search?q=' + encodeURIComponent(q))
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            if (loadingEl) loadingEl.style.display = 'none';
-            if (data.success) {
-                var agencies = data.agencies || [];
-                if (page === 0 && agencies.length === 0) {
-                    if (emptyEl) emptyEl.style.display = '';
-                    return;
-                }
-                if (tableEl) tableEl.style.display = '';
-                if (page === 0) {
-                    tbodyEl.innerHTML = '';
-                }
-                agencies.forEach(function(a) {
-                    var tr = document.createElement('tr');
-                    var name = escapeHtml(a.name || 'Pa emër');
-                    var aid = a.id || '';
-                    tr.innerHTML = '<td>' + escapeHtml('' + aid) + '</td><td>' + name + '</td><td style="text-align:center;"><button class="btn btn-sm" data-request-agency-id="' + escapeHtml('' + aid) + '" style="background:var(--brand);color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;">Kërko</button></td>';
-                    tbodyEl.appendChild(tr);
+            suggestionsEl.innerHTML = '';
+            if (data.success && data.agencies && data.agencies.length > 0) {
+                data.agencies.forEach(function(a) {
+                    var item = document.createElement('div');
+                    item.className = 'agency-suggestion-item';
+                    item.setAttribute('data-id', a.id);
+                    item.setAttribute('data-name', a.name);
+                    item.setAttribute('data-city', a.city || '');
+                    item.style.cssText = 'padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px;transition:background 0.1s;';
+                    item.innerHTML = '<strong>' + escapeHtml(a.name) + '</strong>' +
+                        (a.city ? '<span style="color:var(--text-muted);margin-left:8px;font-size:12px;">' + escapeHtml(a.city) + '</span>' : '');
+                    item.onmouseover = function() { this.style.background = 'rgba(0,0,0,0.04)'; };
+                    item.onmouseout = function() { this.style.background = ''; };
+                    item.onclick = function() { selectAgency(this); };
+                    suggestionsEl.appendChild(item);
                 });
-                bindRequestAgencyButtons();
-                if (data.has_more && loadMoreWrap) {
-                    loadMoreWrap.style.display = '';
-                    loadMoreWrap.setAttribute('data-page', page + 1);
-                }
+                suggestionsEl.style.display = '';
             } else {
-                if (emptyEl) { emptyEl.textContent = data.error || 'Gabim gjatë ngarkimit.'; emptyEl.style.display = ''; }
+                suggestionsEl.innerHTML = '<div style="padding:10px 14px;font-size:13px;color:var(--text-muted);text-align:center;">' + (data.reason || 'Nuk u gjet asnjë agjenci.') + '</div>';
+                suggestionsEl.style.display = '';
             }
         })
         .catch(function() {
-            if (loadingEl) loadingEl.style.display = 'none';
-            if (emptyEl) { emptyEl.textContent = 'Gabim rrjeti.'; emptyEl.style.display = ''; }
+            suggestionsEl.innerHTML = '<div style="padding:10px 14px;font-size:13px;color:var(--danger);text-align:center;">Gabim rrjeti.</div>';
+            suggestionsEl.style.display = '';
         });
 }
 
-function bindRequestAgencyButtons() {
-    document.querySelectorAll('[data-request-agency-id]').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            var aid = this.getAttribute('data-request-agency-id');
-            if (!aid) return;
-            var originalText = this.textContent;
-            this.disabled = true;
-            this.textContent = 'Duke dërguar...';
-            var fd = new URLSearchParams();
-            fd.append('agency_id', aid);
-            fetch('/api/agency/request', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF() },
-                body: fd.toString()
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                this.disabled = false;
-                this.textContent = originalText;
-                if (data.success) {
-                    var msgEl = document.getElementById('request-agency-message');
-                    if (msgEl) {
-                        msgEl.textContent = 'Kërkesa u dërgua me sukses!';
-                        msgEl.style.display = '';
-                        msgEl.style.background = 'rgba(16,185,129,0.1)';
-                        msgEl.style.color = 'var(--success)';
-                        msgEl.style.border = '1px solid rgba(16,185,129,0.2)';
-                        setTimeout(function() { msgEl.style.display = 'none'; }, 5000);
-                    }
-                    loadRequestAgencyList(0);
-                } else {
-                    alert(data.error || 'Gabim.');
-                }
-            }.bind(this))
-            .catch(function() {
-                this.disabled = false;
-                this.textContent = originalText;
-                alert('Gabim rrjeti.');
-            }.bind(this));
+function selectAgency(el) {
+    selectedAgencyId = el.getAttribute('data-id');
+    var name = el.getAttribute('data-name');
+    var city = el.getAttribute('data-city');
+
+    // Hide suggestions
+    document.getElementById('agency-search-suggestions').style.display = 'none';
+
+    // Set input to the selected name
+    document.getElementById('agency-search-input').value = name;
+
+    // Show selected card
+    document.getElementById('selected-agency-name').textContent = name;
+    document.getElementById('selected-agency-city').textContent = city ? city : '';
+    document.getElementById('selected-agency-card').style.display = '';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var input = document.getElementById('agency-search-input');
+    var requestBtn = document.getElementById('request-agency-btn');
+
+    // Search on keyup with debounce
+    input.addEventListener('keyup', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(doSearch, 250);
+    });
+
+    // Hide suggestions on blur (with delay so click on suggestion works)
+    input.addEventListener('blur', function() {
+        setTimeout(function() {
+            document.getElementById('agency-search-suggestions').style.display = 'none';
+        }, 200);
+    });
+
+    // Request button
+    requestBtn.addEventListener('click', function() {
+        if (!selectedAgencyId) return;
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Duke dërguar...';
+
+        var fd = JSON.stringify({ agency_id: parseInt(selectedAgencyId, 10) });
+
+        fetch('/api/agency/request-membership', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+            body: fd
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            btn.textContent = 'Kërko';
+            if (data.success) {
+                showMessage('Kërkesa u dërgua me sukses!', true);
+                // Show cancel option
+                btn.textContent = 'Anulo kërkesën';
+                btn.style.background = 'var(--danger)';
+                btn.onclick = function() { cancelRequest(selectedAgencyId); };
+            } else {
+                showMessage(data.error || 'Gabim.', false);
+            }
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.textContent = 'Kërko';
+            showMessage('Gabim rrjeti.', false);
         });
     });
+});
+
+function cancelRequest(agencyId) {
+    var btn = document.getElementById('request-agency-btn');
+    btn.disabled = true;
+    btn.textContent = 'Duke anuluar...';
+
+    var fd = JSON.stringify({ agency_id: parseInt(agencyId, 10) });
+
+    fetch('/api/agency/cancel-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+        body: fd
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        btn.disabled = false;
+        if (data.success) {
+            showMessage('Kërkesa u anulua.', true);
+            // Reset to request state
+            btn.textContent = 'Kërko';
+            btn.style.background = 'var(--brand)';
+            btn.onclick = function() { /* re-bind normal request */ };
+        } else {
+            showMessage(data.error || 'Gabim.', false);
+            btn.textContent = 'Anulo kërkesën';
+        }
+    })
+    .catch(function() {
+        btn.disabled = false;
+        btn.textContent = 'Anulo kërkesën';
+        showMessage('Gabim rrjeti.', false);
+    });
 }
-
-(function() {
-    loadRequestAgencyList(0);
-
-    var loadMoreBtn = document.querySelector('[data-load-more="request-agency"]');
-    if (loadMoreBtn) {
-        loadMoreBtn.addEventListener('click', function() {
-            var wrap = document.getElementById('loadMoreRequestAgency');
-            var page = parseInt(wrap ? wrap.getAttribute('data-page') || '0' : '0');
-            loadRequestAgencyList(page);
-        });
-    }
-})();
 </script>
+
+<style>
+.agency-suggestion-item:last-child { border-bottom: none !important; }
+.agency-suggestion-item:hover { background: rgba(0,0,0,0.04); }
+#agency-search-input:focus { border-color: var(--brand); }
+</style>
 {{end}}

@@ -215,17 +215,23 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if input.Name == "" {
-		http.Error(w, "name is required", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Emri i agjencisë është i detyrueshëm."})
 		return
 	}
 
 	// Validate location (required, like PHP app)
 	if input.Lat == nil || input.Lng == nil {
-		http.Error(w, "location (lat/lng) is required", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Ju lutem vendosni vendndodhjen në hartë."})
 		return
 	}
 	if *input.Lat < -90 || *input.Lat > 90 || *input.Lng < -180 || *input.Lng > 180 {
-		http.Error(w, "invalid location coordinates", http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Koordinata të pavlefshme të vendndodhjes."})
 		return
 	}
 
@@ -955,10 +961,12 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 	}
 
 	result := struct {
+		Success           bool               `json:"success"`
 		Agencies          []agencyWithStatus `json:"agencies"`
 		HasPendingRequest bool               `json:"has_pending_request"`
+		HasMore           bool               `json:"has_more"`
 		Total             int                `json:"total"`
-	}{}
+	}{Success: true}
 
 	uid := middleware.GetUserID(r)
 	hasPending := false
@@ -998,6 +1006,64 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
+}
+
+// APIAgencySearch searches agencies by name for the request-agency autocomplete.
+// GET /api/agency/search?q=...
+// Only shows results if the user is not already a member and has no pending request.
+func (h *AgencyHandler) APIAgencySearch(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) < 3 {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}})
+		return
+	}
+
+	uid := middleware.GetUserID(r)
+	if uid > 0 {
+		// Check if user is already an active member of any agency
+		var existing int
+		err := h.UserModel.DB.QueryRowContext(r.Context(),
+			`SELECT 1 FROM group_members gm
+			 JOIN "groups" g ON g.id = gm.group_id
+			 WHERE gm.user_id = $1 AND g.is_agency = true
+			 AND (gm.status = 'active' OR gm.status IS NULL)
+			 LIMIT 1`, uid,
+		).Scan(&existing)
+		if err == nil {
+			// User is already a member — show no results
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": "Ju jeni tashmë anëtar i një agjencie."})
+			return
+		}
+
+		// Check if user has any pending request
+		err = h.UserModel.DB.QueryRowContext(r.Context(),
+			`SELECT 1 FROM group_members gm
+			 JOIN "groups" g ON g.id = gm.group_id
+			 WHERE gm.user_id = $1 AND g.is_agency = true AND gm.status = 'pending'
+			 LIMIT 1`, uid,
+		).Scan(&existing)
+		if err == nil {
+			// User already has a pending request — show no results
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": "Ju keni një kërkesë në pritje."})
+			return
+		}
+	}
+
+	agencies, err := h.AgencyModel.Search(r.Context(), q, 5)
+	if err != nil {
+		slog.Error("agency search error", "error", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"agencies": agencies,
+	})
 }
 
 // APIAgencyMembers returns all members of an agency with their status.
@@ -1587,6 +1653,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 		"message": "Membership request sent successfully",
 	})
 }
@@ -1621,6 +1688,7 @@ func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 		"message": "Request cancelled successfully",
 	})
 }

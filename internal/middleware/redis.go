@@ -30,6 +30,10 @@ func (w *redisClientWrapper) Del(ctx context.Context, keys ...string) (int64, er
 	return w.client.Del(ctx, keys...).Result()
 }
 
+func (w *redisClientWrapper) Keys(ctx context.Context, pattern string) ([]string, error) {
+	return w.client.Keys(ctx, pattern).Result()
+}
+
 func (w *redisClientWrapper) Ping(ctx context.Context) error {
 	return w.client.Ping(ctx).Err()
 }

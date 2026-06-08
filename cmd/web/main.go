@@ -270,6 +270,8 @@ func main() {
 
 	// Agency routes — API
 	r.Get("/api/agencies", agencyHandler.APIListAgencies)
+	r.Get("/api/agency/list", agencyHandler.APIListAgencies)
+	r.Get("/api/agency/search", agencyHandler.APIAgencySearch)
 	r.With(middleware.RateLimitAPI).Post("/api/agency/create", agencyHandler.APICreateAgency)
 	r.With(middleware.RateLimitAPI).Put("/api/agency/{id}", agencyHandler.APIUpdateAgency)
 	r.Get("/api/agency/{id}", agencyHandler.APIAgencyProfileJSON)
@@ -330,6 +332,7 @@ func main() {
 	r.Get("/sdadtbl", sudoAdminHandler.Tables)
 	r.Get("/sdadtbl/{tablename}", sudoAdminHandler.TableView)
 	r.Post("/sdadstartfresh", sudoAdminHandler.HandleStartFresh)
+	r.Post("/sdadkillsessions", sudoAdminHandler.HandleKillSessions)
 	r.Get("/sdadgooglelogin", sudoAdminHandler.GoogleLogin)
 	r.Get("/sdadgooglecallback", sudoAdminHandler.GoogleCallback)
 

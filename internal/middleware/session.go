@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -181,6 +182,27 @@ func SetUserID(w http.ResponseWriter, r *http.Request, id int) {
 	}
 	entry := &sessionEntry{
 		UserID:    id,
+		Lang:      "sq",
+		CreatedAt: time.Now(),
+	}
+	currentStore.Set(r.Context(), rawID, entry, sessionMaxAge)
+}
+
+// SetUserIDWithNewSession creates a brand-new session with the given user ID,
+// generates a new signed cookie, stores it in Redis, and sets the cookie on the
+// response. Unlike SetUserID, this always issues a fresh session ID regardless
+// of any existing session in the request context. Use when the session secret
+// has been rotated (e.g. HandleStartFresh).
+func SetUserIDWithNewSession(w http.ResponseWriter, r *http.Request, userID int) {
+	signedID, err := generateSessionID()
+	if err != nil {
+		slog.Error("session: SetUserIDWithNewSession generate error", "error", err)
+		return
+	}
+	rawID, _ := verifySessionID(signedID)
+	setSessionCookie(w, signedID)
+	entry := &sessionEntry{
+		UserID:    userID,
 		Lang:      "sq",
 		CreatedAt: time.Now(),
 	}

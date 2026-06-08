@@ -455,6 +455,31 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Kill All Sessions Section -->
+            <div class="cron-section" style="margin-top:24px;">
+                <div class="cron-header">
+                    <h3 style="color:var(--warning);">Kill All Sessions</h3>
+                    <span class="badge">Action</span>
+                </div>
+                <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.6;">
+                        This will <strong>log out every user</strong> immediately — all active sessions
+                        will be deleted from Redis. Every user (including you) will need to sign in again.
+                    </p>
+                </div>
+                <div style="padding:16px 24px 24px;">
+                    <button class="cron-btn" id="killSessionsBtn" onclick="killAllSessions()" style="border-color:var(--warning);color:var(--warning);">
+                        <i data-lucide="log-out"></i>
+                        Kill All Sessions
+                    </button>
+                    <div class="cron-log" style="padding:16px 0 0;">
+                        <div class="cron-log-container" id="kill-sessions-log" style="max-height:200px;">
+                            <div class="cron-log-empty">Click the button to log out all users.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -539,8 +564,8 @@
                     if (data.success) {
                         freshLogLine('<strong>Done!</strong> ' + data.message, 'success');
                         freshLogLine('All users, listings, images, and data have been wiped.', 'success');
-                        freshLogLine('Session cleared — redirecting to login...', 'info');
-                        setTimeout(function(){ window.location.href = '/sdadlgout'; }, 1500);
+                        freshLogLine('Admin session preserved — refreshing dashboard...', 'info');
+                        setTimeout(function(){ window.location.reload(); }, 1500);
                     } else {
                         freshLogLine('Error: ' + (data.error || 'Unknown'), 'error');
                     }
@@ -550,6 +575,52 @@
                 })
                 .finally(function() {
                     btn.innerHTML = '<i data-lucide="trash-2"></i> Delete All Data';
+                    lucide.createIcons();
+                });
+        }
+
+        // ─── KILL ALL SESSIONS ───
+        function killSessionLogLine(text, type) {
+            var container = document.getElementById('kill-sessions-log');
+            var empty = container.querySelector('.cron-log-empty');
+            if (empty) empty.remove();
+            var div = document.createElement('div');
+            div.className = 'log-line ' + (type || 'info');
+            div.innerHTML = '<span class="timestamp">[' + ts() + ']</span>' + text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function killAllSessions() {
+            if (!confirm('Kill all active sessions? Every user (including you) will be logged out.')) return;
+
+            var btn = document.getElementById('killSessionsBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader"></i> Killing...';
+            lucide.createIcons();
+            killSessionLogLine('Killing all active sessions...', 'warn');
+
+            fetch('/sdadkillsessions', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
+                }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        killSessionLogLine('<strong>Done!</strong> ' + data.message, 'success');
+                        killSessionLogLine('Redirecting to login...', 'info');
+                        setTimeout(function(){ window.location.href = '/sdadlgout'; }, 1500);
+                    } else {
+                        killSessionLogLine('Error: ' + (data.error || 'Unknown'), 'error');
+                    }
+                })
+                .catch(function(err) {
+                    killSessionLogLine('Request failed: ' + err.message, 'error');
+                })
+                .finally(function() {
+                    btn.innerHTML = '<i data-lucide="log-out"></i> Kill All Sessions';
                     lucide.createIcons();
                 });
         }

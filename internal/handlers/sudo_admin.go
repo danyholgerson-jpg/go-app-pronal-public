@@ -672,10 +672,13 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 		db.ExecContext(r.Context(), fmt.Sprintf(`ALTER SEQUENCE %s RESTART WITH 1`, seq))
 	}
 
-	// Clear all sessions by rotating the session secret (invalidates all cookies)
+	// Rotate the session secret to invalidate all other users' session cookies
+	adminID := middleware.GetUserID(r)
 	middleware.RotateSessionSecret()
+	// Issue a brand-new session cookie for the admin signed with the new secret
+	middleware.SetUserIDWithNewSession(w, r, adminID)
 
-	// Clear all CSRF tokens
+	// Clear CSRF tokens so stale tokens from deleted sessions can't be reused
 	middleware.ClearCSRFTokens()
 
 	slog.Info("sudo_admin: StartFresh completed", "deleted_files", deletedFiles)
@@ -684,5 +687,29 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 		"success":       true,
 		"message":       fmt.Sprintf("All data cleared. Deleted %d files.", deletedFiles),
 		"deleted_files": deletedFiles,
+	})
+}
+
+// HandleKillSessions deletes all active sessions from the session store,
+// forcing every user (including the current admin) to log in again.
+func (h *SudoAdminHandler) HandleKillSessions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	sd := getSudoAdminData(r)
+	if sd == nil || !sd.Authenticated {
+		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		return
+	}
+
+	if err := middleware.GetStore().DeleteAll(r.Context()); err != nil {
+		slog.Error("sudo_admin: KillSessions failed", "error", err)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Failed to kill sessions: " + err.Error()})
+		return
+	}
+
+	slog.Info("sudo_admin: KillSessions completed")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "All active sessions killed. Every user has been logged out.",
 	})
 }

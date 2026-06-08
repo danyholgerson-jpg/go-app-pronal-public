@@ -1,420 +1,661 @@
 {{define "content"}}
 <section class="dashboard-view" data-view="create-agency">
-    <div class="card">
-        <div class="card-header">
-            <h2>Krijo të dhëna agjensie</h2>
-        </div>
-        <div class="card-body">
-            <form id="create-agency-form">
-                <div class="form-group">
-                    <label for="agency-name">Emri i agjensisë <span style="color:var(--danger);">*</span></label>
-                    <input type="text" id="agency-name" name="name" class="form-control" required maxlength="255" placeholder="p.sh. Prime Real Estate" />
-                </div>
 
-                <div class="form-group">
-                    <label for="agency-description">Përshkrimi</label>
-                    <textarea id="agency-description" name="description" class="form-control" rows="4" maxlength="4000" oninput="autoResize(this)" placeholder="Agjenci Imperial Tirane"></textarea>
-                </div>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
 
-                <!-- AI: Suggest a better version -->
-                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-suggest-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Sugjero një version më të mirë</button>
-                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-suggest-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko sugjerimet e reja</button>
-                </div>
-                <div id="agency-suggest-loading" style="display:none;padding:10px 0;text-align:center;">
-                    <span style="display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:as-spin 0.8s linear infinite;vertical-align:middle;margin-right:8px;"></span>
-                    <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
-                </div>
-                <style>@keyframes as-spin{to{transform:rotate(360deg)}}</style>
-                <div id="agency-description-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
-                <div id="agency-description-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+<style>
+/* ─── CREATE AGENCY REDESIGN ─── */
+.ca-wrap { max-width:1100px;margin:0 auto; }
+.ca-top { display:flex;align-items:center;justify-content:space-between;margin-bottom:18px; }
+.ca-title { font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text-primary);letter-spacing:-0.4px; }
+.ca-breadcrumb { font-size:11.5px;color:var(--text-muted);margin-top:2px; }
 
-                <!-- AI: Translate -->
-                <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm btn-ai-action" id="agency-translate-btn" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Perkthe</button>
-                    <button type="button" class="btn btn-sm btn-ai-apply" id="btn-apply-translate-agency-create" style="display:none;background:#059669;color:white;border:none;border-radius:var(--radius-full);padding:4px 14px;cursor:pointer;font-size:13px;">Apliko përkthimin</button>
-                </div>
-                <div id="agency-translate-loading" style="display:none;padding:10px 0;text-align:center;">
-                    <span style="display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:as-spin 0.8s linear infinite;vertical-align:middle;margin-right:8px;"></span>
-                    <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
-                </div>
+/* Steps */
+.ca-steps { display:flex;align-items:center;gap:0;margin-bottom:20px;padding:0; }
+.ca-step { display:flex;align-items:center;gap:7px;flex:1; }
+.ca-step-num { width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0; }
+.ca-step-num.done { background:var(--brand);color:#fff; }
+.ca-step-num.active { background:var(--brand-10);color:var(--brand);border:2px solid var(--brand); }
+.ca-step-num.idle { background:var(--bg);color:var(--text-muted);border:1px solid var(--border); }
+.ca-step-lbl { font-size:12px;font-weight:500;color:var(--text-secondary); }
+.ca-step-lbl.active { color:var(--brand); }
+.ca-step-lbl.idle { color:var(--text-muted); }
+.ca-step-line { flex:1;height:1px;background:var(--border);margin:0 8px;max-width:40px; }
+.ca-step-line.done { background:var(--brand); }
 
-                <div class="form-group">
-                    <label for="agency-description-english">Përshkrimi (Anglisht)</label>
-                    <textarea id="agency-description-english" name="description_en" class="form-control" rows="4" maxlength="4000" oninput="autoResize(this)" placeholder="Imperial Tirane Agency"></textarea>
-                </div>
-                <div id="agency-description-english-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
-                <div id="agency-description-english-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+/* Layout */
+.ca-layout { display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start; }
+.ca-left { display:flex;flex-direction:column;gap:14px; }
+.ca-right { display:flex;flex-direction:column;gap:14px;position:sticky;top:20px; }
 
-                <div class="form-group">
-                    <label for="agency-description-italian">Përshkrimi (Italian)</label>
-                    <textarea id="agency-description-italian" name="description_it" class="form-control" rows="4" maxlength="4000" oninput="autoResize(this)" placeholder="Agenzia Imperial Tirane"></textarea>
-                </div>
-                <div id="agency-description-italian-suggestion" class="suggestion-hint" style="display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;white-space:pre-wrap;"></div>
-                <div id="agency-description-italian-error" class="suggestion-error" style="display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:8px;"></div>
+/* Cards */
+.ca-card { background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden; }
+.ca-card-hd { padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px; }
+.ca-card-hd-icon { width:30px;height:30px;border-radius:9px;background:var(--brand-10);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:15px;flex-shrink:0; }
+.ca-card-hd-title { font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text-primary); }
+.ca-card-bd { padding:18px; }
 
-                <div class="form-group">
-                    <label for="agency-year">Viti i krijimit</label>
-                    <input type="number" id="agency-year" name="year_created" class="form-control" min="1900" max="2100" placeholder="p.sh. 2020" />
-                </div>
+/* Form fields */
+.ca-fg { display:flex;flex-direction:column;gap:5px; }
+.ca-fl { font-size:12px;font-weight:500;color:var(--text-secondary); }
+.ca-fl .req { color:var(--brand);margin-left:2px; }
+.ca-fi { background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--text-primary);font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s;width:100%; }
+.ca-fi:focus { border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-10); }
+.ca-fi::placeholder { color:var(--text-muted); }
+textarea.ca-fi { resize:vertical;min-height:100px;line-height:1.6; }
+select.ca-fi { cursor:pointer; }
 
-                <div class="form-group">
-                    <label for="agency-address">Adresa</label>
-                    <input type="text" id="agency-address" name="address" class="form-control" maxlength="255" placeholder="Rruga dhe numri" />
-                </div>
+.ca-f-row { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px; }
+.ca-f-row.full { grid-template-columns:1fr; }
+.ca-f-row.three { grid-template-columns:1fr 1fr 1fr; }
 
-                <div class="grid-3">
-                    <div class="form-group" style="position:relative;">
-                        <label for="agency-city">Qyteti</label>
-                        <input type="text" id="agency-city" name="city" class="form-control" maxlength="100" placeholder="p.sh. Tirana" autocomplete="off" />
-                        <div id="agency-city-suggestions" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:999;max-height:200px;overflow-y:auto;"></div>
-                    </div>
-                    <div class="form-group">
-                        <label for="agency-county">Qarku</label>
-                        <input type="text" id="agency-county" name="county" class="form-control" maxlength="100" placeholder="p.sh. Tirana" />
-                    </div>
-                    <div class="form-group">
-                        <label for="agency-website">Faqja e Internetit</label>
-                        <input type="url" id="agency-website" name="website" class="form-control" placeholder="https://" />
-                    </div>
-                </div>
+/* Language tabs */
+.ca-lang-tabs { display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px; }
+.ca-ltab { padding:9px 16px;font-size:12px;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;font-family:'DM Sans',sans-serif;background:none;border-top:none;border-left:none;border-right:none; }
+.ca-ltab:hover { color:var(--text-secondary); }
+.ca-ltab.on { color:var(--brand);border-bottom-color:var(--brand);font-weight:500; }
+.ca-lang-panel { display:none; }
+.ca-lang-panel.on { display:block; }
 
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label for="agency-email">Email</label>
-                        <input type="email" id="agency-email" name="email" class="form-control" placeholder="agency@example.com" />
-                    </div>
-                    <div class="form-group">
-                        <label for="agency-phone">Numri i telefonit</label>
-                        <input type="tel" id="agency-phone" name="phone" class="form-control" placeholder="+355 ..." />
-                    </div>
-                </div>
+/* AI buttons */
+.ca-ai-btn { display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);color:var(--text-secondary);padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px;transition:all 0.15s; }
+.ca-ai-btn:hover { border-color:var(--border-dark);color:var(--text-primary); }
+.ca-ai-btn i { color:var(--brand); }
+.ca-ai-apply { display:none;background:#059669;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:8px;margin-left:6px; }
+.ca-ai-apply:hover { opacity:0.85; }
 
-                <!-- Location Map -->
-                <div style="margin-bottom:12px;">
-                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Vendndodhja <span style="color:var(--danger);">*</span></label>
-                    <div id="create-agency-map" style="height:280px;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);"></div>
-                    <input type="hidden" id="agency-lat" name="lat" value="" />
-                    <input type="hidden" id="agency-lng" name="lng" value="" />
-                    <p id="agency-map-hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;">Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin. Vendndodhja është e detyrueshme.</p>
-                    <p id="agency-map-error" style="display:none;color:var(--danger);font-size:12px;margin-top:4px;">Ju lutem vendosni vendndodhjen në hartë.</p>
-                </div>
+/* Social grid */
+.ca-soc-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.ca-soc-item { display:flex;flex-direction:column;gap:5px; }
+.ca-soc-lbl { display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--text-secondary); }
+.ca-soc-icon { width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0; }
+.ca-si-fb { background:#1877F2;color:#fff; } .ca-si-ig { background:#C13584;color:#fff; } .ca-si-x { background:#000;color:#fff; }
+.ca-si-li { background:#0A66C2;color:#fff; } .ca-si-yt { background:#FF0000;color:#fff; } .ca-si-tt { background:#010101;color:#fff; }
+.ca-si-wa { background:#25D366;color:#fff; }
+.ca-soc-item:last-child .ca-soc-lbl { grid-column:1/-1; }
 
-                <!-- Social Links -->
-                <div style="margin-bottom:12px;">
-                    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Linket e rrjetave sociale</label>
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="agency-facebook">Facebook</label>
-                            <input type="url" id="agency-facebook" name="facebook" class="form-control" placeholder="https://facebook.com/..." />
-                        </div>
-                        <div class="form-group">
-                            <label for="agency-instagram">Instagram</label>
-                            <input type="url" id="agency-instagram" name="instagram" class="form-control" placeholder="https://instagram.com/..." />
-                        </div>
-                    </div>
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="agency-twitter">X (Twitter)</label>
-                            <input type="url" id="agency-twitter" name="twitter" class="form-control" placeholder="https://x.com/..." />
-                        </div>
-                        <div class="form-group">
-                            <label for="agency-linkedin">LinkedIn</label>
-                            <input type="url" id="agency-linkedin" name="linkedin" class="form-control" placeholder="https://linkedin.com/..." />
-                        </div>
-                    </div>
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="agency-youtube">YouTube</label>
-                            <input type="url" id="agency-youtube" name="youtube" class="form-control" placeholder="https://youtube.com/..." />
-                        </div>
-                        <div class="form-group">
-                            <label for="agency-tiktok">TikTok</label>
-                            <input type="url" id="agency-tiktok" name="tiktok" class="form-control" placeholder="https://tiktok.com/..." />
-                        </div>
-                    </div>
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="agency-whatsapp">WhatsApp</label>
-                            <input type="url" id="agency-whatsapp" name="whatsapp" class="form-control" placeholder="https://wa.me/..." />
-                        </div>
-                        <div></div>
-                    </div>
-                </div>
+/* Map */
+.ca-map-area { display:flex;flex-direction:column;gap:6px; }
+.ca-map-hint { font-size:11.5px;color:var(--text-muted); }
+.ca-map-hint i { color:var(--brand);vertical-align:middle; }
+.ca-map-error { display:none;color:var(--danger);font-size:11.5px; }
 
-                <div style="margin-top:20px;">
-                    <button type="submit" class="btn btn-primary btn-lg" id="create-agency-submit-btn">Krijo agjensi</button>
-                </div>
-            </form>
-            <div id="create-agency-message" style="display:none;margin-top:12px;"></div>
-        </div>
+/* Location autocomplete */
+#agency-city-suggestions {
+  position:absolute;left:0;right:0;top:100%;margin-top:2px;
+  background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  box-shadow:0 4px 16px rgba(0,0,0,0.12);z-index:999;max-height:200px;overflow-y:auto;
+}
+
+/* Logo upload */
+.ca-logo-upload { border:2px dashed var(--border-dark);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:border-color 0.15s; }
+.ca-logo-upload:hover { border-color:var(--brand); }
+.ca-logo-upload i { font-size:28px;color:var(--text-muted);display:block;margin-bottom:8px; }
+.ca-logo-upload .ca-ut { font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:3px; }
+.ca-logo-upload .ca-us { font-size:11px;color:var(--text-muted); }
+
+/* Preview card */
+.ca-preview { background:var(--bg);border-radius:12px;padding:16px;border:1px solid var(--border); }
+.ca-preview-top { display:flex;align-items:center;gap:10px;margin-bottom:12px; }
+.ca-preview-logo { width:44px;height:44px;border-radius:10px;background:var(--brand-10);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:20px;flex-shrink:0; }
+.ca-preview-name { font-size:14px;font-weight:600;color:var(--text-primary); }
+.ca-preview-city { font-size:11.5px;color:var(--text-muted);margin-top:1px; }
+.ca-preview-pills { display:flex;gap:5px;flex-wrap:wrap; }
+.ca-pill { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:500; }
+.ca-pill-orange { background:var(--brand-10);color:var(--brand); }
+.ca-pill-gray { background:var(--surface);border:1px solid var(--border);color:var(--text-muted); }
+
+/* Buttons */
+.ca-btn-primary { display:flex;align-items:center;justify-content:center;gap:7px;background:var(--brand);color:#fff;border:none;cursor:pointer;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;width:100%;transition:opacity 0.12s; }
+.ca-btn-primary:hover { opacity:0.88; }
+.ca-btn-ghost { display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;color:var(--text-secondary);border:1px solid var(--border);cursor:pointer;padding:11px 18px;border-radius:10px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;width:100%;transition:all 0.12s; }
+.ca-btn-ghost:hover { background:var(--bg); }
+
+/* Info note */
+.ca-info-note { display:flex;align-items:flex-start;gap:9px;background:var(--brand-10);border:1px solid rgba(232,93,38,0.2);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--brand);line-height:1.5; }
+.ca-info-note i { font-size:16px;flex-shrink:0;margin-top:1px; }
+
+/* What happens next */
+.ca-wh { display:flex;flex-direction:column;gap:10px;padding:14px; }
+.ca-wh-item { display:flex;gap:10px;align-items:flex-start; }
+.ca-wh-num { width:24px;height:24px;border-radius:50%;background:var(--brand-10);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;font-weight:700;color:var(--brand); }
+.ca-wh-text { font-size:12.5px;font-weight:500;color:var(--text-primary); }
+.ca-wh-sub { font-size:11.5px;color:var(--text-muted);margin-top:1px; }
+
+/* Loading spinner */
+.ca-loading { display:none;padding:10px 0;text-align:center; }
+.ca-spinner { display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:ca-spin 0.8s linear infinite;vertical-align:middle;margin-right:8px; }
+@keyframes ca-spin { to{transform:rotate(360deg)} }
+.ca-loading span { font-size:12px;color:var(--text-muted); }
+
+/* Suggestion/error boxes */
+.ca-suggestion { display:none;background:#d1fae5;color:#065f46;padding:10px 14px;border-radius:9px;font-size:12px;margin-bottom:8px;white-space:pre-wrap; }
+.ca-sug-error { display:none;background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:9px;font-size:12px;margin-bottom:8px; }
+
+/* Message */
+.ca-message { display:none;margin-bottom:14px; }
+
+/* Responsive */
+@media(max-width:820px){
+  .ca-layout { grid-template-columns:1fr; }
+  .ca-right { position:static; }
+  .ca-steps { overflow-x:auto;gap:4px; }
+  .ca-step-lbl { display:none; }
+  .ca-f-row.three { grid-template-columns:1fr 1fr; }
+}
+</style>
+
+<div class="ca-wrap">
+  <div class="ca-top">
+    <div>
+      <div class="ca-title">Krijo Agjenci</div>
+      <div class="ca-breadcrumb">Dashboard &rsaquo; Krijo Agjenci</div>
     </div>
+  </div>
+
+  <!-- Steps -->
+  <div class="ca-steps">
+    <div class="ca-step">
+      <div class="ca-step-num active">1</div>
+      <span class="ca-step-lbl active">Informacioni Bazë</span>
+    </div>
+    <div class="ca-step-line"></div>
+    <div class="ca-step">
+      <div class="ca-step-num idle">2</div>
+      <span class="ca-step-lbl idle">Përshkrimi</span>
+    </div>
+    <div class="ca-step-line"></div>
+    <div class="ca-step">
+      <div class="ca-step-num idle">3</div>
+      <span class="ca-step-lbl idle">Vendndodhja</span>
+    </div>
+    <div class="ca-step-line"></div>
+    <div class="ca-step">
+      <div class="ca-step-num idle">4</div>
+      <span class="ca-step-lbl idle">Sociale & Logo</span>
+    </div>
+  </div>
+
+  <form id="create-agency-form">
+  <div id="create-agency-message" class="ca-message"></div>
+  <div class="ca-layout">
+    <div class="ca-left">
+
+      <!-- Card: Basic Info -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-building" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Informacioni bazë</div>
+        </div>
+        <div class="ca-card-bd">
+          <div class="ca-f-row full">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-name">Emri i agjencisë <span class="req">*</span></label>
+              <input class="ca-fi" type="text" id="agency-name" name="name" required maxlength="255" placeholder="p.sh. Prime Real Estate" oninput="updatePreview()">
+            </div>
+          </div>
+          <div class="ca-f-row">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-year">Viti i krijimit</label>
+              <input class="ca-fi" type="number" id="agency-year" name="year_created" min="1900" max="2100" placeholder="2022">
+            </div>
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-website">Faqja e Internetit</label>
+              <input class="ca-fi" type="url" id="agency-website" name="website" placeholder="https://">
+            </div>
+          </div>
+          <div class="ca-f-row">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-email">Email <span class="req">*</span></label>
+              <input class="ca-fi" type="email" id="agency-email" name="email" placeholder="agency@example.com">
+            </div>
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-phone">Numri i telefonit</label>
+              <input class="ca-fi" type="tel" id="agency-phone" name="phone" placeholder="+355...">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: Description -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-align-left" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Përshkrimi</div>
+          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="ca-ai-btn" id="agency-suggest-btn" style="margin-top:0;"><i class="ti ti-sparkles" aria-hidden="true"></i>Sugjero</button>
+            <button type="button" class="ca-ai-apply" id="btn-apply-suggest-agency-create">Apliko sugjerimet</button>
+            <button type="button" class="ca-ai-btn" id="agency-translate-btn" style="margin-top:0;"><i class="ti ti-language" aria-hidden="true"></i>Përkthe</button>
+            <button type="button" class="ca-ai-apply" id="btn-apply-translate-agency-create">Apliko përkthimin</button>
+          </div>
+        </div>
+        <div class="ca-card-bd">
+          <!-- Language tabs -->
+          <div class="ca-lang-tabs">
+            <button type="button" class="ca-ltab on" onclick="switchLang('sq')">🇦🇱 Shqip</button>
+            <button type="button" class="ca-ltab" onclick="switchLang('en')">🇬🇧 English</button>
+            <button type="button" class="ca-ltab" onclick="switchLang('it')">🇮🇹 Italiano</button>
+          </div>
+
+          <div class="ca-lang-panel on" id="lp-sq">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-description">Përshkrimi (Shqip)</label>
+              <textarea class="ca-fi" id="agency-description" name="description" maxlength="4000" placeholder="Përshkruani agjencinë tuaj..." oninput="autoResize(this)"></textarea>
+            </div>
+            <div id="agency-description-suggestion" class="ca-suggestion"></div>
+            <div id="agency-description-error" class="ca-sug-error"></div>
+            <div class="ca-loading" id="agency-suggest-loading"><span class="ca-spinner"></span><span>Duke marrë sugjerimin nga AI...</span></div>
+          </div>
+
+          <div class="ca-lang-panel" id="lp-en">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-description-english">Description (English)</label>
+              <textarea class="ca-fi" id="agency-description-english" name="description_en" maxlength="4000" placeholder="Leave empty for auto-translation" oninput="autoResize(this)"></textarea>
+            </div>
+            <div id="agency-description-english-suggestion" class="ca-suggestion"></div>
+            <div id="agency-description-english-error" class="ca-sug-error"></div>
+          </div>
+
+          <div class="ca-lang-panel" id="lp-it">
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-description-italian">Descrizione (Italiano)</label>
+              <textarea class="ca-fi" id="agency-description-italian" name="description_it" maxlength="4000" placeholder="Lascia vuoto per traduzione automatica" oninput="autoResize(this)"></textarea>
+            </div>
+            <div id="agency-description-italian-suggestion" class="ca-suggestion"></div>
+            <div id="agency-description-italian-error" class="ca-sug-error"></div>
+          </div>
+
+          <div class="ca-loading" id="agency-translate-loading"><span class="ca-spinner"></span><span>Duke përkthyer nga AI...</span></div>
+        </div>
+      </div>
+
+      <!-- Card: Location -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-map-pin" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Vendndodhja</div>
+        </div>
+        <div class="ca-card-bd">
+          <div class="ca-f-row three">
+            <div class="ca-fg" style="position:relative;">
+              <label class="ca-fl" for="agency-city">Qyteti <span class="req">*</span></label>
+              <input class="ca-fi" type="text" id="agency-city" name="city" maxlength="100" placeholder="p.sh. Tirana" autocomplete="off" oninput="updatePreview()">
+              <div id="agency-city-suggestions"></div>
+            </div>
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-county">Qarku <span class="req">*</span></label>
+              <input class="ca-fi" type="text" id="agency-county" name="county" maxlength="100" placeholder="p.sh. Tirana">
+            </div>
+            <div class="ca-fg">
+              <label class="ca-fl" for="agency-address">Adresa <span class="req">*</span></label>
+              <input class="ca-fi" type="text" id="agency-address" name="address" maxlength="255" placeholder="Rruga dhe numri">
+            </div>
+          </div>
+          <div class="ca-map-area">
+            <div id="create-agency-map" style="height:200px;background:var(--bg);border-radius:10px;border:1px solid var(--border);"></div>
+            <input type="hidden" id="agency-lat" name="lat" value="">
+            <input type="hidden" id="agency-lng" name="lng" value="">
+            <p class="ca-map-hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin. Vendndodhja është e detyrueshme.</p>
+            <p class="ca-map-error" id="agency-map-error">Ju lutem vendosni vendndodhjen në hartë.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: Social Links -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-share" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Linket e rrjetave sociale</div>
+        </div>
+        <div class="ca-card-bd">
+          <div class="ca-soc-grid">
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-fb"><i class="ti ti-brand-facebook" aria-hidden="true"></i></div>Facebook</label><input class="ca-fi" type="url" id="agency-facebook" name="facebook" placeholder="https://facebook.com/..."></div>
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-ig"><i class="ti ti-brand-instagram" aria-hidden="true"></i></div>Instagram</label><input class="ca-fi" type="url" id="agency-instagram" name="instagram" placeholder="https://instagram.com/..."></div>
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-x"><i class="ti ti-brand-x" aria-hidden="true"></i></div>X (Twitter)</label><input class="ca-fi" type="url" id="agency-twitter" name="twitter" placeholder="https://x.com/..."></div>
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-li"><i class="ti ti-brand-linkedin" aria-hidden="true"></i></div>LinkedIn</label><input class="ca-fi" type="url" id="agency-linkedin" name="linkedin" placeholder="https://linkedin.com/..."></div>
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-yt"><i class="ti ti-brand-youtube" aria-hidden="true"></i></div>YouTube</label><input class="ca-fi" type="url" id="agency-youtube" name="youtube" placeholder="https://youtube.com/..."></div>
+            <div class="ca-soc-item"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-tt"><i class="ti ti-brand-tiktok" aria-hidden="true"></i></div>TikTok</label><input class="ca-fi" type="url" id="agency-tiktok" name="tiktok" placeholder="https://tiktok.com/@..."></div>
+            <div class="ca-soc-item" style="grid-column:1/-1"><label class="ca-soc-lbl"><div class="ca-soc-icon ca-si-wa"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i></div>WhatsApp</label><input class="ca-fi" type="tel" id="agency-whatsapp" name="whatsapp" placeholder="+355..." style="max-width:280px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: Logo Upload -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-photo" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Logo e agjencisë</div>
+        </div>
+        <div class="ca-card-bd">
+          <div class="ca-logo-upload">
+            <i class="ti ti-cloud-upload" aria-hidden="true"></i>
+            <div class="ca-ut">Ngarko logon e agjencisë</div>
+            <div class="ca-us">PNG, JPG, SVG &bull; max 2MB &bull; min 200×200px</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="ca-right">
+      <!-- Preview card -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-eye" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Pamje paraprake</div>
+        </div>
+        <div class="ca-card-bd" style="padding:14px">
+          <div class="ca-preview">
+            <div class="ca-preview-top">
+              <div class="ca-preview-logo"><i class="ti ti-building-store" aria-hidden="true"></i></div>
+              <div>
+                <div class="ca-preview-name" id="prev-name">Emri i agjencisë</div>
+                <div class="ca-preview-city" id="prev-city">—</div>
+              </div>
+            </div>
+            <div class="ca-preview-pills">
+              <span class="ca-pill ca-pill-orange"><i class="ti ti-star" style="font-size:10px" aria-hidden="true"></i>Agjenci</span>
+              <span class="ca-pill ca-pill-gray" id="prev-year-pill"><i class="ti ti-calendar" style="font-size:10px" aria-hidden="true"></i>E re</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- What happens next -->
+      <div class="ca-card">
+        <div class="ca-card-hd">
+          <div class="ca-card-hd-icon"><i class="ti ti-info-circle" aria-hidden="true"></i></div>
+          <div class="ca-card-hd-title">Çfarë ndodh pas krijimit</div>
+        </div>
+        <div class="ca-wh">
+          <div class="ca-wh-item">
+            <div class="ca-wh-num">1</div>
+            <div><div class="ca-wh-text">Agjencia krijohet</div><div class="ca-wh-sub">Profili juaj kalon në tipin "Agency"</div></div>
+          </div>
+          <div class="ca-wh-item">
+            <div class="ca-wh-num">2</div>
+            <div><div class="ca-wh-text">Ftoni anëtarë</div><div class="ca-wh-sub">Shtoni agjentë në ekipin tuaj</div></div>
+          </div>
+          <div class="ca-wh-item">
+            <div class="ca-wh-num">3</div>
+            <div><div class="ca-wh-text">Publikoni prona</div><div class="ca-wh-sub">Filloni të shtoni postime bashkërisht</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info note -->
+      <div class="ca-info-note">
+        <i class="ti ti-lock" aria-hidden="true"></i>
+        <span>Vendndodhja e agjencisë kërkohet para se të mund të krijoni agjencinë. Klikoni hartën për të vendosur pikën.</span>
+      </div>
+
+      <!-- Action buttons -->
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="submit" class="ca-btn-primary" id="create-agency-submit-btn"><i class="ti ti-building-store" aria-hidden="true"></i>Krijo agjencinë</button>
+        <button type="button" class="ca-btn-ghost" onclick="document.querySelector('[data-view=create-agency]')&&location.reload()">Anulo</button>
+      </div>
+    </div>
+  </div>
+  </form>
+</div>
+
 <script>
-function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+function switchLang(lang) {
+  document.querySelectorAll('.ca-ltab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelectorAll('.ca-ltab').forEach(function(t){
+    if (t.textContent.includes(lang==='sq'?'Shqip':lang==='en'?'English':'Italiano')) t.classList.add('on');
+  });
+  document.querySelectorAll('.ca-lang-panel').forEach(function(p){ p.classList.remove('on'); });
+  var panel = document.getElementById('lp-'+lang);
+  panel.classList.add('on');
+  // Auto-resize the textarea inside the now-visible panel
+  var ta = panel.querySelector('textarea');
+  if (ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+}
+function updatePreview() {
+  var name = document.getElementById('agency-name').value.trim() || 'Emri i agjencisë';
+  var city = document.getElementById('agency-city').value.trim() || '—';
+  var year = document.getElementById('agency-year').value;
+  document.getElementById('prev-name').textContent = name;
+  document.getElementById('prev-city').textContent = city;
+  document.getElementById('prev-year-pill').innerHTML = '<i class="ti ti-calendar" style="font-size:10px" aria-hidden="true"></i>' + (year ? 'Që nga ' + year : 'E re');
+}
 
 (function() {
-    var form = document.getElementById('create-agency-form');
-    var msgEl = document.getElementById('create-agency-message');
-    var submitBtn = document.getElementById('create-agency-submit-btn');
+  var form = document.getElementById('create-agency-form');
+  var msgEl = document.getElementById('create-agency-message');
+  var submitBtn = document.getElementById('create-agency-submit-btn');
 
-    // ── AI Suggest ──
-    document.getElementById('agency-suggest-btn').addEventListener('click', function() {
-        var desc = document.getElementById('agency-description').value.trim();
-        var box = document.getElementById('agency-description-suggestion');
-        var err = document.getElementById('agency-description-error');
-        var appBtn = document.getElementById('btn-apply-suggest-agency-create');
-        var loading = document.getElementById('agency-suggest-loading');
-        box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none'; loading.style.display = 'none';
-        if (!desc) { err.textContent = 'Shkruaj përshkrimin fillimisht.'; err.style.display = 'block'; return; }
-        var btn = this; btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
-        loading.style.display = 'block';
-        fetch('/api/agency/suggest-text', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
-            body: JSON.stringify({
-                name: document.getElementById('agency-name').value.trim(),
-                city: document.getElementById('agency-city').value.trim(),
-                description: desc
-            })
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(resp) {
-            loading.style.display = 'none';
-            btn.disabled = false; btn.textContent = 'Sugjero një version më të mirë';
-            if (resp.status === 'success' && resp.description) {
-                box.textContent = resp.description; box.style.display = 'block';
-                appBtn.style.display = 'inline-flex';
-            } else {
-                err.textContent = resp.message || resp.error || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
-            }
-        })
-        .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Sugjero një version më të mirë'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
-    });
+  // ── AI Suggest ──
+  document.getElementById('agency-suggest-btn').addEventListener('click', function() {
+    var desc = document.getElementById('agency-description').value.trim();
+    var box = document.getElementById('agency-description-suggestion');
+    var err = document.getElementById('agency-description-error');
+    var appBtn = document.getElementById('btn-apply-suggest-agency-create');
+    var loading = document.getElementById('agency-suggest-loading');
+    box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none'; loading.style.display = 'none';
+    if (!desc) { err.textContent = 'Shkruaj përshkrimin fillimisht.'; err.style.display = 'block'; return; }
+    var btn = this; btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
+    loading.style.display = 'block';
+    fetch('/api/agency/suggest-text', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+      body: JSON.stringify({
+        name: document.getElementById('agency-name').value.trim(),
+        city: document.getElementById('agency-city').value.trim(),
+        description: desc
+      })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(resp) {
+      loading.style.display = 'none';
+      btn.disabled = false; btn.textContent = 'Sugjero';
+      if (resp.status === 'success' && resp.description) {
+        box.textContent = resp.description; box.style.display = 'block';
+        appBtn.style.display = 'inline-flex';
+      } else {
+        err.textContent = resp.message || resp.error || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
+      }
+    })
+    .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Sugjero'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
+  });
 
-    document.getElementById('btn-apply-suggest-agency-create').addEventListener('click', function() {
-        var box = document.getElementById('agency-description-suggestion');
-        var ta = document.getElementById('agency-description');
-        if (box && ta && box.textContent) { ta.value = box.textContent; autoResize(ta); }
-        box.style.display = 'none'; this.style.display = 'none';
-    });
+  document.getElementById('btn-apply-suggest-agency-create').addEventListener('click', function() {
+    var box = document.getElementById('agency-description-suggestion');
+    var ta = document.getElementById('agency-description');
+    if (box && ta && box.textContent) { ta.value = box.textContent; autoResize(ta); }
+    box.style.display = 'none'; this.style.display = 'none';
+  });
 
-    // ── AI Translate ──
-    document.getElementById('agency-translate-btn').addEventListener('click', function() {
-        var desc = document.getElementById('agency-description').value.trim();
-        var enBox = document.getElementById('agency-description-english-suggestion');
-        var itBox = document.getElementById('agency-description-italian-suggestion');
-        var enErr = document.getElementById('agency-description-english-error');
-        var itErr = document.getElementById('agency-description-italian-error');
-        var appBtn = document.getElementById('btn-apply-translate-agency-create');
-        var loading = document.getElementById('agency-translate-loading');
-        enBox.style.display = 'none'; itBox.style.display = 'none';
-        enErr.style.display = 'none'; itErr.style.display = 'none';
-        appBtn.style.display = 'none'; loading.style.display = 'none';
-        if (!desc) { enErr.textContent = 'Shkruaj përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
-        var btn = this; btn.disabled = true; btn.textContent = 'Duke përkthyer...';
-        loading.style.display = 'block';
-        fetch('/api/agency/translate-text', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
-            body: JSON.stringify({title: '', description: desc})
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(resp) {
-            loading.style.display = 'none';
-            btn.disabled = false; btn.textContent = 'Përkthe';
-            if (resp.description_english || resp.description_italian) {
-                if (resp.description_english) { enBox.textContent = resp.description_english; enBox.style.display = 'block'; }
-                if (resp.description_italian) { itBox.textContent = resp.description_italian; itBox.style.display = 'block'; }
-                appBtn.style.display = 'inline-flex';
-            } else {
-                enErr.textContent = resp.message || resp.error || 'Nuk mund të merret përkthimi.'; enErr.style.display = 'block';
-            }
-        })
-        .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
-    });
+  // ── AI Translate ──
+  document.getElementById('agency-translate-btn').addEventListener('click', function() {
+    var desc = document.getElementById('agency-description').value.trim();
+    var enBox = document.getElementById('agency-description-english-suggestion');
+    var itBox = document.getElementById('agency-description-italian-suggestion');
+    var enErr = document.getElementById('agency-description-english-error');
+    var itErr = document.getElementById('agency-description-italian-error');
+    var appBtn = document.getElementById('btn-apply-translate-agency-create');
+    var loading = document.getElementById('agency-translate-loading');
+    enBox.style.display = 'none'; itBox.style.display = 'none';
+    enErr.style.display = 'none'; itErr.style.display = 'none';
+    appBtn.style.display = 'none'; loading.style.display = 'none';
+    if (!desc) { enErr.textContent = 'Shkruaj përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
+    var btn = this; btn.disabled = true; btn.textContent = 'Duke përkthyer...';
+    loading.style.display = 'block';
+    fetch('/api/agency/translate-text', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
+      body: JSON.stringify({title: '', description: desc})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(resp) {
+      loading.style.display = 'none';
+      btn.disabled = false; btn.textContent = 'Përkthe';
+      if (resp.description_english || resp.description_italian) {
+        if (resp.description_english) { enBox.textContent = resp.description_english; enBox.style.display = 'block'; }
+        if (resp.description_italian) { itBox.textContent = resp.description_italian; itBox.style.display = 'block'; }
+        appBtn.style.display = 'inline-flex';
+      } else {
+        enErr.textContent = resp.message || resp.error || 'Nuk mund të merret përkthimi.'; enErr.style.display = 'block';
+      }
+    })
+    .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
+  });
 
-    document.getElementById('btn-apply-translate-agency-create').addEventListener('click', function() {
-        var enBox = document.getElementById('agency-description-english-suggestion');
-        var itBox = document.getElementById('agency-description-italian-suggestion');
-        var enTa = document.getElementById('agency-description-english');
-        var itTa = document.getElementById('agency-description-italian');
-        if (enBox && enTa && enBox.textContent) { enTa.value = enBox.textContent; autoResize(enTa); }
-        if (itBox && itTa && itBox.textContent) { itTa.value = itBox.textContent; autoResize(itTa); }
-        enBox.style.display = 'none'; itBox.style.display = 'none'; this.style.display = 'none';
-    });
+  document.getElementById('btn-apply-translate-agency-create').addEventListener('click', function() {
+    var enBox = document.getElementById('agency-description-english-suggestion');
+    var itBox = document.getElementById('agency-description-italian-suggestion');
+    var enTa = document.getElementById('agency-description-english');
+    var itTa = document.getElementById('agency-description-italian');
+    if (enBox && enTa && enBox.textContent) { enTa.value = enBox.textContent; autoResize(enTa); }
+    if (itBox && itTa && itBox.textContent) { itTa.value = itBox.textContent; autoResize(itTa); }
+    enBox.style.display = 'none'; itBox.style.display = 'none'; this.style.display = 'none';
+    // Switch to English tab to show the user the translation was applied
+    switchLang('en');
+  });
 
-    // Form submit
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Duke krijuar...'; }
-            if (msgEl) { msgEl.style.display = 'none'; }
+  // ── Form Submit ──
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="ti ti-loader" style="animation:ca-spin 0.8s linear infinite" aria-hidden="true"></i>Duke krijuar...'; }
+      if (msgEl) { msgEl.style.display = 'none'; }
 
-            var data = {
-                name: document.getElementById('agency-name').value.trim(),
-                description: document.getElementById('agency-description').value.trim() || null,
-                description_en: document.getElementById('agency-description-english').value.trim() || null,
-                description_it: document.getElementById('agency-description-italian').value.trim() || null,
-                year_created: document.getElementById('agency-year').value ? parseInt(document.getElementById('agency-year').value) : null,
-                address: document.getElementById('agency-address').value.trim() || null,
-                city: document.getElementById('agency-city').value.trim() || null,
-                county: document.getElementById('agency-county').value.trim() || null,
-                website: document.getElementById('agency-website').value.trim() || null,
-                email: document.getElementById('agency-email').value.trim() || null,
-                phone: document.getElementById('agency-phone').value.trim() || null,
-                lat: document.getElementById('agency-lat').value ? parseFloat(document.getElementById('agency-lat').value) : null,
-                lng: document.getElementById('agency-lng').value ? parseFloat(document.getElementById('agency-lng').value) : null,
-                facebook: document.getElementById('agency-facebook').value.trim() || null,
-                instagram: document.getElementById('agency-instagram').value.trim() || null,
-                twitter: document.getElementById('agency-twitter').value.trim() || null,
-                linkedin: document.getElementById('agency-linkedin').value.trim() || null,
-                youtube: document.getElementById('agency-youtube').value.trim() || null,
-                tiktok: document.getElementById('agency-tiktok').value.trim() || null,
-                whatsapp: document.getElementById('agency-whatsapp').value.trim() || null
-            };
+      var data = {
+        name: document.getElementById('agency-name').value.trim(),
+        description: document.getElementById('agency-description').value.trim() || null,
+        description_en: document.getElementById('agency-description-english').value.trim() || null,
+        description_it: document.getElementById('agency-description-italian').value.trim() || null,
+        year_created: document.getElementById('agency-year').value ? parseInt(document.getElementById('agency-year').value) : null,
+        address: document.getElementById('agency-address').value.trim() || null,
+        city: document.getElementById('agency-city').value.trim() || null,
+        county: document.getElementById('agency-county').value.trim() || null,
+        website: document.getElementById('agency-website').value.trim() || null,
+        email: document.getElementById('agency-email').value.trim() || null,
+        phone: document.getElementById('agency-phone').value.trim() || null,
+        lat: document.getElementById('agency-lat').value ? parseFloat(document.getElementById('agency-lat').value) : null,
+        lng: document.getElementById('agency-lng').value ? parseFloat(document.getElementById('agency-lng').value) : null,
+        facebook: document.getElementById('agency-facebook').value.trim() || null,
+        instagram: document.getElementById('agency-instagram').value.trim() || null,
+        twitter: document.getElementById('agency-twitter').value.trim() || null,
+        linkedin: document.getElementById('agency-linkedin').value.trim() || null,
+        youtube: document.getElementById('agency-youtube').value.trim() || null,
+        tiktok: document.getElementById('agency-tiktok').value.trim() || null,
+        whatsapp: document.getElementById('agency-whatsapp').value.trim() || null
+      };
 
-            fetch('/api/agency/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
-                body: JSON.stringify(data)
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Krijo agjensi'; }
-                if (data.success) {
-                    if (msgEl) {
-                        msgEl.innerHTML = '<div style="background:rgba(16,185,129,0.1);color:var(--success);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(16,185,129,0.2);">Agjencia u krijua me sukses! <a href="/profile#my-agency-profile" style="text-decoration:underline;color:var(--brand);">Shko te profili i agjencisë</a></div>';
-                        msgEl.style.display = '';
-                    }
-                    form.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
-                } else {
-                    if (msgEl) {
-                        msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">' + escapeHtml(data.error || 'Gabim gjatë krijimit.') + '</div>';
-                        msgEl.style.display = '';
-                    }
-                }
-            })
-            .catch(function() {
-                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Krijo agjensi'; }
-                if (msgEl) {
-                    msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">Gabim rrjeti.</div>';
-                    msgEl.style.display = '';
-                }
-            });
-        });
-    }
-
-    // ── Location Map ──
-    var mapContainer = document.getElementById('create-agency-map');
-    if (mapContainer && typeof L !== 'undefined') {
-        var caMap = L.map(mapContainer).setView([41.3275, 19.8187], 8);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'OSM'}).addTo(caMap);
-        var caMarker = null;
-        var caLatInput = document.getElementById('agency-lat');
-        var caLngInput = document.getElementById('agency-lng');
-        window.caMap = caMap;
-        function caPlaceMarker(latlng) {
-            if (caMarker) caMarker.setLatLng(latlng);
-            else caMarker = L.marker(latlng, {draggable:true}).addTo(caMap);
-            caMarker.on('dragend', function() {
-                var pos = caMarker.getLatLng();
-                caLatInput.value = pos.lat.toFixed(6);
-                caLngInput.value = pos.lng.toFixed(6);
-            });
-            caLatInput.value = latlng.lat.toFixed(6);
-            caLngInput.value = latlng.lng.toFixed(6);
+      fetch('/api/agency/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+        body: JSON.stringify(data)
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>Krijo agjencinë'; }
+        if (data.success) {
+          if (msgEl) {
+            msgEl.innerHTML = '<div style="background:rgba(16,185,129,0.1);color:var(--success);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(16,185,129,0.2);">Agjencia u krijua me sukses! <a href="/agency-profile" style="text-decoration:underline;color:var(--brand);">Shko te profili i agjencisë</a></div>';
+            msgEl.style.display = 'block';
+          }
+          form.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
+          setTimeout(function(){ location.href = '/agency-profile'; }, 300);
+        } else {
+          if (msgEl) {
+            msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">' + escapeHtml(data.error || 'Gabim gjatë krijimit.') + '</div>';
+            msgEl.style.display = 'block';
+          }
         }
-        caMap.on('click', function(e) { caPlaceMarker(e.latlng); });
-        setTimeout(function() { caMap.invalidateSize(); }, 300);
-    }
-})();
+      })
+      .catch(function() {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>Krijo agjencinë'; }
+        if (msgEl) {
+          msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">Gabim rrjeti.</div>';
+          msgEl.style.display = 'block';
+        }
+      });
+    });
+  }
 
-// ─── City Autocomplete ───
-(function() {
+  // ── Location Map ──
+  var mapContainer = document.getElementById('create-agency-map');
+  if (mapContainer && typeof L !== 'undefined') {
+    var caMap = L.map(mapContainer, {zoomControl:false}).setView([41.3275, 19.8187], 8);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'OSM'}).addTo(caMap);
+    var caMarker = null;
+    var caLatInput = document.getElementById('agency-lat');
+    var caLngInput = document.getElementById('agency-lng');
+    window.caMap = caMap;
+    function caPlaceMarker(latlng) {
+      if (caMarker) caMarker.setLatLng(latlng);
+      else caMarker = L.marker(latlng, {draggable:true}).addTo(caMap);
+      caMarker.on('dragend', function() {
+        var pos = caMarker.getLatLng();
+        caLatInput.value = pos.lat.toFixed(6);
+        caLngInput.value = pos.lng.toFixed(6);
+      });
+      caLatInput.value = latlng.lat.toFixed(6);
+      caLngInput.value = latlng.lng.toFixed(6);
+    }
+    caMap.on('click', function(e) { caPlaceMarker(e.latlng); });
+    setTimeout(function() { caMap.invalidateSize(); }, 300);
+    L.control.zoom({position:'bottomright'}).addTo(caMap);
+  }
+
+  // ── City Autocomplete ──
   var debounce = null;
   var cityInput = document.getElementById('agency-city');
   var citySugg = document.getElementById('agency-city-suggestions');
   var countyInput = document.getElementById('agency-county');
-  if (!cityInput || !citySugg) return;
-
-  function addrPart(addr, keys) {
-    if (!addr) return '';
-    for (var i = 0; i < keys.length; i++) {
-      var v = addr[keys[i]];
-      if (v && typeof v === 'string' && v.trim() !== '') return v.trim();
+  if (cityInput && citySugg) {
+    function addrPart(addr, keys) { if (!addr) return ''; for (var i = 0; i < keys.length; i++) { var v = addr[keys[i]]; if (v && typeof v === 'string' && v.trim() !== '') return v.trim(); } return ''; }
+    function cityName(r) { return addrPart(r.address || {}, ['city','town','village','municipality','state_district']) || (r.display_name ? r.display_name.split(',')[0].trim() : ''); }
+    function countyName(r) { return addrPart(r.address || {}, ['county','state','municipality','state_district']) || ''; }
+    function hideS() { citySugg.style.display = 'none'; }
+    function showS(results) {
+      citySugg.innerHTML = '';
+      if (!results || results.length === 0) { hideS(); return; }
+      results.forEach(function(r) {
+        var lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+        if (isNaN(lat) || isNaN(lon)) return;
+        var label = r.display_name || (cityName(r) + ', ' + countyName(r)) || 'Location';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText = 'display:block;width:100%;padding:8px 12px;text-align:left;font-size:13px;color:var(--text-primary);background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-family:"DM Sans",sans-serif;';
+        btn.onmouseover = function() { this.style.background = 'var(--bg)'; };
+        btn.onmouseout = function() { this.style.background = 'none'; };
+        btn.textContent = label.length > 80 ? label.slice(0, 77) + '...' : label;
+        btn.dataset.lat = r.lat; btn.dataset.lon = r.lon;
+        btn.dataset.city = cityName(r); btn.dataset.county = countyName(r);
+        citySugg.appendChild(btn);
+      });
+      citySugg.style.display = 'block';
     }
-    return '';
-  }
-
-  function cityName(r) { return addrPart(r.address || {}, ['city','town','village','municipality','state_district']) || (r.display_name ? r.display_name.split(',')[0].trim() : ''); }
-  function countyName(r) { return addrPart(r.address || {}, ['county','state','municipality','state_district']) || ''; }
-
-  function hideS() { citySugg.style.display = 'none'; }
-  function showS(results) {
-    citySugg.innerHTML = '';
-    if (!results || results.length === 0) { hideS(); return; }
-    results.forEach(function(r) {
-      var lat = parseFloat(r.lat), lon = parseFloat(r.lon);
-      if (isNaN(lat) || isNaN(lon)) return;
-      var label = r.display_name || (cityName(r) + ', ' + countyName(r)) || 'Location';
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.style.cssText = 'display:block;width:100%;padding:8px 12px;text-align:left;font-size:13px;color:var(--text-primary);background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-family:inherit;';
-      btn.onmouseover = function() { this.style.background = 'var(--bg)'; };
-      btn.onmouseout = function() { this.style.background = 'none'; };
-      btn.textContent = label.length > 80 ? label.slice(0, 77) + '...' : label;
-      btn.dataset.lat = r.lat;
-      btn.dataset.lon = r.lon;
-      btn.dataset.city = cityName(r);
-      btn.dataset.county = countyName(r);
-      citySugg.appendChild(btn);
+    function doSearch() {
+      var q = (cityInput.value || '').trim();
+      if (q.length < 2) { hideS(); return; }
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/geocode?q=' + encodeURIComponent(q) + '&limit=5&addressdetails=1', true);
+      xhr.onload = function() { var data = []; try { data = JSON.parse(xhr.responseText); } catch(e) {} if (!Array.isArray(data)) data = []; showS(data); };
+      xhr.onerror = function() { hideS(); };
+      xhr.send();
+    }
+    cityInput.addEventListener('input', function() { if (debounce) clearTimeout(debounce); debounce = setTimeout(doSearch, 300); });
+    cityInput.addEventListener('focus', function() { var q = (cityInput.value || '').trim(); if (q.length >= 2) doSearch(); });
+    citySugg.addEventListener('click', function(e) {
+      var btn = e.target; if (!btn || !btn.dataset || !btn.dataset.city) return;
+      cityInput.value = btn.dataset.city || cityInput.value;
+      if (countyInput) countyInput.value = btn.dataset.county || '';
+      hideS(); updatePreview();
+      var lat = parseFloat(btn.dataset.lat); var lng = parseFloat(btn.dataset.lon);
+      if (!isNaN(lat) && !isNaN(lng) && typeof window.caMap !== 'undefined' && window.caMap) { window.caMap.setView([lat, lng], 13); }
     });
-    citySugg.style.display = 'block';
+    document.addEventListener('click', function(e) { if (e.target && e.target.closest && (e.target.closest('#agency-city') || e.target.closest('#agency-city-suggestions'))) return; hideS(); });
   }
-
-  function doSearch() {
-    var q = (cityInput.value || '').trim();
-    if (q.length < 2) { hideS(); return; }
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/api/geocode?q=' + encodeURIComponent(q) + '&limit=5&addressdetails=1', true);
-    xhr.onload = function() {
-      var data = [];
-      try { data = JSON.parse(xhr.responseText); } catch(e) {}
-      if (!Array.isArray(data)) data = [];
-      showS(data);
-    };
-    xhr.onerror = function() { hideS(); };
-    xhr.send();
-  }
-
-  cityInput.addEventListener('input', function() {
-    if (debounce) clearTimeout(debounce);
-    debounce = setTimeout(doSearch, 300);
-  });
-  cityInput.addEventListener('focus', function() {
-    var q = (cityInput.value || '').trim();
-    if (q.length >= 2) doSearch();
-  });
-
-  citySugg.addEventListener('click', function(e) {
-    var btn = e.target;
-    if (!btn || !btn.dataset || !btn.dataset.city) return;
-    cityInput.value = btn.dataset.city || cityInput.value;
-    if (countyInput) countyInput.value = btn.dataset.county || '';
-    hideS();
-    var lat = parseFloat(btn.dataset.lat);
-    var lng = parseFloat(btn.dataset.lon);
-    if (!isNaN(lat) && !isNaN(lng) && typeof window.caMap !== 'undefined' && window.caMap) {
-      window.caMap.setView([lat, lng], 13);
-    }
-  });
-
-  document.addEventListener('click', function(e) {
-    if (e.target && e.target.closest && (e.target.closest('#agency-city') || e.target.closest('#agency-city-suggestions'))) return;
-    hideS();
-  });
 })();
 </script>
+</section>
 {{end}}

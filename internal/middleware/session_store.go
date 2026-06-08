@@ -19,6 +19,8 @@ type SessionStore interface {
 	Set(ctx context.Context, sessionID string, entry *sessionEntry, ttl time.Duration) error
 	// Delete removes a session entry.
 	Delete(ctx context.Context, sessionID string) error
+	// DeleteAll removes all session entries from the store.
+	DeleteAll(ctx context.Context) error
 	// CleanupExpired removes expired session entries (no-op for Redis, TTL handles it).
 	CleanupExpired(ctx context.Context, maxAge time.Duration) error
 }
@@ -63,6 +65,12 @@ func (m *MemorySessionStore) Delete(_ context.Context, sessionID string) error {
 	return nil
 }
 
+// DeleteAll removes all session entries from memory.
+func (m *MemorySessionStore) DeleteAll(_ context.Context) error {
+	m.store = sync.Map{}
+	return nil
+}
+
 // CleanupExpired removes expired entries from memory.
 func (m *MemorySessionStore) CleanupExpired(_ context.Context, maxAge time.Duration) error {
 	cutoff := time.Now().Add(-maxAge)
@@ -81,6 +89,7 @@ type RedisSessionStore struct {
 		Get(ctx context.Context, key string) (string, error)
 		Set(ctx context.Context, key string, value interface{}, ttl time.Duration) (string, error)
 		Del(ctx context.Context, keys ...string) (int64, error)
+		Keys(ctx context.Context, pattern string) ([]string, error)
 	}
 }
 
@@ -133,6 +142,20 @@ func (r *RedisSessionStore) Set(ctx context.Context, sessionID string, entry *se
 func (r *RedisSessionStore) Delete(ctx context.Context, sessionID string) error {
 	if _, err := r.client.Del(ctx, redisSessionKeyPrefix+sessionID); err != nil {
 		return fmt.Errorf("redis del: %w", err)
+	}
+	return nil
+}
+
+// DeleteAll removes all session entries from Redis.
+func (r *RedisSessionStore) DeleteAll(ctx context.Context) error {
+	keys, err := r.client.Keys(ctx, redisSessionKeyPrefix+"*")
+	if err != nil {
+		return fmt.Errorf("redis keys: %w", err)
+	}
+	if len(keys) > 0 {
+		if _, err := r.client.Del(ctx, keys...); err != nil {
+			return fmt.Errorf("redis del all: %w", err)
+		}
 	}
 	return nil
 }
