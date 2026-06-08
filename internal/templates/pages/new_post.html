@@ -110,7 +110,7 @@ select.cp-fi{cursor:pointer}
 .cp-toast-icon svg{width:12px;height:12px}
 </style>
 
-<form method="POST" action="{{if .IsEdit}}/api/posts/update-simple{{else}}/api/posts/create-simple{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
+<form method="POST" action="{{if .IsEdit}}{{if and (eq .UserType "agent") (gt .AgencyID 0)}}/api/posts/update{{else}}/api/posts/update-simple{{end}}{{else}}{{if and (eq .UserType "agent") (gt .AgencyID 0)}}/api/posts/create{{else}}/api/posts/create-simple{{end}}{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
 {{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
 
 {{if .IsEdit}}
@@ -702,6 +702,12 @@ function cpSubmitForm(form) {
       if (r.redirected) { window.location.href = r.url; return; }
       return r.json().then(function(d) {
         if (d.success || d.message || d.id) {
+          // Trigger immediate AI review
+          fetch('/api/posts/ask-review', {
+            method: 'POST',
+            headers: {'X-CSRF-Token': getCSRF()},
+            body: new URLSearchParams({listing_id: d.id})
+          }).catch(function(){});
           window.location.href = '/posts';
         } else {
           alert(d.error || 'Gabim gjatë ruajtjes.');

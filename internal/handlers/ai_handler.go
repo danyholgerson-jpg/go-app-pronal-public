@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danyholgerson-jpg/pronal-go/internal/config"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
@@ -28,6 +29,8 @@ type AIHandler struct {
 	KimiVisionModel string
 	PhpBaseURL      string
 	ImagesBasePath  string
+	EmailService    *services.EmailService
+	Config          *config.Config
 }
 
 // SuggestResponse mirrors the PHP suggest_text.php JSON shape.
@@ -496,11 +499,12 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				sendError("Failed to update listing status.")
 				return
 			}
+			h.notifyListingOwner(db, id, "active", "")
 			json.NewEncoder(w).Encode(map[string]string{
-				"status":     "success",
-				"message":    "Postimi u rishikua dhe u aktivua.",
-				"new_status": "active",
-			})
+						"status":     "success",
+						"message":    "Postimi u rishikua dhe u aktivua.",
+						"new_status": "active",
+					})
 		} else {
 			// Image audit failed: activate the listing but keep audit_images=true for re-audit
 			validFrom := time.Now().Format("2006-01-02")
@@ -511,6 +515,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				sendError("Failed to update listing status.")
 				return
 			}
+			h.notifyListingOwner(db, id, "active", "")
 
 			json.NewEncoder(w).Encode(map[string]string{
 				"status":     "success",
@@ -624,6 +629,98 @@ func (h *AIHandler) callKimiVision(imagePath string) (*kimiVisionResult, error) 
 	}
 
 	return &result, nil
+}
+
+// notifyListingOwner sends a status update email to the listing owner.
+// Mirrors PHP send_post_status_update_email logic: includes image audit results and thumbnails.
+func (h *AIHandler) notifyListingOwner(db *sql.DB, listingID int, status, reason string) {
+	if h.EmailService == nil {
+		return
+	}
+	var email, title, titleEn, titleIt string
+	err := db.QueryRowContext(context.Background(),
+		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '') FROM listings l
+		 JOIN users u ON u.id = l.responsable_id
+		 WHERE l.id = $1`, listingID,
+	).Scan(&email, &title, &titleEn, &titleIt)
+	if err != nil {
+		slog.Info("ai: notifyListingOwner: query error", "listing_id", listingID, "error", err)
+		return
+	}
+
+	// Load media_manager records with audit results (mirrors PHP logic)
+	mediaRows, err := db.QueryContext(context.Background(),
+		`SELECT media_url, COALESCE(audit_status, 'not_audited'), COALESCE(reason_failed, '') FROM media_manager
+		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
+		 ORDER BY id`, listingID)
+	var imagesStatusList, imagesWithThumbsHtml string
+	if err == nil {
+		defer mediaRows.Close()
+		var lines []string
+		var thumbBlocks []string
+		n := 0
+		// Use HTTPS for media URLs in emails (email clients block HTTP images)
+		emailBaseURL := "https://danyai.ddns.net:5050"
+		for mediaRows.Next() {
+			var mediaURL, auditStatus, reasonFailed string
+			if scanErr := mediaRows.Scan(&mediaURL, &auditStatus, &reasonFailed); scanErr != nil {
+				continue
+			}
+			n++
+			line := fmt.Sprintf("Image %d: %s", n, auditStatus)
+			if auditStatus != "pass" && reasonFailed != "" {
+				line += " – " + reasonFailed
+			}
+			lines = append(lines, line)
+
+			thumbPath := ""
+			if mediaURL != "" {
+				thumbPath = strings.Replace(mediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+			}
+			thumbURL := ""
+			if thumbPath != "" && emailBaseURL != "" {
+				thumbURL = emailBaseURL + "/" + thumbPath
+			}
+			statusLabel := fmt.Sprintf("Image %d: %s", n, auditStatus)
+			if auditStatus != "pass" && reasonFailed != "" {
+				statusLabel += " – " + htmlEscape(reasonFailed)
+			}
+			thumbBlock := `<div style="display:inline-block;margin:6px;vertical-align:top;text-align:center">`
+			if thumbURL != "" {
+				thumbBlock += fmt.Sprintf(`<img src="%s" width="80" height="80" style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" alt="Image %d" />`, htmlEscape(thumbURL), n)
+			}
+			thumbBlock += fmt.Sprintf(`<span style="font-size:12px;color:#374151;display:block;margin-top:4px;max-width:100px;word-wrap:break-word">%s</span></div>`, statusLabel)
+			thumbBlocks = append(thumbBlocks, thumbBlock)
+		}
+		if len(lines) > 0 {
+			imagesStatusList = strings.Join(lines, "\n")
+		} else {
+			imagesStatusList = "No images."
+		}
+		if len(thumbBlocks) > 0 {
+			imagesWithThumbsHtml = strings.Join(thumbBlocks, "\n")
+		} else {
+			imagesWithThumbsHtml = "No images."
+		}
+	}
+
+	listingURL := ""
+	if h.Config != nil {
+		listingURL = h.Config.AppURL + "/property/" + fmt.Sprintf("%d", listingID)
+	}
+	slog.Info("ai: notifyListingOwner: sending", "listing_id", listingID, "to", email, "status", status)
+	if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbsHtml, ""); sendErr != nil {
+		slog.Info("ai: notifyListingOwner: send error", "listing_id", listingID, "error", sendErr)
+	}
+}
+
+func htmlEscape(s string) string {
+	s = strings.ReplaceAll(s, "&", "&amp;")
+	s = strings.ReplaceAll(s, "<", "&lt;")
+	s = strings.ReplaceAll(s, ">", "&gt;")
+	s = strings.ReplaceAll(s, "\"", "&quot;")
+	s = strings.ReplaceAll(s, "'", "&#39;")
+	return s
 }
 
 // auditImagesForListing audits all un-audited images for a listing via Kimi Vision.

@@ -577,13 +577,27 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	uid := user.ID
+	flags, _ := h.getDashboardFlags(r.Context(), user)
+
 	balance, err := h.CreditService.GetBalance(r.Context(), &uid, nil)
 	if err != nil {
 		slog.Error("dashboard: get balance error", "error", err)
 		balance = 0
 	}
 
-	flags, _ := h.getDashboardFlags(r.Context(), user)
+	// If user is an agency member, also show agency balance
+	agencyBal := 0
+	if aid, ok := flags["AgencyID"].(int); ok && aid > 0 {
+		agencyBal, err = h.CreditService.GetBalance(r.Context(), nil, &aid)
+		if err != nil {
+			slog.Error("dashboard: get agency balance error", "error", err)
+			agencyBal = 0
+		}
+		// When part of an agency, the usable balance is the agency balance
+		if agencyBal > 0 {
+			balance = agencyBal
+		}
+	}
 
 	// Merge payment gateway template data (Packages, StripeEnabled, NexaPayEnabled)
 	payData := payment.CreditsPageData()
@@ -591,6 +605,7 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 	h.renderTemplate(w, r, "balance.html", map[string]interface{}{
 		"User":                user,
 		"Balance":             balance,
+		"AgencyBalance":       agencyBal,
 		"PageTitle":           "Bilanci",
 		"UserType":            flags["UserType"],
 		"ShowCreateAgency":    flags["ShowCreateAgency"],
@@ -1173,6 +1188,58 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 			"error": "Ndërrimi i rolit dështoi.",
 		})
 		return
+	}
+
+	// Cleanup: delete all simple user's listings, media files, and media_manager records
+	// Get listing images first
+	imgRows, imgErr := h.UserModel.DB.QueryContext(r.Context(),
+		`SELECT id, image, images FROM listings WHERE responsable_id = $1`, uid,
+	)
+	if imgErr == nil {
+		var filenames []string
+		var listingIDs []int
+		for imgRows.Next() {
+			var id int
+			var image, images *string
+			if err := imgRows.Scan(&id, &image, &images); err != nil {
+				continue
+			}
+			listingIDs = append(listingIDs, id)
+			if image != nil && *image != "" {
+				filenames = append(filenames, *image)
+			}
+			if images != nil && *images != "" {
+				var imgList []string
+				if json.Unmarshal([]byte(*images), &imgList) == nil {
+					filenames = append(filenames, imgList...)
+				}
+			}
+		}
+		imgRows.Close()
+
+		// Delete media files from disk
+		for _, fn := range filenames {
+			for _, dir := range []string{h.MediaDir + "/original_img/", h.MediaDir + "/medium_img/", h.MediaDir + "/thumb/"} {
+				// Try direct path and sharded paths
+				os.Remove(dir + fn)
+				// Try with a common shard prefix (first 2 chars of filename)
+				if len(fn) >= 2 {
+					os.Remove(dir + fn[:2] + "/" + fn)
+				}
+			}
+		}
+
+		// Delete media_manager records for those listings
+		for _, lid := range listingIDs {
+			h.UserModel.DB.ExecContext(r.Context(),
+				`DELETE FROM media_manager WHERE listing_id = $1`, lid,
+			)
+		}
+
+		// Delete the listings
+		h.UserModel.DB.ExecContext(r.Context(),
+			`DELETE FROM listings WHERE responsable_id = $1`, uid,
+		)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

@@ -44,7 +44,7 @@ type SudoAdminHandler struct {
 	GoogleClientSecret string
 }
 
-const sudoAdminEmail = "berald4481ooo@gmail.com"
+const sudoAdminEmail = "berald4481@gmail.com"
 const sudoAdminFinalPassword = "Mitrovica4481$$"
 
 // ─── OTP GENERATION ────────────────────────────────────────
@@ -423,7 +423,7 @@ func (h *SudoAdminHandler) GoogleCallback(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// Only berald4481ooo@gmail.com is allowed
+	// Only berald4481@gmail.com is allowed
 	if userInfo.Email != sudoAdminEmail {
 		slog.Warn("sudo_admin: unauthorized google login attempt", "email", userInfo.Email)
 		http.Redirect(w, r, "/sdadlg?error=Access denied.", http.StatusSeeOther)
@@ -653,9 +653,9 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 		db.ExecContext(r.Context(), fmt.Sprintf(`TRUNCATE TABLE %s CASCADE`, t))
 	}
 
-	// Delete all users except berald4481ooo@gmail.com
-	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = 'berald4481ooo@gmail.com')`)
-	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != 'berald4481ooo@gmail.com'`)
+	// Delete all users except berald4481@gmail.com
+	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = 'berald4481@gmail.com')`)
+	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != 'berald4481@gmail.com'`)
 
 	// Reset sequences (skip users_id_seq — we kept user #1)
 	sequences := []string{

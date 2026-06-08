@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 )
 
 // CreditService handles all credit operations for users and agencies.
@@ -215,10 +216,19 @@ func (s *CreditService) UseCredits(userID, agencyID *int, amount int, txType str
 
 	// Check balance
 	var currentBalance sql.NullInt64
-	err = tx.QueryRow(
-		`SELECT SUM(credits) FROM credits WHERE user_id = $1 AND (agency_id = $2 OR (agency_id IS NULL AND $2 IS NULL))`,
-		userID, agencyID,
-	).Scan(&currentBalance)
+	var balanceQuery string
+	var balanceArgs []interface{}
+	if agencyID != nil {
+		// When checking agency credits, sum ALL credits for this agency (any user)
+		balanceQuery = `SELECT SUM(credits) FROM credits WHERE agency_id = $1`
+		balanceArgs = append(balanceArgs, *agencyID)
+	} else {
+		// Personal credits only
+		balanceQuery = `SELECT SUM(credits) FROM credits WHERE user_id = $1 AND agency_id IS NULL`
+		balanceArgs = append(balanceArgs, *userID)
+	}
+	slog.Debug("credits: UseCredits balance check", "query", balanceQuery, "args", balanceArgs, "amount", amount)
+	err = tx.QueryRow(balanceQuery, balanceArgs...).Scan(&currentBalance)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			currentBalance.Int64 = 0
@@ -227,26 +237,32 @@ func (s *CreditService) UseCredits(userID, agencyID *int, amount int, txType str
 			return false, fmt.Errorf("credits: check balance: %w", err)
 		}
 	}
+	slog.Debug("credits: UseCredits balance result", "balance", currentBalance.Int64, "valid", currentBalance.Valid)
 
 	if int(currentBalance.Int64) < amount {
+		slog.Warn("credits: insufficient balance", "balance", currentBalance.Int64, "amount", amount, "userID", userID, "agencyID", agencyID)
 		return false, nil // insufficient balance
 	}
 
 	// Deduct credits
-	var condition string
-	var args []interface{}
-	args = append(args, amount, userID)
+	var deductQuery string
+	var deductArgs []interface{}
+	deductArgs = append(deductArgs, amount)
 	if agencyID != nil {
-		condition = "agency_id = $3"
-		args = append(args, *agencyID)
+		// Deduct from any row with this agency_id (pick the one with most credits)
+		deductQuery = `UPDATE credits SET credits = credits - $1
+		 WHERE agency_id = $2 AND credits > 0
+		 AND user_id = (
+		   SELECT user_id FROM credits WHERE agency_id = $2 AND credits > 0
+		   ORDER BY credits DESC LIMIT 1
+		 )`
+		deductArgs = append(deductArgs, *agencyID)
 	} else {
-		condition = "agency_id IS NULL"
+		deductQuery = `UPDATE credits SET credits = credits - $1 WHERE user_id = $2 AND agency_id IS NULL`
+		deductArgs = append(deductArgs, *userID)
 	}
 
-	_, err = tx.Exec(
-		`UPDATE credits SET credits = credits - $1 WHERE user_id = $2 AND `+condition,
-		args...,
-	)
+	_, err = tx.Exec(deductQuery, deductArgs...)
 	if err != nil {
 		return false, fmt.Errorf("credits: deduct: %w", err)
 	}

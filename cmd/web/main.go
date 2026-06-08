@@ -170,13 +170,15 @@ func main() {
 	// Create router
 	geocodeHandler := &handlers.GeocodeHandler{}
 
-	aiHandler := &handlers.AIHandler{
-		DeepSeekAPIKey:  cfg.DeepSeekAPIKey,
-		KimiAPIKey:      cfg.KimiAPIKey,
-		KimiVisionModel: "moonshot-v1-8k-vision-preview",
-		PhpBaseURL:      cfg.PhpBaseURL,
-		ImagesBasePath:  "/var/www/html/pronal",
-	}
+		aiHandler := &handlers.AIHandler{
+			DeepSeekAPIKey:  cfg.DeepSeekAPIKey,
+			KimiAPIKey:      cfg.KimiAPIKey,
+			KimiVisionModel: "moonshot-v1-8k-vision-preview",
+			PhpBaseURL:      cfg.PhpBaseURL,
+			ImagesBasePath:  "/var/www/html/pronal",
+			EmailService:    emailService,
+			Config:          cfg,
+		}
 
 	favoriteHandler := &handlers.FavoritesHandler{
 		FavoriteModel: models.NewFavoriteModel(db),
