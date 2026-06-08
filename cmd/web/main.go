@@ -176,6 +176,8 @@ func main() {
 		KimiVisionModel: "moonshot-v1-8k-vision-preview",
 		PhpBaseURL:      cfg.PhpBaseURL,
 		ImagesBasePath:  "/var/www/html/pronal",
+		AppURL:          cfg.AppURL,
+		EmailService:    emailService,
 	}
 
 	favoriteHandler := &handlers.FavoritesHandler{

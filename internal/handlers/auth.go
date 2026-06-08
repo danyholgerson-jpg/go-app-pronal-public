@@ -239,6 +239,16 @@ func (h *AuthHandler) grantInitialCredits(ctx context.Context, userID int) error
 
 // ─── GOOGLE OAUTH ───────────────────────────────────────
 
+// googleRedirectURI builds the OAuth callback URL dynamically from the incoming request.
+// This ensures it works on any server (dev, test, prod) without hardcoded config.
+func googleRedirectURI(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host + "/auth/google/callback"
+}
+
 // GoogleLogin redirects the user to Google OAuth consent screen.
 func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	if h.GoogleClientID == "" || h.GoogleClientSecret == "" {
@@ -247,7 +257,7 @@ func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	redirectURI := h.AppURL + "/auth/google/callback"
+	redirectURI := googleRedirectURI(r)
 	oauthURL := "https://accounts.google.com/o/oauth2/v2/auth?" +
 		"client_id=" + url.QueryEscape(h.GoogleClientID) +
 		"&redirect_uri=" + url.QueryEscape(redirectURI) +
@@ -276,7 +286,8 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Exchange code for access token
-	tokenResp, err := h.exchangeGoogleCode(code)
+	redirectURI := googleRedirectURI(r)
+	tokenResp, err := h.exchangeGoogleCode(code, redirectURI)
 	if err != nil {
 		slog.Error("google token exchange error", "error", err)
 		http.Error(w, "Failed to authenticate with Google", http.StatusInternalServerError)
@@ -371,9 +382,7 @@ type GoogleUserInfo struct {
 	VerifiedEmail bool   `json:"verified_email"`
 }
 
-func (h *AuthHandler) exchangeGoogleCode(code string) (*GoogleTokenResponse, error) {
-	redirectURI := h.AppURL + "/auth/google/callback"
-
+func (h *AuthHandler) exchangeGoogleCode(code, redirectURI string) (*GoogleTokenResponse, error) {
 	data := url.Values{
 		"code":          {code},
 		"client_id":     {h.GoogleClientID},

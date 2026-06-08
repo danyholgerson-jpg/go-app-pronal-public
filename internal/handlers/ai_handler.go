@@ -28,6 +28,8 @@ type AIHandler struct {
 	KimiVisionModel string
 	PhpBaseURL      string
 	ImagesBasePath  string
+	AppURL          string
+	EmailService    *services.EmailService
 }
 
 // SuggestResponse mirrors the PHP suggest_text.php JSON shape.
@@ -476,6 +478,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			"message":    "Postimi u rishikua dhe nuk u pranua. 1 kredi u zbrit. Kreditë për postimin u rimbursuan.",
 			"new_status": "non_accepted",
 		})
+		h.sendReviewEmail(id, "non_accepted", reason)
 		return
 	}
 
@@ -501,6 +504,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"message":    "Postimi u rishikua dhe u aktivua.",
 				"new_status": "active",
 			})
+			h.sendReviewEmail(id, "accepted", "")
 		} else {
 			// Image audit failed: activate the listing but keep audit_images=true for re-audit
 			validFrom := time.Now().Format("2006-01-02")
@@ -517,6 +521,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 				"message":    "Postimi u aktivua. Disa imazhe u refuzuan — mund t'i hiqni dhe të ngarkoni të reja.",
 				"new_status": "active",
 			})
+			h.sendReviewEmail(id, "accepted", "Some images failed moderation and were removed.")
 		}
 	}
 }
@@ -564,7 +569,7 @@ func (h *AIHandler) callKimiVision(imagePath string) (*kimiVisionResult, error) 
 					},
 					map[string]interface{}{
 						"type": "text",
-						"text": "You are a content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). Rules: PASS only if the image is suitable for a real estate listing (e.g. property, building, room, land, exterior, interior, no people or neutral). FAIL if it contains adult content, nudity, violence, offensive material, or is clearly not related to real estate (e.g. memes, spam, unrelated ads). Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"adult content\"}.",
+						"text": "You are a strict content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). CRITICAL: PASS ONLY if the image shows an actual real estate property: house, apartment, condo, villa, land/plot, room, building facade, interior, garden, or comparable real estate asset. FAIL if the image shows: animal houses (dog houses, chicken coops, stables as main subject), vehicles (cars, boats, RVs as main subject), people as the main subject, pets/animals, memes, screenshots, text-only images, unrelated objects, or anything that is NOT a proper real estate property image. Be strict — if in doubt, FAIL. Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"image shows a dog house, not a real estate property\"}.",
 					},
 				},
 			},
@@ -711,4 +716,128 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// sendReviewEmail sends a post-status-update email to the listing owner after an immediate review.
+// Includes full image audit results with base64-embedded thumbnails (same as cron notifyImageAuditResults).
+func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
+	var email, title, titleEn, titleIt string
+	db := models.GetDB()
+	err := db.QueryRow(
+		`SELECT u.email, COALESCE(l.title, ''), COALESCE(l.title_english, ''), COALESCE(l.title_italian, '')
+		 FROM listings l JOIN users u ON u.id = l.responsable_id WHERE l.id = $1`, listingID,
+	).Scan(&email, &title, &titleEn, &titleIt)
+	if err != nil {
+		slog.Error("sendReviewEmail: query error", "listing_id", listingID, "error", err)
+		return
+	}
+	if email == "" {
+		return
+	}
+
+	// Fetch image audit results for the listing (same as cron notifyImageAuditResults)
+	rows, err := db.Query(
+		`SELECT id, media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager
+		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
+		 ORDER BY id`, listingID)
+	var imagesStatus []services.ImageStatus
+	var lines []string
+	var thumbBlocks []string
+	n := 0
+
+	if err == nil && rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var id int
+			var mediaURL, auditStatus, reasonStr string
+			if err := rows.Scan(&id, &mediaURL, &auditStatus, &reasonStr); err != nil {
+				continue
+			}
+			n++
+
+			// Status label from DB (same fix as runner.go)
+			statusLabel := "not_audited"
+			switch auditStatus {
+			case "approved":
+				statusLabel = "approved"
+			case "rejected":
+				statusLabel = "rejected"
+			}
+
+			fName := ""
+			if idx := strings.LastIndex(mediaURL, "/"); idx >= 0 {
+				fName = mediaURL[idx+1:]
+			}
+			imagesStatus = append(imagesStatus, services.ImageStatus{
+				FileName: fName,
+				Status:   statusLabel,
+				Reason:   reasonStr,
+			})
+
+			// Text line
+			line := fmt.Sprintf("Image %d: %s", n, statusLabel)
+			if statusLabel == "rejected" && reasonStr != "" {
+				line += " – " + reasonStr
+			}
+			lines = append(lines, line)
+
+			// Thumb path: handle all three variants
+			thumbPath := mediaURL
+			thumbPath = strings.Replace(thumbPath, "media/img/original_img/", "media/img/thumb/", 1)
+			thumbPath = strings.Replace(thumbPath, "media/img/medium_img/", "media/img/thumb/", 1)
+
+			// Use server URL for thumb image (avoids SMTP line-length corruption of base64)
+			baseURL := strings.TrimRight(h.AppURL, "/")
+			imgURL := baseURL + "/" + thumbPath
+			imgURL = strings.ReplaceAll(imgURL, "&", "&amp;")
+			imgURL = strings.ReplaceAll(imgURL, "<", "&lt;")
+			imgURL = strings.ReplaceAll(imgURL, ">", "&gt;")
+			imgTag := `<img src="` + imgURL + `" width="80" height="80" ` +
+				`style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" ` +
+				`alt="Image ` + fmt.Sprintf("%d", n) + `" />`
+
+			// HTML escaping helper
+			esc := func(s string) string {
+				s = strings.ReplaceAll(s, "&", "&amp;")
+				s = strings.ReplaceAll(s, "<", "&lt;")
+				s = strings.ReplaceAll(s, ">", "&gt;")
+				s = strings.ReplaceAll(s, `"`, "&quot;")
+				return s
+			}
+			labelText := fmt.Sprintf("Image %d: %s", n, esc(statusLabel))
+			if statusLabel == "rejected" && reasonStr != "" {
+				labelText += " – " + esc(reasonStr)
+			}
+
+			borderColor := "#9ca3af"
+			if statusLabel == "approved" {
+				borderColor = "#10b981"
+			} else if statusLabel == "rejected" {
+				borderColor = "#ef4444"
+			}
+
+			thumbBlock := `<div style="display:inline-block;margin:8px;vertical-align:top;text-align:center;` +
+				`border:2px solid ` + borderColor + `;border-radius:8px;padding:4px;">` +
+				imgTag +
+				`<span style="font-size:11px;color:#374151;display:block;margin-top:4px;` +
+				`max-width:88px;word-wrap:break-word;">` + labelText + `</span></div>`
+			thumbBlocks = append(thumbBlocks, thumbBlock)
+		}
+	}
+
+	imagesStatusList := "No images."
+	if len(lines) > 0 {
+		imagesStatusList = strings.Join(lines, "\n")
+	}
+	imagesWithThumbs := "No images."
+	if len(thumbBlocks) > 0 {
+		imagesWithThumbs = strings.Join(thumbBlocks, "\n")
+	}
+
+	listingURL := ""
+	if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, ""); sendErr != nil {
+		slog.Error("sendReviewEmail: send error", "listing_id", listingID, "error", sendErr)
+	} else {
+		slog.Info("sendReviewEmail: sent", "listing_id", listingID, "status", status, "email", email, "images", n)
+	}
 }

@@ -670,6 +670,7 @@ func (r *Runner) RunAuditImages() {
 		for _, item := range items {
 			// Use thumb instead of original (same as PHP)
 			thumbURL := strings.Replace(item.MediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+			thumbURL = strings.Replace(thumbURL, "media/img/medium_img/", "media/img/thumb/", 1)
 			filePath := filepath.Join(basePath, thumbURL)
 
 			result, apiErr := r.callKimiVision(filePath)
@@ -742,6 +743,7 @@ func (r *Runner) auditAvatars() {
 		}
 
 		thumbURL := strings.Replace(mediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+		thumbURL = strings.Replace(thumbURL, "media/img/medium_img/", "media/img/thumb/", 1)
 		filePath := filepath.Join(basePath, thumbURL)
 
 		// Choose prompt based on type
@@ -818,7 +820,7 @@ func (r *Runner) callKimiVision(imagePath string) (*kimiVisionResult, error) {
 					},
 					map[string]interface{}{
 						"type": "text",
-						"text": "You are a content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). Rules: PASS only if the image is suitable for a real estate listing (e.g. property, building, room, land, exterior, interior, no people or neutral). FAIL if it contains adult content, nudity, violence, offensive material, or is clearly not related to real estate (e.g. memes, spam, unrelated ads). Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"adult content\"}.",
+						"text": "You are a strict content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). CRITICAL: PASS ONLY if the image shows an actual real estate property: house, apartment, condo, villa, land/plot, room, building facade, interior, garden, or comparable real estate asset. FAIL if the image shows: animal houses (dog houses, chicken coops, stables as main subject), vehicles (cars, boats, RVs as main subject), people as the main subject, pets/animals, memes, screenshots, text-only images, unrelated objects, or anything that is NOT a proper real estate property image. Be strict — if in doubt, FAIL. Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"image shows a dog house, not a real estate property\"}.",
 					},
 				},
 			},
@@ -1025,10 +1027,15 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 			continue
 		}
 		n++
+		// ── Fix 1: use the correct DB values ('approved' / 'rejected') ──────────────
 		statusLabel := "not_audited"
-		if auditStatus == "pass" || auditStatus == "fail" {
-			statusLabel = auditStatus
+		switch auditStatus {
+		case "approved":
+			statusLabel = "approved"
+		case "rejected":
+			statusLabel = "rejected"
 		}
+
 		fName := ""
 		if idx := strings.LastIndex(mediaURL, "/"); idx >= 0 {
 			fName = mediaURL[idx+1:]
@@ -1039,41 +1046,56 @@ func (r *Runner) notifyImageAuditResults(listingID int, allPassed bool, message 
 			Reason:   reason,
 		})
 
-		// Build images_status_list line (matches PHP)
+		// Build images_status_list line
 		line := fmt.Sprintf("Image %d: %s", n, statusLabel)
-		if statusLabel != "pass" && reason != "" {
+		if statusLabel == "rejected" && reason != "" {
 			line += " – " + reason
 		}
 		lines = append(lines, line)
 
-		// Build images_with_thumbs HTML block (matches PHP)
-		thumbPath := ""
-		if mediaURL != "" {
-			thumbPath = strings.Replace(mediaURL, "media/img/original_img/", "media/img/thumb/", 1)
+		// ── Fix 2: handle all three path variants when deriving the thumb path ───────
+		thumbPath := mediaURL
+		thumbPath = strings.Replace(thumbPath, "media/img/original_img/", "media/img/thumb/", 1)
+		thumbPath = strings.Replace(thumbPath, "media/img/medium_img/", "media/img/thumb/", 1)
+		// If mediaURL was already a thumb path the replacements are no-ops — correct behaviour.
+
+		// ── Fix 3: use server URL for thumb image (avoids SMTP line-length corruption of base64) ────
+		baseURL := strings.TrimRight(r.Cfg.AppURL, "/")
+		imgURL := baseURL + "/" + thumbPath
+		imgURL = strings.ReplaceAll(imgURL, "&", "&amp;")
+		imgURL = strings.ReplaceAll(imgURL, "<", "&lt;")
+		imgURL = strings.ReplaceAll(imgURL, ">", "&gt;")
+		imgTag := `<img src="` + imgURL + `" width="80" height="80" ` +
+			`style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" ` +
+			`alt="Image ` + fmt.Sprintf("%d", n) + `" />`
+
+		// Build label text (safe HTML escaping)
+		esc := func(s string) string {
+			s = strings.ReplaceAll(s, "&", "&amp;")
+			s = strings.ReplaceAll(s, "<", "&lt;")
+			s = strings.ReplaceAll(s, ">", "&gt;")
+			s = strings.ReplaceAll(s, `"`, "&quot;")
+			return s
 		}
-		thumbURL := ""
-		if thumbPath != "" {
-			thumbURL = baseURL + "/" + thumbPath
+		labelText := fmt.Sprintf("Image %d: %s", n, esc(statusLabel))
+		if statusLabel == "rejected" && reason != "" {
+			labelText += " – " + esc(reason)
 		}
-		statusLabelEscaped := strings.ReplaceAll(statusLabel, "&", "&amp;")
-		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, "<", "&lt;")
-		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, ">", "&gt;")
-		statusLabelEscaped = strings.ReplaceAll(statusLabelEscaped, "\"", "&quot;")
-		labelText := fmt.Sprintf("Image %d: %s", n, statusLabelEscaped)
-		if statusLabel != "pass" && reason != "" {
-			reasonEscaped := strings.ReplaceAll(reason, "&", "&amp;")
-			reasonEscaped = strings.ReplaceAll(reasonEscaped, "<", "&lt;")
-			reasonEscaped = strings.ReplaceAll(reasonEscaped, ">", "&gt;")
-			labelText += " – " + reasonEscaped
+
+		// Status border colour: green = approved, red = rejected, grey = not_audited
+		borderColor := "#9ca3af"
+		if statusLabel == "approved" {
+			borderColor = "#10b981"
+		} else if statusLabel == "rejected" {
+			borderColor = "#ef4444"
 		}
-		thumbBlock := "<div style=\"display:inline-block;margin:6px;vertical-align:top;text-align:center\">"
-		if thumbURL != "" {
-			thumbURL = strings.ReplaceAll(thumbURL, "&", "&amp;")
-			thumbURL = strings.ReplaceAll(thumbURL, "<", "&lt;")
-			thumbURL = strings.ReplaceAll(thumbURL, ">", "&gt;")
-			thumbBlock += "<img src=\"" + thumbURL + "\" width=\"80\" height=\"80\" style=\"object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb\" alt=\"Image " + fmt.Sprintf("%d", n) + "\" />"
-		}
-		thumbBlock += "<span style=\"font-size:12px;color:#374151;display:block;margin-top:4px;max-width:100px;word-wrap:break-word\">" + labelText + "</span></div>"
+
+		thumbBlock := `<div style="display:inline-block;margin:8px;vertical-align:top;text-align:center;` +
+			`border:2px solid ` + borderColor + `;border-radius:8px;padding:4px;">` +
+			imgTag +
+			`<span style="font-size:11px;color:#374151;display:block;margin-top:4px;` +
+			`max-width:88px;word-wrap:break-word;">` + labelText + `</span></div>`
+
 		thumbBlocks = append(thumbBlocks, thumbBlock)
 	}
 

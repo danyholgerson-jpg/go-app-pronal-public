@@ -160,7 +160,7 @@ func callKimiVision(imagePath, apiKey, model string) (*kimiVisionResult, error) 
 					},
 					map[string]interface{}{
 						"type": "text",
-						"text": "You are a content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). Rules: PASS only if the image is suitable for a real estate listing (e.g. property, building, room, land, exterior, interior, no people or neutral). FAIL if it contains adult content, nudity, violence, offensive material, or is clearly not related to real estate (e.g. memes, spam, unrelated ads). Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"adult content\"}.",
+						"text": "You are a strict content moderator for a real estate listings website. This image is attached to a property listing (sale or rent). CRITICAL: PASS ONLY if the image shows an actual real estate property: house, apartment, condo, villa, land/plot, room, building facade, interior, garden, or comparable real estate asset. FAIL if the image shows: animal houses (dog houses, chicken coops, stables as main subject), vehicles (cars, boats, RVs as main subject), people as the main subject, pets/animals, memes, screenshots, text-only images, unrelated objects, or anything that is NOT a proper real estate property image. Be strict — if in doubt, FAIL. Reply with ONLY a JSON object. Use exactly these keys: \"pass\" (boolean) and \"reason\" (string, required when pass is false). Example pass: {\"pass\": true}. Example fail: {\"pass\": false, \"reason\": \"image shows a dog house, not a real estate property\"}.",
 					},
 				},
 			},
