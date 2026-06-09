@@ -326,6 +326,17 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("Listing created: ", "id", id, "title", title, "user_id", uid)
+
+	// Record images in media_manager for audit
+	for _, p := range paths {
+		mediaURL := "media/img/original_img/" + p
+		h.ListingModel.DB.ExecContext(r.Context(),
+			`INSERT INTO media_manager (media_url, listing_id, user_id, avatar, to_audit, audit_status)
+			 VALUES ($1, $2, $3, false, true, NULL)`,
+			mediaURL, id, uid,
+		)
+	}
+
 	http.Redirect(w, r, "/posts?created=1", http.StatusSeeOther)
 }
 
@@ -501,6 +512,9 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Track new image paths for media_manager insert
+	var newImagePaths []string
+
 	// Add new uploaded files
 	var files []*multipart.FileHeader
 	if r.MultipartForm != nil {
@@ -544,6 +558,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 			}
 			os.Remove(tmpPath)
 			keptImages = append(keptImages, shard+filename)
+			newImagePaths = append(newImagePaths, shard+filename)
 		}
 	}
 
@@ -612,6 +627,16 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
 		return
+	}
+
+	// Record new images in media_manager for audit
+	for _, p := range newImagePaths {
+		mediaURL := "media/img/original_img/" + p
+		h.ListingModel.DB.ExecContext(r.Context(),
+			`INSERT INTO media_manager (media_url, listing_id, user_id, avatar, to_audit, audit_status)
+			 VALUES ($1, $2, $3, false, true, NULL)`,
+			mediaURL, listing.ID, uid,
+		)
 	}
 
 	http.Redirect(w, r, "/posts?updated=1", http.StatusSeeOther)
@@ -1060,7 +1085,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		for _, removed := range toRemove {
 			mediaURL := "media/img/original_img/" + removed
 			h.ListingModel.DB.ExecContext(r.Context(),
-				`UPDATE media_manager SET status = 'to_be_deleted' WHERE listing_id = $1 AND media_url = $2`,
+				`UPDATE media_manager SET status = 'archived' WHERE listing_id = $1 AND media_url = $2`,
 				listing.ID, mediaURL,
 			)
 		}

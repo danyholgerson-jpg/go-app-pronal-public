@@ -743,7 +743,7 @@ function cpAddDeleteBtn(div) {
   var del = document.createElement('button');
   del.type = 'button';
   del.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-  del.style.cssText = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2;';
+  del.style.cssText = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,0.55);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:10;';
   del.onclick = function(e) {
     e.stopPropagation();
     var parent = this.parentNode;
@@ -949,12 +949,42 @@ if (typeof MediaStatusesJSON !== 'undefined') {
     var match = mediaStatuses.find(function(ms) {
       return ms.MediaURL && ms.MediaURL.indexOf(fn) !== -1;
     });
-    if (match && match.AuditStatus === 'rejected') {
-      thumb.style.position = 'relative';
+    if (!match) return;
+    
+    thumb.style.position = 'relative';
+    
+    if (match.AuditStatus === 'rejected') {
+      // Red overlay on the image
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(239,68,68,0.35);border-radius:6px;z-index:3;pointer-events:none;';
+      thumb.appendChild(overlay);
+      
+      // Red border
+      thumb.style.border = '2px solid #EF4444';
+      
+      // Rejection badge with reason
       var badge = document.createElement('div');
-      badge.textContent = '!';
-      badge.title = match.Reason || 'Image rejected by audit';
-      badge.style.cssText = 'position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;border:none;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:3;cursor:help;';
+      var reason = match.Reason || 'Refuzuar';
+      badge.textContent = '✕ Refuzuar';
+      badge.title = reason;
+      badge.style.cssText = 'position:absolute;top:2px;left:2px;background:#DC2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;z-index:4;line-height:14px;white-space:nowrap;';
+      thumb.appendChild(badge);
+      
+      // Reason tooltip below image (expand on hover)
+      var reasonBar = document.createElement('div');
+      reasonBar.textContent = reason.length > 40 ? reason.substring(0, 37) + '...' : reason;
+      reasonBar.title = reason;
+      reasonBar.style.cssText = 'position:absolute;bottom:0;left:0;right:0;background:rgba(220,38,38,0.85);color:#fff;font-size:8px;padding:1px 3px;text-align:center;z-index:4;line-height:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:0 0 6px 6px;';
+      thumb.appendChild(reasonBar);
+      
+    } else if (match.AuditStatus === null || match.AuditStatus === undefined) {
+      // Null audit_status = pending review
+      if (thumb.querySelector('.cp-pending-badge')) return;
+      var badge = document.createElement('div');
+      badge.className = 'cp-pending-badge';
+      badge.textContent = '⏳';
+      badge.title = 'Duke pritur rishikim';
+      badge.style.cssText = 'position:absolute;bottom:2px;right:2px;font-size:10px;z-index:1;line-height:1;background:rgba(255,255,255,0.8);border-radius:3px;padding:1px 3px;color:#6B7280;';
       thumb.appendChild(badge);
     }
   });

@@ -354,16 +354,6 @@ func (s *EmailService) SendPostStatusUpdate(to, listingTitle, listingTitleEn, li
 			lastErr = err
 			continue
 		}
-		// Inject images into HTML body
-		if imagesWithThumbs != "" {
-			if strings.Contains(bodyHTML, "{{images_with_thumbs}}") {
-				bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
-			} else {
-				if idx := strings.LastIndex(bodyHTML, "</div>"); idx >= 0 {
-					bodyHTML = bodyHTML[:idx] + imagesWithThumbs + bodyHTML[idx:]
-				} else { bodyHTML += imagesWithThumbs }
-			}
-		}
 		return s.sendEmailSMTP(to, subject, bodyPlain, bodyHTML)
 	}
 
