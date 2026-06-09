@@ -617,7 +617,12 @@ window.cpFiles = [];
 
 function cpPreviewImages(input) {
   if (!input.files || !input.files.length) return;
+  var existing = document.querySelectorAll('#cp-img-preview .cp-img-thumb').length;
   Array.from(input.files).forEach(function(file) {
+    if (existing + window.cpFiles.length >= 10) {
+      cpShowToast('Maksimumi 10 imazhe.', true);
+      return;
+    }
     window.cpFiles.push(file);
     var reader = new FileReader();
     reader.onload = function(e) {

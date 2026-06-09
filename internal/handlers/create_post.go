@@ -170,6 +170,13 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
 	}
+	// Enforce max 10 images
+	if len(files) > 10 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		return
+	}
 	slog.Info("CreatePost: files received", "count", len(files), "multipart_nil", r.MultipartForm == nil)
 	var paths []string
 	if len(files) > 0 {
@@ -520,6 +527,13 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
 	}
+	// Enforce max 10 images total
+	if len(keptImages)+len(files) > 10 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		return
+	}
 	if len(files) > 0 {
 		shard := imageShardPath()
 		os.MkdirAll(h.MediaDir+"/medium_img/"+shard, 0755)
@@ -780,6 +794,13 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	var files []*multipart.FileHeader
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
+	}
+	// Enforce max 10 images
+	if len(files) > 10 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		return
 	}
 	var paths []string
 	if len(files) > 0 {
@@ -1094,6 +1115,13 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	var files []*multipart.FileHeader
 	if r.MultipartForm != nil {
 		files = r.MultipartForm.File["media[]"]
+	}
+	// Enforce max 10 images total
+	if len(keptImages)+len(files) > 10 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		return
 	}
 	var newImagePaths []string
 	if len(files) > 0 {
