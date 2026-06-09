@@ -141,7 +141,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	if len(imageList) > 0 {
 		var rejectedPaths []string
 		mRows, mErr := h.ListingModel.DB.QueryContext(r.Context(),
-			`SELECT media_url FROM media_manager WHERE listing_id = $1 AND audit_status = 'rejected' AND status = 'to_be_deleted'`,
+			`SELECT media_url FROM media_manager WHERE listing_id = $1 AND audit_status = 'rejected'`,
 			id)
 		if mErr == nil {
 			for mRows.Next() {

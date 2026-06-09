@@ -834,8 +834,9 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 		imagesWithThumbs = strings.Join(thumbBlocks, "\n")
 	}
 
-	listingURL := ""
-	if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, ""); sendErr != nil {
+	listingURL := strings.TrimRight(h.AppURL, "/") + "/property/" + fmt.Sprintf("%d", listingID)
+	appBaseURL := strings.TrimRight(h.AppURL, "/")
+	if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, appBaseURL); sendErr != nil {
 		slog.Error("sendReviewEmail: send error", "listing_id", listingID, "error", sendErr)
 	} else {
 		slog.Info("sendReviewEmail: sent", "listing_id", listingID, "status", status, "email", email, "images", n)
