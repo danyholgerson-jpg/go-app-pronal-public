@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -348,11 +349,7 @@ func (h *SudoAdminHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Google OAuth not configured", http.StatusServiceUnavailable)
 		return
 	}
-	scheme := "http"
-	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	redirectURI := scheme + "://" + r.Host + "/sdadgooglecallback"
+	redirectURI := strings.TrimRight(h.AppURL, "/") + "/sdadgooglecallback"
 	oauthURL := "https://accounts.google.com/o/oauth2/v2/auth?" +
 		"client_id=" + url.QueryEscape(h.GoogleClientID) +
 		"&redirect_uri=" + url.QueryEscape(redirectURI) +
@@ -389,11 +386,7 @@ func (h *SudoAdminHandler) GoogleCallback(w http.ResponseWriter, r *http.Request
 	}
 
 	// Exchange code for token
-	scheme := "http"
-	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	redirectURI := scheme + "://" + r.Host + "/sdadgooglecallback"
+	redirectURI := strings.TrimRight(h.AppURL, "/") + "/sdadgooglecallback"
 	data := url.Values{
 		"code":          {code},
 		"client_id":     {h.GoogleClientID},
