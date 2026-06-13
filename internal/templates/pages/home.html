@@ -2198,7 +2198,7 @@ document.addEventListener('click', function(e){
 
 function DrawMapDone(){
   if(!window._drawPoints || window._drawPoints.length < 3){
-    alert('Please click at least 3 points on the map to draw an area.');
+    alert('{{t "messages" "drawPolygonAlert" .Lang}}');
     return;
   }
 

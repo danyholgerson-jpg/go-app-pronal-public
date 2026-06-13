@@ -21,6 +21,18 @@
         </div>
     </div>
 <script>
+var MSG = {
+    acceptMemberConfirm: '{{t "messages" "acceptMemberConfirm" .Lang}}',
+    rejectMemberConfirm: '{{t "messages" "rejectMemberConfirm" .Lang}}',
+    genericError: '{{t "messages" "genericError" .Lang}}',
+    networkError: '{{t "messages" "networkError" .Lang}}',
+    loading: '{{t "messages" "loading" .Lang}}',
+    noRequests: '{{t "messages" "noRequests" .Lang}}',
+    loadError: '{{t "messages" "loadError" .Lang}}',
+    approve: '{{t "messages" "approve" .Lang}}',
+    reject: '{{t "messages" "reject" .Lang}}',
+    anonymous: '{{t "property" "photoAlt" .Lang}}'
+};
 function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 
@@ -32,18 +44,18 @@ function getAgencyID() {
 function loadMembershipRequests() {
     var tbody = document.getElementById('requests-tbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">' + MSG.loading + '</td></tr>';
     fetch('/api/agency/{{.AgencyID}}/members')
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (!data || !Array.isArray(data)) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka kërkesa.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">' + MSG.noRequests + '</td></tr>';
                 return;
             }
             // Filter only pending requests
             var pending = data.filter(function(m) { return m.status === 'pending'; });
             if (pending.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka kërkesa.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px 12px;">' + MSG.noRequests + '</td></tr>';
                 return;
             }
             var html = '';
@@ -66,12 +78,12 @@ function loadMembershipRequests() {
             tbody.innerHTML = html;
         })
         .catch(function() {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim gjatë ngarkimit.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:30px 12px;">' + MSG.loadError + '</td></tr>';
         });
 }
 
 function approveMember(userID, groupID) {
-    if (!confirm('A jeni i sigurt që doni ta pranoni këtë anëtar?')) return;
+    if (!confirm(MSG.acceptMemberConfirm)) return;
     fetch('/api/agency/approve-member', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
@@ -80,13 +92,13 @@ function approveMember(userID, groupID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { loadMembershipRequests(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 function rejectMember(userID, groupID) {
-    if (!confirm('A jeni i sigurt që doni ta refuzoni këtë anëtar?')) return;
+    if (!confirm(MSG.rejectMemberConfirm)) return;
     fetch('/api/agency/approve-member', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
@@ -95,9 +107,9 @@ function rejectMember(userID, groupID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { loadMembershipRequests(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 (function() {

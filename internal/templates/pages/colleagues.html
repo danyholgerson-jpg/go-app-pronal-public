@@ -36,8 +36,8 @@
             </div>
         </div>
     </div>
-<script>
-function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+var MSG = {networkError: '{{t "messages" "networkError" .Lang}}', genericError: '{{t "messages" "genericError" .Lang}}', sending: '{{t "messages" "sending" .Lang}}', noFavorites: '{{t "messages" "noFavorites" .Lang}}', loadError: '{{t "messages" "loadError" .Lang}}', noResults: '{{t "messages" "noResults" .Lang}}', noData: '{{t "messages" "noData" .Lang}}', removeMemberConfirm: '{{t "messages" "removeMemberConfirm" .Lang}}', acceptMemberConfirm: '{{t "messages" "acceptMemberConfirm" .Lang}}', rejectMemberConfirm: '{{t "messages" "rejectMemberConfirm" .Lang}}', noMembers: '{{t "messages" "noMembers" .Lang}}', noRequests: '{{t "messages" "noRequests" .Lang}}', search: '{{t "messages" "search" .Lang}}', cancel: '{{t "messages" "cancel" .Lang}}'};
+function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\x22/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 
 function loadTeamMembers() {
@@ -86,12 +86,12 @@ function loadTeamMembers() {
                 tbody.innerHTML = html;
         })
         .catch(function() {
-            tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim gjatë ngarkimit.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="' + cols + '" style="text-align:center;color:var(--danger);padding:30px 12px;">'+MSG.loadError+'</td></tr>';
         });
 }
 
 function removeMember(userId) {
-    if (!confirm('Jeni i sigurt që doni ta hiqni këtë anëtar?')) return;
+    if (!confirm(MSG.removeMemberConfirm)) return;
     fetch('/api/agency/{{.AgencyID}}/members/' + userId, {
         method: 'DELETE',
         headers: { 'X-CSRF-Token': getCSRF() }

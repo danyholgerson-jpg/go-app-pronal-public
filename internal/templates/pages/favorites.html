@@ -67,6 +67,7 @@
 </section>
 
 <script>
+var MSG = {networkError: '{{t "messages" "networkError" .Lang}}', genericError: '{{t "messages" "genericError" .Lang}}', sending: '{{t "messages" "sending" .Lang}}', noFavorites: '{{t "messages" "noFavorites" .Lang}}', loadError: '{{t "messages" "loadError" .Lang}}', noResults: '{{t "messages" "noResults" .Lang}}', noData: '{{t "messages" "noData" .Lang}}', removeMemberConfirm: '{{t "messages" "removeMemberConfirm" .Lang}}', acceptMemberConfirm: '{{t "messages" "acceptMemberConfirm" .Lang}}', rejectMemberConfirm: '{{t "messages" "rejectMemberConfirm" .Lang}}', noMembers: '{{t "messages" "noMembers" .Lang}}', noRequests: '{{t "messages" "noRequests" .Lang}}', search: '{{t "messages" "search" .Lang}}', cancel: '{{t "messages" "cancel" .Lang}}'};
 function favSwitchView(v) {
   document.querySelectorAll('.fav-view-btn').forEach(function(b){ b.classList.remove('on'); b.style.background='transparent'; b.style.color='var(--text-muted)'; });
   var btn = document.querySelector('.fav-view-btn[data-v="'+v+'"]');
@@ -113,7 +114,7 @@ function loadFavorites() {
         html += '</div></a>';
       }
       if(listings.length===0){
-        grid.innerHTML = '<div class="fav-empty" style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3;margin-bottom:16px"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><p>Nuk keni asnjë pronë të preferuar.</p></div>';
+        grid.innerHTML = '<div class="fav-empty" style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3;margin-bottom:16px"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><p>'+MSG.noFavorites+'</p></div>';
       } else {
         grid.innerHTML = html;
       }
@@ -143,13 +144,13 @@ function loadFavorites() {
         tblHtml += '</tr>';
       }
       if(listings.length===0){
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk keni prona të preferuara.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px 12px;">'+MSG.noFavorites+'</td></tr>';
       } else {
         tbody.innerHTML = tblHtml;
       }
     })
     .catch(function(){
-      document.getElementById('favTbody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim rrjeti.</td></tr>';
+      document.getElementById('favTbody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px 12px;">'+MSG.networkError+'</td></tr>';
     });
 }
 
