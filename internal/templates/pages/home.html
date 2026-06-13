@@ -1001,11 +1001,11 @@
 
   <div class="header-actions">
     {{if .IsAuthenticated}}
-    <a href="/profile" class="header-btn header-btn-ghost">Dashboard</a>
-    <a href="/new-post" class="header-btn header-btn-primary">+ Add Post</a>
+    <a href="/profile" class="header-btn header-btn-ghost" data-i18n="nav.dashboard">Dashboard</a>
+    <a href="/new-post" class="header-btn header-btn-primary" data-i18n="nav.addPost">+ Add Post</a>
     {{else}}
-    <a href="/auth/login" class="header-btn header-btn-ghost">Sign In</a>
-    <a href="/auth/register" class="header-btn header-btn-primary">Add Post</a>
+    <a href="/auth/login" class="header-btn header-btn-ghost" data-i18n="nav.signIn">Sign In</a>
+    <a href="/auth/register" class="header-btn header-btn-primary" data-i18n="nav.register">Add Post</a>
     {{end}}
   </div>
 

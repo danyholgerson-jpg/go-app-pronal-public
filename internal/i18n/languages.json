@@ -24,6 +24,21 @@
             "en": "Add a new post",
             "sq": "Shto një postim të ri",
             "it": "Aggiungi un annuncio"
+        },
+        "dashboard": {
+            "en": "Dashboard",
+            "sq": "Paneli",
+            "it": "Pannello"
+        },
+        "signIn": {
+            "en": "Sign In",
+            "sq": "Hyr",
+            "it": "Accedi"
+        },
+        "register": {
+            "en": "Register",
+            "sq": "Regjistrohu",
+            "it": "Registrati"
         }
     },
     "filter": {
