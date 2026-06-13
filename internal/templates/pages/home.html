@@ -1265,11 +1265,9 @@ function switchLang(lang) {
     .then(function(r){ return r.json(); })
     .then(function(data){
       if(data.status === 'ok'){
-        // Update the active state of lang buttons
         document.querySelectorAll('.lang-btn').forEach(function(b){
           b.classList.toggle('active', b.getAttribute('data-lang') === data.lang);
         });
-        // Fetch new translations and re-apply
         return fetch('/api/i18n?lang='+data.lang).then(function(r){ return r.json(); });
       }
     })
@@ -1283,43 +1281,16 @@ function switchLang(lang) {
     .catch(function(){});
 }
 
-// Preloaded server-side listing data
-var preloadedListings = {{if .ServerListings}}JSON.parse('{{.ServerListingsJSON}}'){{else}}[]{{end}};
-var totalPreloaded = {{.TotalListings}};
-
 // ─── INITIAL LOAD ───
 document.addEventListener('DOMContentLoaded', function(){
-  if(preloadedListings && preloadedListings.length > 0){
-    allListings = preloadedListings;
-    totalResults = totalPreloaded;
-    offset = allListings.length;
-    hasMore = offset < totalResults;
-    renderListings();
-    updateResultsCount();
-    loadFavoriteIds();
-    if(!hasMore){
-      document.getElementById('loadMoreBtn').innerHTML = 'All loaded';
-      document.getElementById('loadMoreBtn').disabled = true;
-    } else {
-      document.getElementById('loadMoreBtn').innerHTML = 'Load More ('+(totalResults-offset)+' left)';
-      document.getElementById('loadMoreBtn').disabled = false;
-    }
-  } else {
-    showSkeletons();
-    loadListings();
-  }
+  showSkeletons();
+  loadListings();
   scheduleFilterCount();
   initMap();
-  // Map pins must be set after map is initialized
-  if(preloadedListings && preloadedListings.length > 0){
-    updateMapPins();
-  }
   setView('list');
   initAreaAutocomplete();
   initDrawMap();
-  if(!preloadedListings || preloadedListings.length === 0){
-    loadFavoriteIds();
-  }
+  loadFavoriteIds();
 });
 
 // ─── SKELETONS ───
