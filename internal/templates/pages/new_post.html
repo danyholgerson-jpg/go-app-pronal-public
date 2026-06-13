@@ -251,13 +251,13 @@ select.cp-fi{cursor:pointer}
           <div class="cp-fg"><label class="cp-fl">Çmimi <span class="req">*</span></label><div class="cp-price-row"><input type="number" name="price" id="cp-price" class="cp-fi" step="0.01" min="0" required placeholder="0.00" value="{{if $.IsEdit}}{{$.Listing.Price}}{{end}}" oninput="cpUpdateSummary()" /><input type="hidden" name="currency" value="€" /><span class="cp-fi" style="width:50px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 6px;font-size:13px;color:var(--text-muted);flex-shrink:0;display:flex;align-items:center;justify-content:center;">€</span></div></div>
           <div class="cp-fg"><label class="cp-fl">Sipërfaqja (m²) <span class="req">*</span></label><input type="number" name="area" id="cp-area" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Area}}{{end}}" /></div>
         </div>
-        <div class="cp-frow three" id="cp-fields-bedbath">
+        <div class="cp-frow three" id="cp-fields-bedbath" style="display:flex">
           <div class="cp-fg" id="cp-field-bedrooms"><label class="cp-fl">Dhoma gjumi <span class="req">*</span></label><input type="number" name="bedrooms" id="cp-bedrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Rooms}}{{end}}" /></div>
           <div class="cp-fg" id="cp-field-bathrooms"><label class="cp-fl">Banjo <span class="req">*</span></label><input type="number" name="bathrooms" id="cp-bathrooms" class="cp-fi" min="0" required placeholder="0" value="{{if $.IsEdit}}{{$.Listing.Bathrooms}}{{end}}" /></div>
-          <div class="cp-fg" id="cp-field-kati"><label class="cp-fl">Kati</label><input type="number" name="kati" id="cp-kati" class="cp-fi" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" /><span class="cp-fhint">Vetëm për apartamente</span></div>
         </div>
-        <div class="cp-frow" id="cp-fields-year">
-          <div class="cp-fg" id="cp-field-year"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
+        <div class="cp-frow" id="cp-fields-kati-year" style="display:flex;gap:10px">
+          <div class="cp-fg" id="cp-field-kati" style="flex:1"><label class="cp-fl">Kati</label><input type="number" name="kati" id="cp-kati" class="cp-fi" min="0" placeholder="2" value="{{if $.IsEdit}}{{if $.Listing.Kati}}{{$.Listing.Kati}}{{end}}{{end}}" /><span class="cp-fhint">Vetëm për apartamente</span></div>
+          <div class="cp-fg" id="cp-field-year" style="flex:1"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
         </div>
       </div>
     </div>
@@ -558,14 +558,13 @@ function cpUpdateFieldsForType(type) {
 
   // Show/hide the field rows
   var bedbath = document.getElementById('cp-fields-bedbath');
-  var yearRow = document.getElementById('cp-fields-year');
+  var katiYear = document.getElementById('cp-fields-kati-year');
 
-  // Bedrooms/bathrooms/kati row
+  // Bedrooms/bathrooms row
   if (fields.bedrooms || fields.bathrooms) {
-    bedbath.style.display = '';
+    bedbath.style.display = 'flex';
     document.getElementById('cp-field-bedrooms').style.display = fields.bedrooms ? '' : 'none';
     document.getElementById('cp-field-bathrooms').style.display = fields.bathrooms ? '' : 'none';
-    document.getElementById('cp-field-kati').style.display = fields.kati ? '' : 'none';
     // Toggle required
     document.getElementById('cp-bedrooms').required = fields.bedrooms;
     document.getElementById('cp-bathrooms').required = fields.bathrooms;
@@ -575,12 +574,14 @@ function cpUpdateFieldsForType(type) {
     document.getElementById('cp-bathrooms').required = false;
   }
 
-  // Year built row
-  if (fields.year) {
-    document.getElementById('cp-field-year').style.display = '';
-    document.getElementById('cp-year').required = true;
+  // Kati + Year built row
+  if (fields.kati || fields.year) {
+    katiYear.style.display = 'flex';
+    document.getElementById('cp-field-kati').style.display = fields.kati ? '' : 'none';
+    document.getElementById('cp-field-year').style.display = fields.year ? '' : 'none';
+    document.getElementById('cp-year').required = fields.year;
   } else {
-    document.getElementById('cp-field-year').style.display = 'none';
+    katiYear.style.display = 'none';
     document.getElementById('cp-year').required = false;
   }
 }
