@@ -479,6 +479,11 @@
             "sq": "Dërgo Mesazh",
             "it": "Invia messaggio"
         },
+        "send": {
+            "en": "Send",
+            "sq": "Dërgo",
+            "it": "Invia"
+        },
         "yourName": {
             "en": "Your Name",
             "sq": "Emri Juaj",
