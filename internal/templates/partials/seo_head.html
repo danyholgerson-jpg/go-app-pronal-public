@@ -1,4 +1,4 @@
-<!-- SEO head partial -->
+{{define "seo_head"}}<!-- SEO head partial -->
 <title>{{.SEO.Title}}</title>
 <meta name="description" content="{{.SEO.Description}}">
 <link rel="canonical" href="{{.SEO.Canonical}}">
@@ -31,3 +31,4 @@
 <!-- Client-side translations -->
 <script>window.I18N = {{.I18N}};</script>
 <script src="/static/js/i18n.js" defer></script>
+{{end}}
