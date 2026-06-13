@@ -489,7 +489,8 @@ fetch('/api/favorites/ids')
 
 // ─── LANGUAGE SWITCHER ───
 function switchLangDetail(lang) {
-  fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'lang='+lang })
+  var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+  fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':csrf}, body:'lang='+lang })
     .then(function(r){ return r.json(); })
     .then(function(data){
       if(data.status === 'ok'){
