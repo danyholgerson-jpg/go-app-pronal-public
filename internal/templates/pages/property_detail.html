@@ -34,6 +34,10 @@
     .icon-btn{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--navy);transition:background .15s,border-color .15s,box-shadow .15s}
     .icon-btn:hover{background:var(--bg);border-color:var(--navy2);box-shadow:var(--shadow-sm)}
     .icon-btn svg{width:16px;height:16px}
+    .lang-switcher-header{display:flex;align-items:center;gap:2px;flex-shrink:0;margin-left:auto}
+    .lang-hdr-btn{padding:3px 7px;border:1.5px solid var(--border);background:transparent;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;color:var(--muted);transition:all .15s;font-family:inherit;letter-spacing:.3px}
+    .lang-hdr-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .lang-hdr-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
     .gallery-section{max-width:1280px;margin:28px auto 0;padding:0 28px}
     .carousel{position:relative;border-radius:20px;overflow:hidden;background:var(--navy);box-shadow:var(--shadow-sm)}
     .carousel-viewport{overflow:hidden;width:100%;height:488px;touch-action:pan-y}
@@ -205,6 +209,12 @@
     <button class="icon-btn" title="Ndaj" onclick="navigator.share({title:'{{.Listing.Title}}',url:window.location.href})">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
     </button>
+  </div>
+  <!-- Language switcher -->
+  <div class="lang-switcher-header" id="lang-switcher">
+    <button class="lang-hdr-btn{{if eq .Lang "sq"}} active{{end}}" data-lang="sq" onclick="switchLangDetail('sq')">AL</button>
+    <button class="lang-hdr-btn{{if eq .Lang "en"}} active{{end}}" data-lang="en" onclick="switchLangDetail('en')">EN</button>
+    <button class="lang-hdr-btn{{if eq .Lang "it"}} active{{end}}" data-lang="it" onclick="switchLangDetail('it')">IT</button>
   </div>
 </header>
 
@@ -475,6 +485,28 @@ fetch('/api/favorites/ids')
     if(btn && ids.indexOf(listingId) !== -1) btn.classList.add('fav-active');
   })
   .catch(function(){});
+}
+
+// ─── LANGUAGE SWITCHER ───
+function switchLangDetail(lang) {
+  fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'lang='+lang })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(data.status === 'ok'){
+        document.querySelectorAll('.lang-hdr-btn').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-lang') === data.lang);
+        });
+        return fetch('/api/i18n?lang='+data.lang).then(function(r){ return r.json(); });
+      }
+    })
+    .then(function(translations){
+      if(translations){
+        window.I18N = translations;
+        applyTranslations();
+        document.documentElement.lang = lang;
+      }
+    })
+    .catch(function(){});
 }
 </script>
 {{else}}

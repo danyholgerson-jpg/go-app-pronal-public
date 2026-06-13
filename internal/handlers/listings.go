@@ -6,13 +6,26 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
+	"github.com/danyholgerson-jpg/pronal-go/internal/i18n"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 )
+
+// sharedFuncs returns template.FuncMap shared across all handlers.
+func sharedFuncs() template.FuncMap {
+	return template.FuncMap{
+		"t": func(category, key string, lang string) string {
+			return i18n.Get(category, key, lang)
+		},
+		"slug":      seo.Slug,
+		"stripHTML": seo.StripHTML,
+	}
+}
 
 // ListingsHandler holds dependencies for listing-related handlers.
 type ListingsHandler struct {
@@ -534,7 +547,17 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 		files = []string{tmplPath}
 	}
 
-	t, err := template.ParseFiles(files...)
+	// Add translations for client-side use
+	if _, ok := data["I18N"]; !ok {
+		if lang, ok := data["Lang"].(string); ok {
+			translations := i18n.GetAllForLanguage(lang)
+			if jsonBytes, err := json.Marshal(translations); err == nil {
+				data["I18N"] = template.JS(string(jsonBytes))
+			}
+		}
+	}
+
+	t, err := template.New(filepath.Base(tmplPath)).Funcs(sharedFuncs()).ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

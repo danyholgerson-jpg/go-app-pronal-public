@@ -11,11 +11,13 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/danyholgerson-jpg/pronal-go/internal/i18n"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
@@ -1794,6 +1796,16 @@ func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 		data["CSRFToken"] = middleware.GetCSRFToken(middleware.SessionIDFromRequest(r))
 	}
 
+	// Add translations for client-side use
+	if _, ok := data["I18N"]; !ok {
+		if lang, ok := data["Lang"].(string); ok {
+			translations := i18n.GetAllForLanguage(lang)
+			if jsonBytes, err := json.Marshal(translations); err == nil {
+				data["I18N"] = template.JS(string(jsonBytes))
+			}
+		}
+	}
+
 	tmplPath := h.TemplateDir + "/" + tmpl
 	// Include the seo_head partial if it exists
 	files := []string{tmplPath}
@@ -1801,7 +1813,7 @@ func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 	if _, err := os.Stat(partialPath); err == nil {
 		files = append(files, partialPath)
 	}
-	t, err := template.ParseFiles(files...)
+	t, err := template.New(filepath.Base(tmplPath)).Funcs(sharedFuncs()).ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

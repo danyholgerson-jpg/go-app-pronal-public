@@ -209,6 +209,11 @@
     }
     .header-btn-primary:hover { background: var(--accent); border-color: var(--accent); }
 
+    .lang-switcher { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: 4px; }
+    .lang-btn { padding: 4px 8px; border: 1.5px solid var(--border); background: transparent; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--text-muted); transition: all var(--transition-fast); font-family: inherit; letter-spacing: 0.3px; }
+    .lang-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .lang-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
     /* ─── FILTER BAR ─── */
     .filter-bar {
       position: fixed;
@@ -1003,14 +1008,21 @@
     <a href="/auth/register" class="header-btn header-btn-primary">Add Post</a>
     {{end}}
   </div>
+
+  <!-- Language switcher -->
+  <div class="lang-switcher" id="lang-switcher">
+    <button class="lang-btn{{if eq .Lang "sq"}} active{{end}}" data-lang="sq" onclick="switchLang('sq')">AL</button>
+    <button class="lang-btn{{if eq .Lang "en"}} active{{end}}" data-lang="en" onclick="switchLang('en')">EN</button>
+    <button class="lang-btn{{if eq .Lang "it"}} active{{end}}" data-lang="it" onclick="switchLang('it')">IT</button>
+  </div>
 </header>
 
 <!-- ═══════════ FILTER BAR ═══════════ -->
 <div class="filter-bar">
   <div class="offer-pills" id="offerPills">
-    <button class="offer-pill active" data-value="" onclick="setOfferType(this)">All</button>
-    <button class="offer-pill" data-value="rent" onclick="setOfferType(this)">Rent</button>
-    <button class="offer-pill" data-value="sale" onclick="setOfferType(this)">Sale</button>
+    <button class="offer-pill active" data-value="" onclick="setOfferType(this)" data-i18n="filter.all">All</button>
+    <button class="offer-pill" data-value="rent" onclick="setOfferType(this)" data-i18n="filter.rent">Rent</button>
+    <button class="offer-pill" data-value="sale" onclick="setOfferType(this)" data-i18n="filter.sale">Sale</button>
   </div>
 
   <div class="filter-divider"></div>
@@ -1316,6 +1328,30 @@ var drawMap = null;
 var drawLayer = null;
 var areaDebounceTimer = null;
 var favoriteIds = [];
+
+// ─── LANGUAGE SWITCHER ───
+function switchLang(lang) {
+  fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'lang='+lang })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(data.status === 'ok'){
+        // Update the active state of lang buttons
+        document.querySelectorAll('.lang-btn').forEach(function(b){
+          b.classList.toggle('active', b.getAttribute('data-lang') === data.lang);
+        });
+        // Fetch new translations and re-apply
+        return fetch('/api/i18n?lang='+data.lang).then(function(r){ return r.json(); });
+      }
+    })
+    .then(function(translations){
+      if(translations){
+        window.I18N = translations;
+        applyTranslations();
+        document.documentElement.lang = lang;
+      }
+    })
+    .catch(function(){});
+}
 
 // Preloaded server-side listing data
 var preloadedListings = {{if .ServerListings}}JSON.parse('{{.ServerListingsJSON}}'){{else}}[]{{end}};

@@ -21,6 +21,8 @@ import (
 	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
 	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
+
+	"github.com/danyholgerson-jpg/pronal-go/internal/i18n"
 )
 
 // getDashboardFlags returns agency-related template flags for a user.
@@ -136,6 +138,8 @@ func templateFuncs() template.FuncMap {
 		"toJSON":     func(v interface{}) string { b, _ := json.Marshal(v); return string(b) },
 		"ne":         func(a, b interface{}) bool { return a != b },
 		"thumbUrl":   func(url string) string { return strings.Replace(strings.Replace(url, "original_img", "thumb", 1), "medium_img", "thumb", 1) },
+		"t":          func(category, key string, lang string) string { return i18n.Get(category, key, lang) },
+		"slug":       seo.Slug,
 	}
 }
 
@@ -152,6 +156,13 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	// Default SEO: NoIndex for authenticated/dashboard pages
 	if _, ok := data["SEO"]; !ok {
 		data["SEO"] = seo.BuildSEO("Dashboard | PronaAL", "Dashboard page", "", "", "website", true)
+	}
+
+	// Add translations for client-side use
+	if _, ok := data["I18N"]; !ok {
+		if jsonBytes, err := json.Marshal(i18n.GetAllForLanguage(data["Lang"].(string))); err == nil {
+			data["I18N"] = template.JS(string(jsonBytes))
+		}
 	}
 
 	// Default nav values (overridden by individual handlers)

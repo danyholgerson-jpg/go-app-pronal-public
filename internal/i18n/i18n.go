@@ -80,11 +80,11 @@ func Sprintf(category, key, lang string, args ...interface{}) string {
 	return fmt.Sprintf(tpl, args...)
 }
 
-// NormalizeLang maps variants to standard codes (al/sq→al, etc.)
+// NormalizeLang maps variants to standard codes (sq/en/it).
 func NormalizeLang(lang string) string {
 	switch strings.ToLower(strings.TrimSpace(lang)) {
 	case "sq", "alb", "albanian", "shqip":
-		return "al"
+		return "sq"
 	case "it", "ita", "italian", "italiano":
 		return "it"
 	case "en", "eng", "english":

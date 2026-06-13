@@ -12,6 +12,7 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/config"
 	"github.com/danyholgerson-jpg/pronal-go/internal/handlers"
+	"github.com/danyholgerson-jpg/pronal-go/internal/i18n"
 	"github.com/danyholgerson-jpg/pronal-go/internal/jobs"
 	"github.com/danyholgerson-jpg/pronal-go/internal/logger"
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
@@ -51,6 +52,11 @@ func main() {
 	defer models.CloseDB()
 
 	db := models.GetDB()
+
+	// Load i18n translations
+	if err := i18n.Load("internal/i18n/languages.json"); err != nil {
+		slog.Warn("i18n: failed to load translations", "error", err)
+	}
 
 	// Create models
 	listingModel := models.NewListingModel(db)
@@ -177,6 +183,8 @@ func main() {
 	// Create router
 	geocodeHandler := &handlers.GeocodeHandler{}
 
+	i18nHandler := &handlers.I18nHandler{}
+
 	aiHandler := &handlers.AIHandler{
 		DeepSeekAPIKey:  cfg.DeepSeekAPIKey,
 		KimiAPIKey:      cfg.KimiAPIKey,
@@ -228,6 +236,10 @@ func main() {
 	// SEO routes
 	r.Get("/robots.txt", sitemapHandler.RobotsTxt)
 	r.Get("/sitemap.xml", sitemapHandler.SitemapXML)
+
+	// i18n routes
+	r.Get("/api/i18n", i18nHandler.APII18n)
+	r.Post("/api/lang", i18nHandler.APISetLang)
 
 	// Public routes — Listings
 	r.Get("/", listingsHandler.HomePage)
