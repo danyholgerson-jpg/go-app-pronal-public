@@ -1277,6 +1277,7 @@ function switchLang(lang) {
         window.I18N = translations;
         applyTranslations();
         document.documentElement.lang = lang;
+        currentLang = lang;
         renderListings();
       }
     })
@@ -1505,6 +1506,9 @@ function renderListings(){
     var offerLabel = t('property', l.offer_type === 'sale' ? 'forSale' : 'forRent', currentLang);
     var offerDot = l.offer_type === 'sale' ? 'sale' : 'rent';
     var priceStr = '€'+Number(l.price).toLocaleString();
+    var cardTitle = l.title;
+    if(currentLang === 'en' && l.title_english) cardTitle = l.title_english;
+    else if(currentLang === 'it' && l.title_italian) cardTitle = l.title_italian;
     var topBadges = '';
     if(l.is_featured) topBadges += '<span class="badge bg-feat"><span class="badge-dot feat"></span>'+t('property','featured',currentLang)+'</span>';
     if(l.is_new) topBadges += '<span class="badge-sep"></span><span class="badge bg-new"><span class="badge-dot new"></span>'+t('property','new',currentLang)+'</span>';
@@ -1528,7 +1532,7 @@ function renderListings(){
             (l.created_at ? new Date(l.created_at).toLocaleDateString('en-GB', {day:'2-digit',month:'2-digit',year:'numeric'}) : '')+
           '</span>'+
         '</div>'+
-        '<div class="card-title">'+l.title+'</div>'+
+        '<div class="card-title">'+cardTitle+'</div>'+
         '<div class="card-address">'+
           '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'+
           l.address+', '+l.city+

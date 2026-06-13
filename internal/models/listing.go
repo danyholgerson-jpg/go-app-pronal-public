@@ -70,6 +70,8 @@ type MapPin struct {
 type ListingCard struct {
 	ID         int       `json:"id"`
 	Title      string    `json:"title"`
+	TitleEnglish *string `json:"title_english,omitempty"`
+	TitleItalian *string `json:"title_italian,omitempty"`
 	Type       string    `json:"type"`
 	OfferType  string    `json:"offer_type"`
 	Price      float64   `json:"price"`
@@ -463,7 +465,7 @@ func (m *ListingModel) Search(ctx context.Context, filters map[string][]string, 
 }
 
 // cardColumns is the column list for card/grid views — a subset of Listing fields.
-const cardColumns = `l.id, l.title, l.type, l.offer_type, l.price, l.currency,
+const cardColumns = `l.id, l.title, l.title_english, l.title_italian, l.type, l.offer_type, l.price, l.currency,
 		l.rooms, l.bathrooms, l.area, l.year_built, l.kati, l.address, l.city, l.county,
 		l.lat, l.lng, l.image, l.images, l.is_featured, l.is_new, l.listed_by,
 		l.status, l.active, l.created_at`
@@ -510,9 +512,10 @@ func (m *ListingModel) SearchCards(ctx context.Context, filters map[string][]str
 		var l ListingCard
 		var yearBuilt, kati, lat, lng, image, images sql.NullString
 		var listedBy sql.NullString
+		var titleEnglish, titleItalian sql.NullString
 
 		if err := rows.Scan(
-			&l.ID, &l.Title, &l.Type, &l.OfferType, &l.Price, &l.Currency,
+			&l.ID, &l.Title, &titleEnglish, &titleItalian, &l.Type, &l.OfferType, &l.Price, &l.Currency,
 			&l.Rooms, &l.Bathrooms, &l.Area, &yearBuilt, &kati,
 			&l.Address, &l.City, &l.County,
 			&lat, &lng, &image, &images,
@@ -546,6 +549,12 @@ func (m *ListingModel) SearchCards(ctx context.Context, filters map[string][]str
 		}
 		if listedBy.Valid {
 			l.ListedBy = &listedBy.String
+		}
+		if titleEnglish.Valid {
+			l.TitleEnglish = &titleEnglish.String
+		}
+		if titleItalian.Valid {
+			l.TitleItalian = &titleItalian.String
 		}
 
 		listings = append(listings, l)

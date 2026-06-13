@@ -375,6 +375,55 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		ogImage = "https://pronaal.com/media/img/medium_img/" + imageList[0]
 	}
 
+	// Compute localized title/description for the current language
+	localizedTitle := listing.Title
+	localizedDesc := ""
+	if listing.Description != nil {
+		localizedDesc = *listing.Description
+	}
+	switch lang {
+	case "en":
+		if listing.TitleEnglish != nil && *listing.TitleEnglish != "" {
+			localizedTitle = *listing.TitleEnglish
+		}
+		if listing.DescriptionEnglish != nil && *listing.DescriptionEnglish != "" {
+			localizedDesc = *listing.DescriptionEnglish
+		}
+	case "it":
+		if listing.TitleItalian != nil && *listing.TitleItalian != "" {
+			localizedTitle = *listing.TitleItalian
+		}
+		if listing.DescriptionItalian != nil && *listing.DescriptionItalian != "" {
+			localizedDesc = *listing.DescriptionItalian
+		}
+	}
+
+	// Also expose all localized variants for client-side switching
+	listingTitles := map[string]string{
+		"sq": listing.Title,
+		"en": listing.Title,
+		"it": listing.Title,
+	}
+	listingDescs := map[string]string{
+		"sq": localizedDesc,
+		"en": localizedDesc,
+		"it": localizedDesc,
+	}
+	if listing.TitleEnglish != nil && *listing.TitleEnglish != "" {
+		listingTitles["en"] = *listing.TitleEnglish
+	}
+	if listing.TitleItalian != nil && *listing.TitleItalian != "" {
+		listingTitles["it"] = *listing.TitleItalian
+	}
+	if listing.DescriptionEnglish != nil && *listing.DescriptionEnglish != "" {
+		listingDescs["en"] = *listing.DescriptionEnglish
+	}
+	if listing.DescriptionItalian != nil && *listing.DescriptionItalian != "" {
+		listingDescs["it"] = *listing.DescriptionItalian
+	}
+	listingTitlesJSON, _ := json.Marshal(listingTitles)
+	listingDescsJSON, _ := json.Marshal(listingDescs)
+
 	sessionID := middleware.SessionIDFromRequest(r)
 	csrfToken := middleware.GetCSRFToken(sessionID)
 	middleware.SetCSRFCookie(w, sessionID)
@@ -385,6 +434,10 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		"UserID":          middleware.GetUserIDStr(r),
 		"CSRFToken":       csrfToken,
 		"Listing":         listing,
+		"LocalizedTitle":  localizedTitle,
+		"LocalizedDesc":   localizedDesc,
+		"ListingTitlesJSON": template.JS(listingTitlesJSON),
+		"ListingDescsJSON":  template.JS(listingDescsJSON),
 		"Owner":           ownerInfo,
 		"Images":          imageList,
 		"Features":        features,

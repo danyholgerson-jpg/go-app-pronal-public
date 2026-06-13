@@ -263,7 +263,7 @@
       <span class="prop-offer-chip">{{if eq .Listing.OfferType "sale"}}Në Shitje{{else}}Me Qira{{end}}</span>
       <span class="prop-date">{{.Listing.CreatedAt.Format "02 01 2006"}}</span>
     </div>
-    <h1 class="prop-title">{{.Listing.Title}}</h1>
+    <h1 class="prop-title" id="detail-title">{{.LocalizedTitle}}</h1>
     <div class="prop-price-row">
       <div class="prop-price">€{{printf "%.0f" .Listing.Price}}</div>
     </div>
@@ -281,7 +281,7 @@
     </div>
     <section class="section">
       <h2 class="section-heading">Përshkrimi</h2>
-      <p class="prop-description">{{.Listing.Description}}</p>
+      <p class="prop-description" id="detail-description">{{.LocalizedDesc}}</p>
     </section>
     {{if .Features}}<section class="section">
       <h2 class="section-heading">Karakteristikat</h2>
@@ -505,6 +505,13 @@ function switchLangDetail(lang) {
         window.I18N = translations;
         applyTranslations();
         document.documentElement.lang = lang;
+        // Swap localized title/description
+        var titles = {{.ListingTitlesJSON}};
+        var descs = {{.ListingDescsJSON}};
+        var titleEl = document.getElementById('detail-title');
+        var descEl = document.getElementById('detail-description');
+        if(titleEl && titles[lang]) titleEl.textContent = titles[lang];
+        if(descEl && descs[lang]) descEl.innerHTML = descs[lang];
       }
     })
     .catch(function(){});
