@@ -949,7 +949,7 @@
 
         function changeLang(lang) {
             var token = getCSRFToken();
-            fetch('/auth/lang', {
+            fetch('/api/lang', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
