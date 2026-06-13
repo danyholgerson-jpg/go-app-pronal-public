@@ -719,7 +719,8 @@ func min(a, b int) int {
 }
 
 // sendReviewEmail sends a post-status-update email to the listing owner after an immediate review.
-// Includes full image audit results with base64-embedded thumbnails (same as cron notifyImageAuditResults).
+// Includes full image audit results with CID-embedded thumbnails so images render
+// even when the server uses self-signed SSL or images aren't publicly accessible.
 func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 	var email, title, titleEn, titleIt string
 	db := models.GetDB()
@@ -735,7 +736,7 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 		return
 	}
 
-	// Fetch image audit results for the listing (same as cron notifyImageAuditResults)
+	// Fetch image audit results
 	rows, err := db.Query(
 		`SELECT id, media_url, audit_status, COALESCE(reason_failed, '') FROM media_manager
 		 WHERE listing_id = $1 AND avatar = false AND (status IS NULL OR status != 'to_be_deleted')
@@ -743,7 +744,12 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 	var imagesStatus []services.ImageStatus
 	var lines []string
 	var thumbBlocks []string
+	var embeddedImages []services.EmbeddedImage
 	n := 0
+	basePath := h.ImagesBasePath
+	if basePath == "" {
+		basePath = "/var/www/html/pronal"
+	}
 
 	if err == nil && rows != nil {
 		defer rows.Close()
@@ -755,7 +761,6 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 			}
 			n++
 
-			// Status label from DB (same fix as runner.go)
 			statusLabel := "not_audited"
 			switch auditStatus {
 			case "approved":
@@ -774,7 +779,6 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 				Reason:   reasonStr,
 			})
 
-			// Text line
 			line := fmt.Sprintf("Image %d: %s", n, statusLabel)
 			if statusLabel == "rejected" && reasonStr != "" {
 				line += " – " + reasonStr
@@ -786,17 +790,52 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 			thumbPath = strings.Replace(thumbPath, "media/img/original_img/", "media/img/thumb/", 1)
 			thumbPath = strings.Replace(thumbPath, "media/img/medium_img/", "media/img/thumb/", 1)
 
-			// Use server URL for thumb image (avoids SMTP line-length corruption of base64)
-			baseURL := strings.TrimRight(h.AppURL, "/")
-			imgURL := baseURL + "/" + thumbPath
-			imgURL = strings.ReplaceAll(imgURL, "&", "&amp;")
-			imgURL = strings.ReplaceAll(imgURL, "<", "&lt;")
-			imgURL = strings.ReplaceAll(imgURL, ">", "&gt;")
-			imgTag := `<img src="` + imgURL + `" width="80" height="80" ` +
-				`style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" ` +
-				`alt="Image ` + fmt.Sprintf("%d", n) + `" />`
+			// Read the actual thumbnail file and embed it as CID
+			filePath := filepath.Join(basePath, thumbPath)
+			imgData, readErr := os.ReadFile(filePath)
+			cid := fmt.Sprintf("img%d", n)
 
-			// HTML escaping helper
+			// Detect mime type from extension
+			mimeType := "image/jpeg"
+			ext := strings.ToLower(filepath.Ext(fName))
+			switch ext {
+			case ".png":
+				mimeType = "image/png"
+			case ".gif":
+				mimeType = "image/gif"
+			case ".webp":
+				mimeType = "image/webp"
+			}
+
+			if readErr == nil && len(imgData) > 0 {
+				embeddedImages = append(embeddedImages, services.EmbeddedImage{
+					CID:      cid,
+					MimeType: mimeType,
+					Filename: fName,
+					Data:     imgData,
+				})
+			} else {
+				slog.Warn("sendReviewEmail: cannot read thumb file for CID embed, hotlinking instead",
+					"path", filePath, "error", readErr)
+			}
+
+			// Build thumb block: use CID if embedded, otherwise fall back to hotlink URL
+			var imgTag string
+			if readErr == nil && len(imgData) > 0 {
+				imgTag = `<img src="cid:` + cid + `" width="80" height="80" ` +
+					`style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" ` +
+					`alt="Image ` + fmt.Sprintf("%d", n) + `" />`
+			} else {
+				baseURL := strings.TrimRight(h.AppURL, "/")
+				hotlinkURL := baseURL + "/" + thumbPath
+				hotlinkURL = strings.ReplaceAll(hotlinkURL, "&", "&amp;")
+				hotlinkURL = strings.ReplaceAll(hotlinkURL, "<", "&lt;")
+				hotlinkURL = strings.ReplaceAll(hotlinkURL, ">", "&gt;")
+				imgTag = `<img src="` + hotlinkURL + `" width="80" height="80" ` +
+					`style="object-fit:cover;border-radius:6px;display:block;border:1px solid #e5e7eb" ` +
+					`alt="Image ` + fmt.Sprintf("%d", n) + `" />`
+			}
+
 			esc := func(s string) string {
 				s = strings.ReplaceAll(s, "&", "&amp;")
 				s = strings.ReplaceAll(s, "<", "&lt;")
@@ -835,10 +874,17 @@ func (h *AIHandler) sendReviewEmail(listingID int, status, reason string) {
 	}
 
 	listingURL := strings.TrimRight(h.AppURL, "/") + "/property/" + fmt.Sprintf("%d", listingID)
-	appBaseURL := strings.TrimRight(h.AppURL, "/")
-	if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, appBaseURL); sendErr != nil {
-		slog.Error("sendReviewEmail: send error", "listing_id", listingID, "error", sendErr)
+	if len(embeddedImages) > 0 {
+		if sendErr := h.EmailService.SendPostStatusUpdateEmbedded(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, embeddedImages); sendErr != nil {
+			slog.Error("sendReviewEmail: send error (CID)", "listing_id", listingID, "error", sendErr)
+		} else {
+			slog.Info("sendReviewEmail: sent with CID", "listing_id", listingID, "status", status, "email", email, "images", n)
+		}
 	} else {
-		slog.Info("sendReviewEmail: sent", "listing_id", listingID, "status", status, "email", email, "images", n)
+		if sendErr := h.EmailService.SendPostStatusUpdate(email, title, titleEn, titleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs, strings.TrimRight(h.AppURL, "/")); sendErr != nil {
+			slog.Error("sendReviewEmail: send error (hotlink)", "listing_id", listingID, "error", sendErr)
+		} else {
+			slog.Info("sendReviewEmail: sent (hotlink)", "listing_id", listingID, "status", status, "email", email, "images", n)
+		}
 	}
 }

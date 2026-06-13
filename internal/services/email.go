@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"fmt"
 	"net/smtp"
 	"net/url"
@@ -20,6 +21,14 @@ type ImageStatus struct {
 	FileName string
 	Status   string
 	Reason   string
+}
+
+// EmbeddedImage holds data for an image embedded inline in an email via CID.
+type EmbeddedImage struct {
+	CID      string // content-id (e.g. "img1")
+	MimeType string // e.g. "image/jpeg"
+	Filename string // e.g. "image1.jpg"
+	Data     []byte // raw file data
 }
 
 // EmailService handles all email sending operations.
@@ -698,6 +707,248 @@ func (s *EmailService) sendContactEmailSMTP(to, replyTo, subject, bodyPlain, bod
 	}
 
 	return client.Quit()
+}
+
+// sendEmailSMTPWithCidImages sends an email with inline embedded images (CID references).
+// Uses multipart/related MIME structure so images display in the email body directly.
+func (s *EmailService) sendEmailSMTPWithCidImages(to, subject, bodyPlain, bodyHTML string, images []EmbeddedImage) error {
+	cfg := s.cfg
+	if !cfg.SMTPEnabled {
+		return nil
+	}
+	pass := cfg.SMTPPass
+	if len(pass) != 16 && len(pass) < 20 {
+		return fmt.Errorf("email: invalid SMTP password length (%d): use a Gmail App Password (16 characters) or a password with at least 20 characters", len(pass))
+	}
+
+	relBoundary := fmt.Sprintf("pronal-related-%d", time.Now().UnixNano())
+	altBoundary := fmt.Sprintf("pronal-alt-%d", time.Now().UnixNano())
+
+	var msg bytes.Buffer
+	headers := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"%s\"; type=\"multipart/alternative\"\r\n\r\n",
+		cfg.SMTPFrom, to, subject, relBoundary)
+	msg.WriteString(headers)
+
+	// multipart/alternative part (plain + html)
+	msg.WriteString(fmt.Sprintf("--%s\r\n", relBoundary))
+	msg.WriteString(fmt.Sprintf("Content-Type: multipart/alternative; boundary=\"%s\"\r\n\r\n", altBoundary))
+
+	msg.WriteString(fmt.Sprintf("--%s\r\n", altBoundary))
+	msg.WriteString("Content-Type: text/plain; charset=\"UTF-8\"\r\n\r\n")
+	msg.WriteString(bodyPlain)
+	msg.WriteString("\r\n")
+
+	if bodyHTML != "" {
+		msg.WriteString(fmt.Sprintf("--%s\r\n", altBoundary))
+		msg.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n\r\n")
+		msg.WriteString(bodyHTML)
+		msg.WriteString("\r\n")
+	}
+	msg.WriteString(fmt.Sprintf("--%s--\r\n", altBoundary))
+
+	// Inline image attachments
+	for i, img := range images {
+		if len(img.Data) == 0 {
+			continue
+		}
+		cid := img.CID
+		if cid == "" {
+			cid = fmt.Sprintf("img%d", i+1)
+		}
+		mimeType := img.MimeType
+		if mimeType == "" {
+			mimeType = "image/jpeg"
+		}
+		encoded := base64.StdEncoding.EncodeToString(img.Data)
+		msg.WriteString(fmt.Sprintf("\r\n--%s\r\n", relBoundary))
+		msg.WriteString(fmt.Sprintf("Content-Type: %s\r\n", mimeType))
+		msg.WriteString("Content-Transfer-Encoding: base64\r\n")
+		msg.WriteString(fmt.Sprintf("Content-ID: <%s>\r\n", cid))
+		msg.WriteString(fmt.Sprintf("Content-Disposition: inline\r\n\r\n"))
+		// Write base64 in lines of 76 chars
+		for i := 0; i < len(encoded); i += 76 {
+			end := i + 76
+			if end > len(encoded) {
+				end = len(encoded)
+			}
+			msg.WriteString(encoded[i:end])
+			msg.WriteString("\r\n")
+		}
+	}
+	msg.WriteString(fmt.Sprintf("\r\n--%s--\r\n", relBoundary))
+
+	// SMTP connection (same as sendEmailSMTP)
+	addr := cfg.SMTPHost + ":" + cfg.SMTPPort
+	var client *smtp.Client
+	var err error
+	if cfg.SMTPPort == "465" {
+		tlsConfig := &tls.Config{ServerName: cfg.SMTPHost}
+		conn, tlsErr := tls.Dial("tcp", addr, tlsConfig)
+		if tlsErr != nil {
+			return fmt.Errorf("email: tls dial: %w", tlsErr)
+		}
+		client, err = smtp.NewClient(conn, cfg.SMTPHost)
+		if err != nil {
+			conn.Close()
+			return fmt.Errorf("email: smtp client: %w", err)
+		}
+	} else {
+		client, err = smtp.Dial(addr)
+		if err != nil {
+			return fmt.Errorf("email: smtp dial: %w", err)
+		}
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			tlsConfig := &tls.Config{ServerName: cfg.SMTPHost}
+			if err = client.StartTLS(tlsConfig); err != nil {
+				client.Close()
+				return fmt.Errorf("email: starttls: %w", err)
+			}
+		}
+	}
+	defer client.Close()
+	if cfg.SMTPUser != "" {
+		auth := smtp.PlainAuth("", cfg.SMTPUser, cfg.SMTPPass, cfg.SMTPHost)
+		if err = client.Auth(auth); err != nil {
+			return fmt.Errorf("email: auth: %w", err)
+		}
+	}
+	fromAddr := cfg.SMTPUser
+	if cfg.SMTPFrom != "" {
+		if idx := strings.Index(cfg.SMTPFrom, "<"); idx >= 0 {
+			if end := strings.Index(cfg.SMTPFrom, ">"); end > idx {
+				fromAddr = cfg.SMTPFrom[idx+1 : end]
+			}
+		} else if strings.Contains(cfg.SMTPFrom, "@") {
+			fromAddr = cfg.SMTPFrom
+		}
+	}
+	if err = client.Mail(fromAddr); err != nil {
+		return fmt.Errorf("email: mail from: %w", err)
+	}
+	if err = client.Rcpt(to); err != nil {
+		return fmt.Errorf("email: rcpt to: %w", err)
+	}
+	w, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("email: data: %w", err)
+	}
+	_, err = w.Write(msg.Bytes())
+	if err != nil {
+		return fmt.Errorf("email: write body: %w", err)
+	}
+	if err = w.Close(); err != nil {
+		return fmt.Errorf("email: close body: %w", err)
+	}
+	return client.Quit()
+}
+
+// SendPostStatusUpdateEmbedded sends a post status update email with images embedded inline (CID).
+// Same as SendPostStatusUpdate but embeds image data as inline attachments instead of hotlinking.
+// The imagesWithThumbs HTML should reference images via <img src=\"cid:img1\"> etc.
+func (s *EmailService) SendPostStatusUpdateEmbedded(to, listingTitle, listingTitleEn, listingTitleIt, status, reason, listingURL, imagesStatusList, imagesWithThumbs string, embeddedImages []EmbeddedImage) error {
+	langs := []string{"al", "en", "it"}
+	lastErr := fmt.Errorf("no templates found for any language")
+
+	for _, lang := range langs {
+		langTitle := listingTitle
+		if lang == "en" && listingTitleEn != "" {
+			langTitle = listingTitleEn
+		} else if lang == "it" && listingTitleIt != "" {
+			langTitle = listingTitleIt
+		} else if lang == "al" && listingTitle != "" {
+			langTitle = listingTitle
+		}
+		if langTitle == "" {
+			langTitle = listingTitle
+		}
+		if langTitle == "" {
+			langTitle = listingTitleEn
+		}
+		if langTitle == "" {
+			langTitle = "Untitled"
+		}
+
+		slug := "post_status_update_" + lang
+		if status == "accepted" {
+			slug = "post_status_update_with_link_" + lang
+		}
+
+		data := map[string]string{
+			"ListingTitle":       langTitle,
+			"Status":             status,
+			"Reason":             reason,
+			"ListingURL":         listingURL,
+			"AppName":            "PronaAL",
+			"AppURL":             s.cfg.AppURL,
+			"Year":               fmt.Sprintf("%d", time.Now().Year()),
+			"images_status_list": imagesStatusList,
+			"images_with_thumbs": imagesWithThumbs,
+		}
+		if status == "accepted" && listingURL != "" {
+			data["listing_url"] = listingURL
+		}
+		subject, bodyPlain, bodyHTML, err := s.loadTemplate(context.Background(), slug, lang, data)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		// Inject images with CID refs into fallback templates (DB templates already have {{images_with_thumbs}})
+		if imagesWithThumbs != "" {
+			if strings.Contains(bodyHTML, "{{images_with_thumbs}}") {
+				bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+			} else {
+				if idx := strings.LastIndex(bodyHTML, "</div>"); idx >= 0 {
+					bodyHTML = bodyHTML[:idx] + imagesWithThumbs + bodyHTML[idx:]
+				} else {
+					bodyHTML += imagesWithThumbs
+				}
+			}
+		}
+		return s.sendEmailSMTPWithCidImages(to, subject, bodyPlain, bodyHTML, embeddedImages)
+	}
+
+	// Fallback templates
+	fallbacks := map[string]struct {
+		subject   string
+		bodyPlain string
+		bodyHTML  string
+	}{
+		"en": {
+			subject:   "Listing Status Update - PronaAL",
+			bodyPlain: fmt.Sprintf("Your listing \"%s\" has been updated.\n\nStatus: %s\n%s\n%s\n\nImages:\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL, imagesStatusList),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Listing Status Update</h2><p>Your listing <strong>%s</strong> has been updated.</p><p>Status: <strong>%s</strong></p><p>%s</p><p><a href='%s'>View Listing</a></p><div style='margin-top:16px;'>{{images_with_thumbs}}</div><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+		"al": {
+			subject:   "Përditësim i statusit të pronës - PronaAL",
+			bodyPlain: fmt.Sprintf("Prona juaj \"%s\" është përditësuar.\n\nStatusi: %s\n%s\n%s\n\nImages:\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL, imagesStatusList),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Përditësim i statusit të pronës</h2><p>Prona juaj <strong>%s</strong> është përditësuar.</p><p>Statusi: <strong>%s</strong></p><p>%s</p><p><a href='%s'>Shiko Pronen</a></p><div style='margin-top:16px;'>{{images_with_thumbs}}</div><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+		"it": {
+			subject:   "Aggiornamento stato annuncio - PronaAL",
+			bodyPlain: fmt.Sprintf("Il tuo annuncio \"%s\" è stato aggiornato.\n\nStato: %s\n%s\n%s\n\nImages:\n%s\n\n— PronaAL", listingTitle, status, reason, listingURL, imagesStatusList),
+			bodyHTML:  fmt.Sprintf("<div style='font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;'><h2>Aggiornamento stato annuncio</h2><p>Il tuo annuncio <strong>%s</strong> è stato aggiornato.</p><p>Stato: <strong>%s</strong></p><p>%s</p><p><a href='%s'>Visualizza Annuncio</a></p><div style='margin-top:16px;'>{{images_with_thumbs}}</div><hr><p style='color:#999;font-size:12px;'>PronaAL</p></div>", listingTitle, status, reason, listingURL),
+		},
+	}
+	for _, lang := range langs {
+		fb, ok := fallbacks[lang]
+		if !ok {
+			continue
+		}
+		bodyHTML := fb.bodyHTML
+		if imagesWithThumbs != "" {
+			if strings.Contains(bodyHTML, "{{images_with_thumbs}}") {
+				bodyHTML = strings.ReplaceAll(bodyHTML, "{{images_with_thumbs}}", imagesWithThumbs)
+			} else {
+				if idx := strings.LastIndex(bodyHTML, "</div>"); idx >= 0 {
+					bodyHTML = bodyHTML[:idx] + imagesWithThumbs + bodyHTML[idx:]
+				} else {
+					bodyHTML += imagesWithThumbs
+				}
+			}
+		}
+		return s.sendEmailSMTPWithCidImages(to, fb.subject, fb.bodyPlain, bodyHTML, embeddedImages)
+	}
+	return fmt.Errorf("post status update: %w", lastErr)
 }
 
 // compile-time interface check

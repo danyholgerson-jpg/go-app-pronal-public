@@ -65,7 +65,7 @@ func Load() *Config {
 		SMTPPass:             getEnv("SMTP_PASS", ""),
 		SMTPFrom:             getEnv("SMTP_FROM", "PronaAL <noreply@pronal.al>"),
 		AppEnv:               getEnv("APP_ENV", "development"),
-		AppURL:               getEnv("APP_URL", "http://danyai.ddns.net:5050"),
+		AppURL:               getEnv("APP_URL", ""),
 		PhpBaseURL:           getEnv("PHP_BASE_URL", "http://localhost:9090/pronal"),
 		NexaPayAPIKey:        getEnv("NEXAPAY_API_KEY", ""),
 		NexaPayWebhookSecret: getEnv("NEXAPAY_WEBHOOK_SECRET", ""),
