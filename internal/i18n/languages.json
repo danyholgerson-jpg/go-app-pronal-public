@@ -1986,6 +1986,166 @@
             "en": "Not enough credits. Each post costs 1 credit. ",
             "sq": "Nuk keni kredite të mjaftueshme. Çdo postim kushton 1 kredit. ",
             "it": "Crediti insufficienti. Ogni annuncio costa 1 credito. "
+        },
+        "navProfile": {
+            "en": "Profile",
+            "sq": "Profili",
+            "it": "Profilo"
+        },
+        "navCreateAgency": {
+            "en": "Create Agency",
+            "sq": "Krijo Agjenci",
+            "it": "Crea Agenzia"
+        },
+        "navRequestMembership": {
+            "en": "Request Membership",
+            "sq": "Kërko Anëtarësi",
+            "it": "Richiedi Adesione"
+        },
+        "navFavorites": {
+            "en": "Favorites",
+            "sq": "Të preferuarat",
+            "it": "Preferiti"
+        },
+        "navBalance": {
+            "en": "Balance",
+            "sq": "Bilanci",
+            "it": "Saldo"
+        },
+        "mobileTagline": {
+            "en": "Properties",
+            "sq": "Prona",
+            "it": "Proprietà"
+        },
+        "confirm": {
+            "en": "Confirm",
+            "sq": "Konfirmo",
+            "it": "Conferma"
+        },
+        "accountSecurity": {
+            "en": "Account Security",
+            "sq": "Siguria e llogarisë",
+            "it": "Sicurezza account"
+        },
+        "newPassword": {
+            "en": "New Password",
+            "sq": "Fjalëkalimi i ri",
+            "it": "Nuova password"
+        },
+        "confirmNewPassword": {
+            "en": "Confirm New Password",
+            "sq": "Konfirmo fjalëkalimin e ri",
+            "it": "Conferma nuova password"
+        },
+        "passwordMinLength": {
+            "en": "Minimum 8 characters",
+            "sq": "Minimum 8 karaktere",
+            "it": "Minimo 8 caratteri"
+        },
+        "confirmPwPlaceholder": {
+            "en": "Re-enter new password",
+            "sq": "Rishkruaj fjalëkalimin e ri",
+            "it": "Reinserisci nuova password"
+        },
+        "showPassword": {
+            "en": "Show password",
+            "sq": "Shiko fjalëkalimin",
+            "it": "Mostra password"
+        },
+        "sendCode": {
+            "en": "Send Code",
+            "sq": "Dërgo kod",
+            "it": "Invia codice"
+        },
+        "bio": {
+            "en": "Bio",
+            "sq": "Bio",
+            "it": "Bio"
+        },
+        "bioPlaceholder": {
+            "en": "A few words about yourself...",
+            "sq": "Pak fjalë për veten...",
+            "it": "Qualche parola su di te..."
+        },
+        "private": {
+            "en": "Private",
+            "sq": "Privat",
+            "it": "Privato"
+        },
+        "agent": {
+            "en": "Agent",
+            "sq": "Agjent",
+            "it": "Agente"
+        },
+        "emailVerified": {
+            "en": "Email verified",
+            "sq": "Email i verifikuar",
+            "it": "Email verificata"
+        },
+        "emailUnverified": {
+            "en": "Email unverified",
+            "sq": "Email i paverifikuar",
+            "it": "Email non verificata"
+        },
+        "unverified": {
+            "en": "Unverified",
+            "sq": "I paverifikuar",
+            "it": "Non verificato"
+        },
+        "phoneLabel": {
+            "en": "Phone Number",
+            "sq": "Numri i Telefonit",
+            "it": "Numero di telefono"
+        },
+        "phonePlaceholder": {
+            "en": "+355 6X XXX XXXX",
+            "sq": "+355 6X XXX XXXX",
+            "it": "+355 6X XXX XXXX"
+        },
+        "otherOptions": {
+            "en": "Other Options",
+            "sq": "Opsione të Tjera",
+            "it": "Altre Opzioni"
+        },
+        "becomeAgent": {
+            "en": "Become Agent",
+            "sq": "Bëhu agjent",
+            "it": "Diventa agente"
+        },
+        "upgradeDesc": {
+            "en": "Switch to an agent account to post properties and manage clients.",
+            "sq": "Kalo në llogari agjenti për të postuar prona dhe menaxhuar klientë.",
+            "it": "Passa a un account agente per pubblicare proprietà e gestire clienti."
+        },
+        "deleteMyAccount": {
+            "en": "Delete my account",
+            "sq": "Fshi llogarinë time",
+            "it": "Elimina il mio account"
+        },
+        "deleteWarning": {
+            "en": "This action is irreversible. All your data will be permanently deleted.",
+            "sq": "Ky veprim është i pakthyeshëm. Të gjitha të dhënat do të fshihen përgjithmonë.",
+            "it": "Questa azione è irreversibile. Tutti i dati verranno eliminati permanentemente."
+        },
+        "deleteAccount": {
+            "en": "Delete Account",
+            "sq": "Fshi llogarinë",
+            "it": "Elimina account"
+        },
+        "rejected": {
+            "en": "Rejected",
+            "sq": "Refuzuar",
+            "it": "Rifiutato"
+        },
+        "immediateReview": {
+            "en": "Immediate review",
+            "sq": "Rishikim i menjëhershëm",
+            "it": "Revisione immediata"
+        },
+        "changePhoto": {
+            "en": "Change photo",
+            "sq": "Ndrysho foton",
+            "it": "Cambia foto"
         }
     },
     "buyCredits": {

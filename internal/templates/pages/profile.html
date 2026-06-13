@@ -1,6 +1,22 @@
 {{define "content"}}
 {{$initials := .Initials}}
 {{$isPrivate := eq .User.UserType "private"}}
+<script>
+var PROFILE_I18N = {
+  sending: '{{t "dashboard" "sending" .Lang}}',
+  verify: '{{t "dashboard" "verify" .Lang}}',
+  confirm: '{{t "dashboard" "confirm" .Lang}}',
+  sendCodeVerification: '{{t "dashboard" "sendCode" .Lang}}',
+  verifying: '{{t "dashboard" "sending" .Lang}}',
+  passwordChanged: '{{t "dashboard" "profileUpdateSuccess" .Lang}}',
+  becomeAgent: '{{t "dashboard" "becomeAgent" .Lang}}',
+  deleteAccount: '{{t "dashboard" "deleteAccount" .Lang}}',
+  deleteFailed: '{{t "dashboard" "failedToDeleteAccount" .Lang}}',
+  emailUnverifiedAlert: '{{t "dashboard" "emailUnverified" .Lang}}',
+  deleteConfirm: '{{t "dashboard" "confirmPopupDelete" .Lang}}',
+  passwordMinError: '{{t "dashboard" "passwordMinLength" .Lang}}'
+};
+</script>
 <style>
 /* ── Profile page styles — scoped via .profile-page ──── */
 .profile-page { --pp-gap: 18px; }
@@ -200,7 +216,7 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
             {{else}}
             <div class="pp-avatar-circle">{{$initials}}</div>
             {{end}}
-            <label for="avatar-upload" class="pp-avatar-edit" title="Ndrysho foton">
+            <label for="avatar-upload" class="pp-avatar-edit" title="{{t "dashboard" "changePhoto" .Lang}}">
               <i data-lucide="camera" style="width:12px;height:12px;"></i>
             </label>
             <input type="file" id="avatar-upload" name="avatar" accept="image/*" style="display:none;" />
@@ -209,13 +225,13 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
           <div style="position:relative;display:inline-flex;margin-top:6px;">
             <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#EF4444;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="var t=this.nextElementSibling;t.style.display='block';t.style.left='auto';t.style.right='0';t.style.transform='none'" onmouseleave="this.nextElementSibling.style.display='none'">!</span>
             <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
-              Refuzuar
+              {{t "dashboard" "rejected" .Lang}}
             </span>
           </div>
           {{else if and .User.AvatarLink (eq .AvatarStatus "")}}
           <div style="position:relative;display:inline-flex;margin-top:6px;">
             <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#FBBF24;color:#fff;font-size:10px;font-weight:700;cursor:pointer;" onmouseenter="this.nextElementSibling.style.display='block'" onmouseleave="this.nextElementSibling.style.display='none'" onclick="var e=this;e.style.opacity='0.5';fetch('/cron/audit-images').then(function(){location.reload()}).catch(function(){location.reload()})">?</span>
-            <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">Immediate review</span>
+            <span style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#1F2937;color:#fff;font-size:11px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:10;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">{{t "dashboard" "immediateReview" .Lang}}</span>
           </div>
           {{end}}
           <div class="pp-avatar-info">
@@ -223,14 +239,14 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
             <div class="pp-avatar-email">{{.User.Email}}</div>
             <div class="pp-pills">
               {{if $isPrivate}}
-              <span class="pp-pill pp-pill-private"><i data-lucide="user" style="width:10px;height:10px;"></i>Privat</span>
+              <span class="pp-pill pp-pill-private"><i data-lucide="user" style="width:10px;height:10px;"></i>{{t "dashboard" "private" .Lang}}</span>
               {{else}}
-              <span class="pp-pill pp-pill-agent"><i data-lucide="briefcase" style="width:10px;height:10px;"></i>Agjent</span>
+              <span class="pp-pill pp-pill-agent"><i data-lucide="briefcase" style="width:10px;height:10px;"></i>{{t "dashboard" "agent" .Lang}}</span>
               {{end}}
               {{if .User.EmailVerified}}
-              <span class="pp-pill pp-pill-verified"><i data-lucide="check-circle" style="width:10px;height:10px;"></i>Email i verifikuar</span>
+              <span class="pp-pill pp-pill-verified"><i data-lucide="check-circle" style="width:10px;height:10px;"></i>{{t "dashboard" "emailVerified" .Lang}}</span>
               {{else}}
-              <span class="pp-pill pp-pill-unverified"><i data-lucide="alert-circle" style="width:10px;height:10px;"></i>Email i paverifikuar</span>
+              <span class="pp-pill pp-pill-unverified"><i data-lucide="alert-circle" style="width:10px;height:10px;"></i>{{t "dashboard" "emailUnverified" .Lang}}</span>
               {{end}}
             </div>
           </div>
@@ -239,50 +255,50 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
         <div class="pp-form-body">
           <div class="pp-grid-2">
             <div class="pp-fg">
-              <label class="pp-fl" for="first_name">Emri</label>
+              <label class="pp-fl" for="first_name">{{t "dashboard" "firstName" .Lang}}</label>
               <input class="pp-fi" type="text" id="first_name" name="first_name" value="{{.User.FirstName}}" required />
             </div>
             <div class="pp-fg">
-              <label class="pp-fl" for="last_name">Mbiemri</label>
+              <label class="pp-fl" for="last_name">{{t "dashboard" "lastName" .Lang}}</label>
               <input class="pp-fi" type="text" id="last_name" name="last_name" value="{{.User.LastName}}" required />
             </div>
           </div>
 
           <div class="pp-grid-2" style="margin-bottom:6px">
             <div class="pp-fg">
-              <label class="pp-fl" for="email">Email</label>
+              <label class="pp-fl" for="email">{{t "dashboard" "email" .Lang}}</label>
               <input class="pp-fi" type="email" id="email" name="email" value="{{.User.Email}}" />
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
                 {{if .User.EmailVerified}}
-                <div class="pp-field-hint pp-hint-verified"><i data-lucide="check-circle" style="width:12px;height:12px;"></i>I verifikuar</div>
+                <div class="pp-field-hint pp-hint-verified"><i data-lucide="check-circle" style="width:12px;height:12px;"></i>{{t "dashboard" "verified" .Lang}}</div>
                 {{else}}
-                <div class="pp-field-hint pp-hint-unverified"><i data-lucide="alert-circle" style="width:12px;height:12px;"></i>I paverifikuar</div>
-                <button type="button" class="btn btn-sm" id="btn-send-email-verification" style="padding:4px 12px;font-size:11px;background:var(--brand);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">Verifiko</button>
+                <div class="pp-field-hint pp-hint-unverified"><i data-lucide="alert-circle" style="width:12px;height:12px;"></i>{{t "dashboard" "unverified" .Lang}}</div>
+                <button type="button" class="btn btn-sm" id="btn-send-email-verification" style="padding:4px 12px;font-size:11px;background:var(--brand);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">{{t "dashboard" "verify" .Lang}}</button>
                 {{end}}
               </div>
               {{if not .User.EmailVerified}}
               <div id="pp-email-otp-wrap" style="display:none;margin-top:8px;">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <input type="text" id="email-otp-input" maxlength="6" placeholder="000000" style="width:90px;text-align:center;font-size:16px;letter-spacing:3px;padding:6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text-primary);" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
-                  <button type="button" class="btn btn-sm" id="btn-verify-email-otp" style="padding:6px 12px;font-size:11px;background:var(--success);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">Konfirmo</button>
+                  <button type="button" class="btn btn-sm" id="btn-verify-email-otp" style="padding:6px 12px;font-size:11px;background:var(--success);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">{{t "dashboard" "confirm" .Lang}}</button>
                 </div>
                 <div id="email-otp-error" style="display:none;margin-top:4px;font-size:11px;color:var(--danger);"></div>
               </div>
               {{end}}
             </div>
             <div class="pp-fg">
-              <label class="pp-fl" for="phone">Numri i Telefonit</label>
-              <input class="pp-fi" type="tel" id="phone" name="phone" value="{{.User.MobilePhone}}" placeholder="+355 6X XXX XXXX" />
+              <label class="pp-fl" for="phone">{{t "dashboard" "phoneLabel" .Lang}}</label>
+              <input class="pp-fi" type="tel" id="phone" name="phone" value="{{.User.MobilePhone}}" placeholder="{{t "dashboard" "phonePlaceholder" .Lang}}" />
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
                 {{if .User.MobilePhoneVerified}}
-                <div class="pp-field-hint pp-hint-verified"><i data-lucide="check-circle" style="width:12px;height:12px;"></i>I verifikuar</div>
+                <div class="pp-field-hint pp-hint-verified"><i data-lucide="check-circle" style="width:12px;height:12px;"></i>{{t "dashboard" "verified" .Lang}}</div>
                 {{else}}
-                <div class="pp-field-hint pp-hint-unverified"><i data-lucide="alert-circle" style="width:12px;height:12px;"></i>I paverifikuar</div>
+                <div class="pp-field-hint pp-hint-unverified"><i data-lucide="alert-circle" style="width:12px;height:12px;"></i>{{t "dashboard" "unverified" .Lang}}</div>
                 {{end}}
                 <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none;">
                   <input type="checkbox" name="has_whatsapp" value="1" {{if .User.HasWhatsApp}}checked{{end}} style="width:14px;height:14px;cursor:pointer;" />
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366" style="vertical-align:-2px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                  WhatsApp
+                  {{t "agent" "whatsapp" .Lang}}
                 </label>
               </div>
             </div>
@@ -290,18 +306,18 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
 
           <div class="pp-grid-2 pp-full" style="margin-bottom:18px;">
             <div class="pp-fg">
-              <label class="pp-fl" for="bio">Bio</label>
-              <textarea class="pp-fi" id="bio" name="bio" rows="3" placeholder="Pak fjalë për veten...">{{if .User.Bio}}{{.User.Bio}}{{end}}</textarea>
+              <label class="pp-fl" for="bio">{{t "dashboard" "bio" .Lang}}</label>
+              <textarea class="pp-fi" id="bio" name="bio" rows="3" placeholder="{{t "dashboard" "bioPlaceholder" .Lang}}">{{if .User.Bio}}{{.User.Bio}}{{end}}</textarea>
             </div>
           </div>
 
           <div class="pp-actions">
             <button type="submit" class="btn btn-primary" style="gap:6px;">
               <i data-lucide="save" style="width:14px;height:14px;"></i>
-              Ruaj ndryshimet
+              {{t "dashboard" "saveChanges" .Lang}}
             </button>
             <button type="button" class="btn btn-outline" id="btn-cancel-profile" onclick="ppCancelEdit()">
-              Anulo
+              {{t "dashboard" "cancel" .Lang}}
             </button>
           </div>
         </div>
@@ -312,7 +328,7 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
     <div class="pp-card">
       <div class="pp-card-hd" onclick="ppToggleCollapse('pp-pw-collapse', this)">
         <div class="pp-card-hd-icon"><i data-lucide="shield-check" style="width:14px;height:14px;"></i></div>
-        <div class="pp-card-hd-title">Siguria e llogarisë</div>
+        <div class="pp-card-hd-title">{{t "dashboard" "accountSecurity" .Lang}}</div>
         <i data-lucide="chevron-down" class="pp-chevron" style="width:16px;height:16px;"></i>
       </div>
       <div id="pp-pw-collapse" class="pp-collapse-wrap pp-closed">
@@ -320,19 +336,19 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
           <form id="pp-password-form">
           <div class="pp-grid-2">
             <div class="pp-fg">
-              <label class="pp-fl" for="pp-new-pw">Fjalëkalimi i ri</label>
+              <label class="pp-fl" for="pp-new-pw">{{t "dashboard" "newPassword" .Lang}}</label>
               <div class="pp-pw-wrap">
-                <input class="pp-fi" type="password" id="pp-new-pw" name="new_password" placeholder="Minimum 8 karaktere" />
-                <button type="button" class="pp-pw-toggle" onclick="ppTogglePw('pp-new-pw', this)" tabindex="-1" aria-label="Shiko fjalëkalimin">
+                <input class="pp-fi" type="password" id="pp-new-pw" name="new_password" placeholder="{{t "dashboard" "passwordMinLength" .Lang}}" />
+                <button type="button" class="pp-pw-toggle" onclick="ppTogglePw('pp-new-pw', this)" tabindex="-1" aria-label="{{t "dashboard" "showPassword" .Lang}}">
                   <i data-lucide="eye" style="width:16px;height:16px;"></i>
                 </button>
               </div>
             </div>
             <div class="pp-fg">
-              <label class="pp-fl" for="pp-confirm-pw">Konfirmo fjalëkalimin e ri</label>
+              <label class="pp-fl" for="pp-confirm-pw">{{t "dashboard" "confirmNewPassword" .Lang}}</label>
               <div class="pp-pw-wrap">
-                <input class="pp-fi" type="password" id="pp-confirm-pw" name="confirm_password" placeholder="Rishkruaj fjalëkalimin e ri" />
-                <button type="button" class="pp-pw-toggle" onclick="ppTogglePw('pp-confirm-pw', this)" tabindex="-1" aria-label="Shiko fjalëkalimin">
+                <input class="pp-fi" type="password" id="pp-confirm-pw" name="confirm_password" placeholder="{{t "dashboard" "confirmPwPlaceholder" .Lang}}" />
+                <button type="button" class="pp-pw-toggle" onclick="ppTogglePw('pp-confirm-pw', this)" tabindex="-1" aria-label="{{t "dashboard" "showPassword" .Lang}}">
                   <i data-lucide="eye" style="width:16px;height:16px;"></i>
                 </button>
               </div>
@@ -341,13 +357,13 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" id="btn-send-pw-otp" style="gap:6px;">
               <i data-lucide="mail" style="width:14px;height:14px;"></i>
-              Dërgo kod
+              {{t "dashboard" "sendCode" .Lang}}
             </button>
           </div>
           <div id="pp-pw-otp-wrap" style="display:none;margin-top:12px;">
             <div style="display:flex;align-items:center;gap:6px;">
               <input type="text" id="pp-pw-otp-input" maxlength="6" placeholder="000000" style="width:100px;text-align:center;font-size:18px;letter-spacing:4px;padding:8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text-primary);" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" />
-              <button type="button" class="btn btn-sm" id="btn-verify-pw-otp" style="padding:8px 16px;font-size:12px;background:var(--success);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">Konfirmo</button>
+              <button type="button" class="btn btn-sm" id="btn-verify-pw-otp" style="padding:8px 16px;font-size:12px;background:var(--success);color:white;border:none;border-radius:var(--radius-full);cursor:pointer;">{{t "dashboard" "confirm" .Lang}}</button>
             </div>
           </div>
           <div id="pp-pw-msg" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:500;"></div>
@@ -361,7 +377,7 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
     <div class="pp-danger-zone">
       <div class="pp-dz-hd" onclick="ppToggleCollapse('pp-dz-collapse', this)">
         <i data-lucide="alert-triangle" style="width:16px;height:16px;color:var(--s-rejected-t);flex-shrink:0;"></i>
-        <div class="pp-dz-title" style="flex:1;">Opsione të Tjera</div>
+        <div class="pp-dz-title" style="flex:1;">{{t "dashboard" "otherOptions" .Lang}}</div>
         <i data-lucide="chevron-down" class="pp-chevron" style="width:16px;height:16px;color:var(--s-rejected-t);"></i>
       </div>
       <div id="pp-dz-collapse" class="pp-collapse-wrap pp-closed">
@@ -370,26 +386,26 @@ html.dark .pp-tog-knob { transform: translateX(11px); }
           <div class="pp-dz-item-info">
             <div class="pp-dz-item-label">
               <i data-lucide="trending-up" style="width:14px;height:14px;color:var(--brand);vertical-align:-2px;margin-right:6px;"></i>
-              Bëhu agjent
+              {{t "dashboard" "becomeAgent" .Lang}}
             </div>
-            <div class="pp-dz-item-sub">Kalo në llogari agjenti për të postuar prona dhe menaxhuar klientë</div>
+            <div class="pp-dz-item-sub">{{t "dashboard" "upgradeDesc" .Lang}}</div>
           </div>
           <button class="pp-btn-warn" id="btn-upgrade-user">
             <i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>
-            Bëhu agjent
+            {{t "dashboard" "becomeAgent" .Lang}}
           </button>
         </div>
         <div class="pp-dz-item">
           <div class="pp-dz-item-info">
             <div class="pp-dz-item-label">
               <i data-lucide="trash-2" style="width:14px;height:14px;color:var(--s-rejected-t);vertical-align:-2px;margin-right:6px;"></i>
-              Fshi llogarinë time
+              {{t "dashboard" "deleteMyAccount" .Lang}}
             </div>
-            <div class="pp-dz-item-sub">Ky veprim është i pakthyeshëm. Të gjitha të dhënat do të fshihen përgjithmonë.</div>
+            <div class="pp-dz-item-sub">{{t "dashboard" "deleteWarning" .Lang}}</div>
           </div>
           <button class="pp-btn-danger" id="btn-delete-account">
             <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
-            Fshi llogarinë
+            {{t "dashboard" "deleteAccount" .Lang}}
           </button>
         </div>
         </div>
@@ -502,7 +518,7 @@ function ppCancelEdit(){
 
   if (btnSend) {
     btnSend.addEventListener('click', function(){
-      var btn = this; btn.disabled = true; btn.textContent = 'Duke dërguar...';
+      var btn = this; btn.disabled = true; btn.textContent = PROFILE_I18N.sending;
       var fd = new URLSearchParams(); fd.append('_csrf', getCSRF());
       fetch('/api/profile/send-verification-email', {
         method: 'POST',
@@ -510,16 +526,16 @@ function ppCancelEdit(){
         body: fd.toString()
       }).then(function(r){ return r.json(); }).then(function(data){
         if (data.success) {
-          btn.textContent = 'Dërguar'; btn.style.background = 'var(--success)';
+          btn.textContent = PROFILE_I18N.verify; btn.style.background = 'var(--success)';
           if (otpWrap) { otpWrap.style.display = 'block'; if(otpInput) { otpInput.value=''; otpInput.focus(); } }
-          setTimeout(function(){ btn.disabled=false; btn.textContent='Dërgo kod verifikimi'; btn.style.background=''; }, 30000);
+          setTimeout(function(){ btn.disabled=false; btn.textContent=PROFILE_I18N.sendCodeVerification; btn.style.background=''; }, 30000);
         } else {
-          btn.disabled = false; btn.textContent = 'Dërgo kod verifikimi';
-          ppShowToast(data.error || 'Gabim.', true);
+          btn.disabled = false; btn.textContent = PROFILE_I18N.sendCodeVerification;
+          ppShowToast(data.error || PROFILE_I18N.deleteFailed, true);
         }
       }).catch(function(){
-        btn.disabled = false; btn.textContent = 'Dërgo kod verifikimi';
-        ppShowToast('Gabim rrjeti.', true);
+        btn.disabled = false; btn.textContent = PROFILE_I18N.sendCodeVerification;
+        ppShowToast(PROFILE_I18N.deleteFailed, true);
       });
     });
   }
@@ -527,23 +543,23 @@ function ppCancelEdit(){
   if (btnVerify) {
     btnVerify.addEventListener('click', function(){
       var otp = otpInput ? otpInput.value.replace(/\D/g, '') : '';
-      if (otp.length !== 6) { showOtpError('Shkruaj kodin 6-shifror.'); return; }
-      hideOtpError(); btnVerify.disabled = true; btnVerify.textContent = 'Duke verifikuar...';
+      if (otp.length !== 6) { showOtpError(PROFILE_I18N.passwordMinError); return; }
+      hideOtpError(); btnVerify.disabled = true; btnVerify.textContent = PROFILE_I18N.verifying;
       var fd = new URLSearchParams(); fd.append('otp', otp);
       fetch('/api/profile/verify-email-otp', {
         method: 'POST', body: fd.toString(),
         headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()}
       }).then(function(r){ return r.json(); }).then(function(data){
         if (data.success) {
-          btnVerify.textContent = 'Verifikuar ✓'; btnVerify.style.background = 'var(--success)';
+          btnVerify.textContent = PROFILE_I18N.verify + ' ✓'; btnVerify.style.background = 'var(--success)';
           setTimeout(function(){ window.location.reload(); }, 1200);
         } else {
-          btnVerify.disabled = false; btnVerify.textContent = 'Konfirmo';
-          showOtpError(data.error || 'Kod i gabuar.');
+          btnVerify.disabled = false; btnVerify.textContent = PROFILE_I18N.confirm;
+          showOtpError(data.error || PROFILE_I18N.deleteFailed);
         }
       }).catch(function(){
-        btnVerify.disabled = false; btnVerify.textContent = 'Konfirmo';
-        showOtpError('Gabim rrjeti.');
+        btnVerify.disabled = false; btnVerify.textContent = PROFILE_I18N.confirm;
+        showOtpError(PROFILE_I18N.deleteFailed);
       });
     });
   }
@@ -574,16 +590,16 @@ function ppCancelEdit(){
       var newPw = document.getElementById('pp-new-pw').value;
       var conf = document.getElementById('pp-confirm-pw').value;
       if (!newPw || !conf) {
-        showMsg('Të gjitha fushat janë të detyrueshme.', true); return;
+        showMsg(PROFILE_I18N.passwordMinError, true); return;
       }
       if (newPw.length < 8) {
-        showMsg('Fjalëkalimi i ri duhet të ketë të paktën 8 karaktere.', true); return;
+        showMsg(PROFILE_I18N.passwordMinError, true); return;
       }
       if (newPw !== conf) {
-        showMsg('Fjalëkalimet e reja nuk përputhen.', true); return;
+        showMsg(PROFILE_I18N.passwordMinError, true); return;
       }
       btnSend.disabled = true;
-      btnSend.innerHTML = 'Duke dërguar...';
+      btnSend.innerHTML = PROFILE_I18N.sending;
       var fd = new URLSearchParams();
       fd.append('new_password', newPw);
       fd.append('confirm_password', conf);
@@ -593,20 +609,20 @@ function ppCancelEdit(){
         body: fd.toString()
       }).then(function(r){ return r.json(); }).then(function(data){
         btnSend.disabled = false;
-        btnSend.innerHTML = '<i data-lucide="mail" style="width:14px;height:14px;"></i> Dërgo kod';
+        btnSend.innerHTML = '<i data-lucide="mail" style="width:14px;height:14px;"></i> ' + PROFILE_I18N.sendCodeVerification;
         lucide.createIcons();
         if (data.success) {
-          showMsg('Kodi u dërgua në email-in tuaj.', false);
+          showMsg(PROFILE_I18N.passwordChanged, false);
           document.getElementById('pp-pw-otp-wrap').style.display = 'block';
           document.getElementById('pp-pw-otp-input').focus();
         } else {
-          showMsg(data.error || 'Dërgimi i kodit dështoi.', true);
+          showMsg(data.error || PROFILE_I18N.deleteFailed, true);
         }
       }).catch(function(){
         btnSend.disabled = false;
-        btnSend.innerHTML = '<i data-lucide="mail" style="width:14px;height:14px;"></i> Dërgo kod';
+        btnSend.innerHTML = '<i data-lucide="mail" style="width:14px;height:14px;"></i> ' + PROFILE_I18N.sendCodeVerification;
         lucide.createIcons();
-        showMsg('Gabim rrjeti.', true);
+        showMsg(PROFILE_I18N.deleteFailed, true);
       });
     });
   }
@@ -618,10 +634,10 @@ function ppCancelEdit(){
     btnVerify.addEventListener('click', function(){
       var otp = otpInput ? otpInput.value.replace(/\D/g, '') : '';
       if (otp.length !== 6) {
-        showMsg('Shkruaj kodin 6-shifror nga email-i.', true); return;
+        showMsg(PROFILE_I18N.passwordMinError, true); return;
       }
       btnVerify.disabled = true;
-      btnVerify.textContent = 'Duke verifikuar...';
+      btnVerify.textContent = PROFILE_I18N.verifying;
       var fd = new URLSearchParams();
       fd.append('otp', otp);
       fetch('/api/user/change-password-with-otp', {
@@ -630,20 +646,20 @@ function ppCancelEdit(){
         body: fd.toString()
       }).then(function(r){ return r.json(); }).then(function(data){
         btnVerify.disabled = false;
-        btnVerify.textContent = 'Konfirmo';
+        btnVerify.textContent = PROFILE_I18N.confirm;
         if (data.success) {
           document.getElementById('pp-new-pw').value = '';
           document.getElementById('pp-confirm-pw').value = '';
           document.getElementById('pp-pw-otp-wrap').style.display = 'none';
           if (otpInput) otpInput.value = '';
-          showMsg('Fjalëkalimi u ndryshua me sukses.', false);
+          showMsg(PROFILE_I18N.passwordChanged, false);
         } else {
-          showMsg(data.error || 'Verifikimi dështoi.', true);
+          showMsg(data.error || PROFILE_I18N.deleteFailed, true);
         }
       }).catch(function(){
         btnVerify.disabled = false;
-        btnVerify.textContent = 'Konfirmo';
-        showMsg('Gabim rrjeti.', true);
+        btnVerify.textContent = PROFILE_I18N.confirm;
+        showMsg(PROFILE_I18N.deleteFailed, true);
       });
     });
   }
@@ -665,11 +681,11 @@ function ppCancelEdit(){
   var emailVerified = {{.User.EmailVerified}};
   btnUpgrade.addEventListener('click', function(){
     if (!emailVerified) {
-      alert('Duhet të verifikoni email-in tuaj përpara se të bëheni agjent. Përdorni butonin "Verifiko" te fusha e email-it.');
+      alert(PROFILE_I18N.emailUnverifiedAlert);
       return;
     }
-    if (!confirm('Jeni të sigurt që doni të bëheni agjent? Do të mund të krijoni një agjenci dhe të listoni prona si agjent. Kreditet tuaja nuk do të ndryshojnë.')) return;
-    btnUpgrade.disabled = true; btnUpgrade.textContent = 'Duke ndryshuar...';
+    if (!confirm(PROFILE_I18N.deleteConfirm)) return;
+    btnUpgrade.disabled = true; btnUpgrade.textContent = PROFILE_I18N.sending;
     var fd = new URLSearchParams(); fd.append('_csrf', getCSRF());
     fetch('/api/user/upgrade-simple', {
       method: 'POST',
@@ -677,15 +693,15 @@ function ppCancelEdit(){
       body: fd.toString()
     }).then(function(r){ return r.json(); }).then(function(data){
       if (data.success) {
-        ppShowToast('Llogaria juaj tani është agjent.', false);
+        ppShowToast(PROFILE_I18N.passwordChanged, false);
         setTimeout(function(){ window.location.reload(); }, 1200);
       } else {
-        btnUpgrade.disabled = false; btnUpgrade.textContent = 'Bëhu agjent';
-        ppShowToast(data.error || 'Ndërrimi dështoi.', true);
+        btnUpgrade.disabled = false; btnUpgrade.textContent = PROFILE_I18N.becomeAgent;
+        ppShowToast(data.error || PROFILE_I18N.deleteFailed, true);
       }
     }).catch(function(){
-      btnUpgrade.disabled = false; btnUpgrade.textContent = 'Bëhu agjent';
-      ppShowToast('Gabim rrjeti.', true);
+      btnUpgrade.disabled = false; btnUpgrade.textContent = PROFILE_I18N.becomeAgent;
+      ppShowToast(PROFILE_I18N.deleteFailed, true);
     });
   });
 })();
@@ -695,9 +711,9 @@ function ppCancelEdit(){
   var btnDelete = document.getElementById('btn-delete-account');
   if (!btnDelete) return;
   btnDelete.addEventListener('click', function(){
-    if (!confirm('Jeni të sigurt që dëshironi të fshini llogarinë tuaj? Të gjitha të dhënat tuaja (postimet, fotot, kreditë) do të humben dhe ky veprim nuk mund të anulohet.')) return;
-    if (!confirm('A jeni vërtet të sigurt? Të gjitha postimet dhe fotot do të fshihen përgjithmonë.')) return;
-    btnDelete.disabled = true; btnDelete.textContent = 'Duke fshirë...';
+    if (!confirm(PROFILE_I18N.deleteConfirm)) return;
+    if (!confirm(PROFILE_I18N.deleteConfirm)) return;
+    btnDelete.disabled = true; btnDelete.textContent = PROFILE_I18N.sending;
     var fd = new URLSearchParams(); fd.append('_csrf', getCSRF());
     fetch('/api/user/delete-account-simple', {
       method: 'POST',
@@ -705,15 +721,15 @@ function ppCancelEdit(){
       body: fd.toString()
     }).then(function(r){ return r.json(); }).then(function(data){
       if (data.success) {
-        ppShowToast('Llogaria juaj është fshirë.', false);
+        ppShowToast(PROFILE_I18N.deleteAccount, false);
         setTimeout(function(){ window.location.href = data.redirect || '/auth/logout'; }, 1200);
       } else {
-        btnDelete.disabled = false; btnDelete.textContent = 'Fshi llogarinë';
-        ppShowToast(data.error || 'Fshirja dështoi.', true);
+        btnDelete.disabled = false; btnDelete.textContent = PROFILE_I18N.deleteAccount;
+        ppShowToast(data.error || PROFILE_I18N.deleteFailed, true);
       }
     }).catch(function(){
-      btnDelete.disabled = false; btnDelete.textContent = 'Fshi llogarinë';
-      ppShowToast('Gabim rrjeti.', true);
+      btnDelete.disabled = false; btnDelete.textContent = PROFILE_I18N.deleteAccount;
+      ppShowToast(PROFILE_I18N.deleteFailed, true);
     });
   });
 })();
