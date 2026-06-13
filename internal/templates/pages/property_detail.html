@@ -187,6 +187,20 @@
 }
 </script>
 
+<!-- I18N strings for JS -->
+<script>
+var I18N = {
+  sending: '{{t "general" "sending" .Lang}}',
+  send: '{{t "agent" "send" .Lang}}',
+  sent: '{{t "general" "sent" .Lang}}',
+  sendFailed: '{{t "general" "sendFailed" .Lang}}',
+  invalidResponse: '{{t "property" "postNotFound" .Lang}}',
+  photoAlt: '{{t "property" "photoAlt" .Lang}}',
+  noImages: '{{t "property" "noImages" .Lang}}',
+  backToList: '{{t "general" "back" .Lang}}'
+};
+</script>
+
 </head>
 <body>
 <header class="header">
@@ -199,16 +213,16 @@
   <nav class="header__nav">
     <a href="/" class="header__back">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
-      Kthehu
+      {{t "general" "back" .Lang}}
     </a>
     <span class="breadcrumb">
-      <a href="/">Kryefaqja</a>
+      <a href="/">{{t "nav" "home" .Lang}}</a>
       <span class="sep">/</span>
       <span class="current">{{if .Listing}}{{.Listing.Title}}{{end}}</span>
     </span>
   </nav>
   <div class="header__actions">
-    <button class="icon-btn" title="Ndaj" onclick="navigator.share({title:'{{.Listing.Title}}',url:window.location.href})">
+    <button class="icon-btn" title="{{t "general" "share" .Lang}}" onclick="navigator.share({title:'{{.Listing.Title}}',url:window.location.href})">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
     </button>
   </div>
@@ -223,7 +237,7 @@
 {{if .Error}}
 <div style="text-align:center;padding:80px 20px">
   <h2 style="color:var(--muted)">{{.Error}}</h2>
-  <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">Kthehu te lista</a>
+  <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">{{t "general" "back" .Lang}}</a>
 </div>
 {{else if .Listing}}
 {{/* ▼▼ START: full property detail ▼▼ */}}
@@ -231,12 +245,12 @@
   <main class="prop-left">
     <div class="carousel" id="carousel">
       <div class="gallery-badges">
-        {{if .Listing.IsFeatured}}<span class="badge-detail bg-feat"><span class="badge-dot-detail feat"></span>Featured</span>{{end}}
-        {{if .Listing.IsNew}}<span class="badge-sep-detail"></span><span class="badge-detail bg-new"><span class="badge-dot-detail new"></span>New</span>{{end}}
-        {{if .ListedByStr}}<span class="badge-sep-detail"></span><span class="badge-detail bg-owner"><span class="badge-dot-detail" style="background:rgba(255,255,255,0.5);box-shadow:none;"></span>{{if eq .ListedByStr "agent"}}Agent{{else}}Pronar{{end}}</span>{{end}}
+        {{if .Listing.IsFeatured}}<span class="badge-detail bg-feat"><span class="badge-dot-detail feat"></span>{{t "property" "featured" .Lang}}</span>{{end}}
+        {{if .Listing.IsNew}}<span class="badge-sep-detail"></span><span class="badge-detail bg-new"><span class="badge-dot-detail new"></span>{{t "property" "new" .Lang}}</span>{{end}}
+        {{if .ListedByStr}}<span class="badge-sep-detail"></span><span class="badge-detail bg-owner"><span class="badge-dot-detail" style="background:rgba(255,255,255,0.5);box-shadow:none;"></span>{{if eq .ListedByStr "agent"}}{{t "listedBy" "agent" .Lang}}{{else}}{{t "listedBy" "owner" .Lang}}{{end}}</span>{{end}}
       </div>
       <div style="position:absolute;top:18px;right:18px;z-index:10;display:flex;flex-direction:column;align-items:center;gap:6px">
-        <div class="carousel-counter" style="position:static;background:rgba(13,27,42,.62);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:700;padding:6px 13px;border-radius:20px;display:flex;align-items:center;gap:6px"><span id="carousel-text">{{if .Images}}1 / {{len .Images}}{{else}}—{{end}}</span></div>
+        <div class="carousel-counter" style="position:static;background:rgba(13,27,42,.62);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:700;padding:6px 13px;border-radius:20px;display:flex;align-items:center;gap:6px"><span id="carousel-text">{{if .Images}}1 / {{len .Images}}{{else}}&mdash;{{end}}</span></div>
         {{if .IsAuthenticated}}
         <button class="detail-fav-btn" id="detailFavBtn" onclick="toggleDetailFav()" style="width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:all 0.15s;">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -244,59 +258,59 @@
         {{end}}
       </div>
       <div class="gallery-offer-badge">
-        <span class="badge-detail bg-{{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"><span class="badge-dot-detail {{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"></span>{{if eq .Listing.OfferType "sale"}}For Sale{{else}}For Rent{{end}}</span>
+        <span class="badge-detail bg-{{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"><span class="badge-dot-detail {{if eq .Listing.OfferType "sale"}}sale{{else}}rent{{end}}"></span>{{if eq .Listing.OfferType "sale"}}{{t "property" "forSale" .Lang}}{{else}}{{t "property" "forRent" .Lang}}{{end}}</span>
       </div>
       <div class="carousel-viewport">
         <div class="carousel-track" id="carousel-track">
           {{if .Images}}{{range $idx, $img := .Images}}<div class="carousel-slide"><img src="/media/img/medium_img/{{$img}}" alt="{{$.Listing.Title}} - {{$.Listing.City}}" loading="{{if eq $idx 0}}eager{{else}}lazy{{end}}" fetchpriority="{{if eq $idx 0}}high{{else}}auto{{end}}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>{{end}}
           {{else}}
-          <div class="carousel-slide" style="display:flex;align-items:center;justify-content:center;background:var(--navy);color:rgba(255,255,255,0.3);font-size:16px;font-weight:600;">Nuk ka imazhe</div>
+          <div class="carousel-slide" style="display:flex;align-items:center;justify-content:center;background:var(--navy);color:rgba(255,255,255,0.3);font-size:16px;font-weight:600;">{{t "property" "noImages" .Lang}}</div>
           {{end}}
         </div>
       </div>
       {{if .Images}}
-      <button class="carousel-arrow carousel-prev" onclick="moveCarousel(-1)">‹</button>
-      <button class="carousel-arrow carousel-next" onclick="moveCarousel(1)">›</button>
+      <button class="carousel-arrow carousel-prev" onclick="moveCarousel(-1)">&lsaquo;</button>
+      <button class="carousel-arrow carousel-next" onclick="moveCarousel(1)">&rsaquo;</button>
       <div class="carousel-dots" id="carousel-dots"></div>
       {{end}}
     </div>
     <div class="prop-meta-row">
       <span class="prop-type-chip">{{.Listing.Type}}</span>
-      <span class="prop-offer-chip">{{if eq .Listing.OfferType "sale"}}Në Shitje{{else}}Me Qira{{end}}</span>
+      <span class="prop-offer-chip">{{if eq .Listing.OfferType "sale"}}{{t "filter" "sale" .Lang}}{{else}}{{t "filter" "rent" .Lang}}{{end}}</span>
       <span class="prop-date">{{.Listing.CreatedAt.Format "02 01 2006"}}</span>
     </div>
     <h1 class="prop-title" id="detail-title">{{.LocalizedTitle}}</h1>
     <div class="prop-price-row">
-      <div class="prop-price">€{{printf "%.0f" .Listing.Price}}</div>
+      <div class="prop-price">&euro;{{printf "%.0f" .Listing.Price}}</div>
     </div>
     <div class="prop-address">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
       {{.Listing.Address}}, {{.Listing.City}}
     </div>
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line><line x1="12" y1="3" x2="12" y2="12"></line></svg></div><div class="stat-value">{{.Listing.Rooms}}</div><div class="stat-label">Dhoma</div></div>
-      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18"></path><path d="M5 11v3a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3"></path><line x1="7" y1="18" x2="7" y2="20"></line><line x1="17" y1="18" x2="17" y2="20"></line><path d="M7 11V7a2 2 0 0 1 4 0"></path></svg></div><div class="stat-value">{{.Listing.Bathrooms}}</div><div class="stat-label">Banjo</div></div>
-      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><polyline points="9,4 4,4 4,9"></polyline><polyline points="15,20 20,20 20,15"></polyline><line x1="4" y1="4" x2="10" y2="10"></line><line x1="14" y1="14" x2="20" y2="20"></line></svg></div><div class="stat-value">{{.Listing.Area}}</div><div class="stat-label">m²</div></div>
-      {{if .Listing.YearBuilt}}<div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div><div class="stat-value">{{.Listing.YearBuilt}}</div><div class="stat-label">Viti</div></div>{{end}}
-      {{if .Listing.Kati}}<div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="14" x2="20" y2="14"></line><path d="M9 22v-5h6v5"></path></svg></div><div class="stat-value">{{.Listing.Kati}}</div><div class="stat-label">Kati</div></div>{{end}}
-      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></div><div class="stat-value">{{.Listing.PostViews}}</div><div class="stat-label">Pamje</div></div>
+      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line><line x1="12" y1="3" x2="12" y2="12"></line></svg></div><div class="stat-value">{{.Listing.Rooms}}</div><div class="stat-label">{{t "property" "beds" .Lang}}</div></div>
+      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18"></path><path d="M5 11v3a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3"></path><line x1="7" y1="18" x2="7" y2="20"></line><line x1="17" y1="18" x2="17" y2="20"></line><path d="M7 11V7a2 2 0 0 1 4 0"></path></svg></div><div class="stat-value">{{.Listing.Bathrooms}}</div><div class="stat-label">{{t "property" "baths" .Lang}}</div></div>
+      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><polyline points="9,4 4,4 4,9"></polyline><polyline points="15,20 20,20 20,15"></polyline><line x1="4" y1="4" x2="10" y2="10"></line><line x1="14" y1="14" x2="20" y2="20"></line></svg></div><div class="stat-value">{{.Listing.Area}}</div><div class="stat-label">{{t "property" "sqm" .Lang}}</div></div>
+      {{if .Listing.YearBuilt}}<div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div><div class="stat-value">{{.Listing.YearBuilt}}</div><div class="stat-label">{{t "property" "yearBuilt" .Lang}}</div></div>{{end}}
+      {{if .Listing.Kati}}<div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="14" x2="20" y2="14"></line><path d="M9 22v-5h6v5"></path></svg></div><div class="stat-value">{{.Listing.Kati}}</div><div class="stat-label">{{t "property" "floor" .Lang}}</div></div>{{end}}
+      <div class="stat-card"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></div><div class="stat-value">{{.Listing.PostViews}}</div><div class="stat-label">{{t "property" "views" .Lang}}</div></div>
     </div>
     <section class="section">
-      <h2 class="section-heading">Përshkrimi</h2>
+      <h2 class="section-heading">{{t "property" "description" .Lang}}</h2>
       <p class="prop-description" id="detail-description">{{.LocalizedDesc}}</p>
     </section>
     {{if .Features}}<section class="section">
-      <h2 class="section-heading">Karakteristikat</h2>
+      <h2 class="section-heading">{{t "property" "features" .Lang}}</h2>
       <div class="features-grid">
         {{range .Features}}<span class="feature-chip"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>{{.Name}}</span>{{end}}
       </div>
     </section>{{end}}
     {{if .Lat}}<section class="section">
       <h2 class="section-heading" style="display:flex;align-items:center;gap:12px;">
-        Vendndodhja
+        {{t "property" "location" .Lang}}
         <a href="https://www.google.com/maps?q={{.Lat}},{{.Lng}}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-size:12px;font-weight:600;text-decoration:none;">
           <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6 9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Shfaq në Google Maps
+          {{t "property" "showLocationGoogleMaps" .Lang}}
         </a>
       </h2>
       <div id="prop-map"></div>
@@ -350,7 +364,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">{{t "agent" "yourEmail" .Lang}}</label>
-            <input type="email" class="form-control" id="contact-email" required placeholder="email@shembull.com">
+            <input type="email" class="form-control" id="contact-email" required placeholder="{{t "general" "email" .Lang}}">
           </div>
           <div class="form-group">
             <label class="form-label">{{t "agent" "message" .Lang}}</label>
@@ -370,7 +384,7 @@ function renderCarousel(){
   if (!images || images.length === 0) return;
   var track = document.getElementById('carousel-track');
   track.innerHTML = images.map(function(img,i){
-    return '<div class="carousel-slide"><img src="/media/img/medium_img/'+img+'" alt="Photo '+(i+1)+'" onclick="openLightbox('+i+')"></div>';
+    return '<div class="carousel-slide"><img src="/media/img/medium_img/'+img+'" alt="'+I18N.photoAlt+' '+(i+1)+'" onclick="openLightbox('+i+')"></div>';
   }).join('');
   updateCarousel();
 }
@@ -409,7 +423,7 @@ function sendContact(e,id){
     msgEl.style.cssText = 'margin-top:10px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:500;display:none;';
     btn.parentNode.insertBefore(msgEl, btn.nextSibling);
   }
-  btn.textContent = 'Duke dërguar...';
+  btn.textContent = I18N.sending;
   btn.disabled = true;
   msgEl.style.display = 'none';
   var meta = document.querySelector('meta[name="csrf-token"]');
@@ -426,16 +440,16 @@ function sendContact(e,id){
     headers:headers,
     body:fd.toString()
   }).then(function(r){
-    return r.json().catch(function(){ return {error:'Përgjigje e pavlefshme nga serveri.'}; });
+    return r.json().catch(function(){ return {error: I18N.invalidResponse}; });
   }).then(function(d){
-    btn.textContent = 'Dërgo';
+    btn.textContent = I18N.send;
     btn.disabled = false;
     if (d.success) {
       msgEl.style.display = 'block';
       msgEl.style.background = 'var(--s-active-bg, #E6F5EC)';
       msgEl.style.color = 'var(--s-active-t, #1E7A3E)';
       msgEl.style.border = '1px solid rgba(30,200,100,0.25)';
-      msgEl.textContent = 'Mesazhi u dërgua me sukses!';
+      msgEl.textContent = I18N.sent;
       document.getElementById('contact-name').value = '';
       document.getElementById('contact-email').value = '';
       document.getElementById('contact-msg').value = '';
@@ -445,7 +459,7 @@ function sendContact(e,id){
       msgEl.style.background = 'var(--s-rejected-bg, #FDECEC)';
       msgEl.style.color = 'var(--s-rejected-t, #A32D2D)';
       msgEl.style.border = '1px solid rgba(220,53,69,0.25)';
-      msgEl.textContent = d.error || 'Dërgimi i mesazhit dështoi.';
+      msgEl.textContent = d.error || I18N.sendFailed;
     }
   });
   return false;
@@ -499,8 +513,8 @@ function switchLangDetail(lang) {
 </script>
 {{else}}
 <div style="text-align:center;padding:80px 20px">
-  <h2 style="color:var(--muted)">Post not found</h2>
-  <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">Kthehu te lista</a>
+  <h2 style="color:var(--muted)">{{t "property" "postNotFound" .Lang}}</h2>
+  <a href="/" style="color:var(--accent);font-weight:600;margin-top:12px;display:inline-block">{{t "general" "back" .Lang}}</a>
 </div>
 {{end}}
 <style>

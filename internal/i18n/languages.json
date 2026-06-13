@@ -330,6 +330,16 @@
             "en": "Post not found",
             "sq": "Postimi nuk u gjet",
             "it": "Annuncio non trovato"
+        },
+        "noImages": {
+            "en": "No images",
+            "sq": "Nuk ka imazhe",
+            "it": "Nessuna immagine"
+        },
+        "photoAlt": {
+            "en": "Photo",
+            "sq": "Foto",
+            "it": "Foto"
         }
     },
     "map": {
@@ -612,6 +622,36 @@
             "en": "Could not load listings.",
             "sq": "Nuk u ngarkuan listimet.",
             "it": "Impossibile caricare gli annunci."
+        },
+        "contactUs": {
+            "en": "Contact Us",
+            "sq": "Kontaktoni",
+            "it": "Contattaci"
+        },
+        "phone": {
+            "en": "Phone",
+            "sq": "Telefoni",
+            "it": "Telefono"
+        },
+        "email": {
+            "en": "Email",
+            "sq": "Email",
+            "it": "Email"
+        },
+        "sending": {
+            "en": "Sending...",
+            "sq": "Duke dërguar...",
+            "it": "Invio..."
+        },
+        "sent": {
+            "en": "Sent successfully!",
+            "sq": "Dërguar me sukses!",
+            "it": "Inviato con successo!"
+        },
+        "sendFailed": {
+            "en": "Failed to send message.",
+            "sq": "Dërgimi i mesazhit dështoi.",
+            "it": "Invio del messaggio fallito."
         }
     },
     "filter3": {
