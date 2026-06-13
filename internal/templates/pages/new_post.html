@@ -247,8 +247,8 @@ select.cp-fi{cursor:pointer}
         <div class="cp-frow">
           <div class="cp-fg"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
           <div class="cp-fg"><label class="cp-fl">Lloji i pronës <span class="req">*</span></label><select name="type" id="cp-type" class="cp-fi" required onchange="cpUpdateFeaturesForType(this.value);cpUpdateSummary()">
-            <option value="" selected disabled>Zgjidhni</option>
-            <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartament</option>
+            <option value="" {{if not $.IsEdit}}{{else}}selected disabled{{end}}>Zgjidhni</option>
+            <option value="apartment" {{if not $.IsEdit}}selected{{end}}{{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartament</option>
             <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Shtëpi</option>
             <option value="villa" {{if $.IsEdit}}{{if eq ($.Listing.Type) "villa"}}selected{{end}}{{end}}>Vilë</option>
             <option value="office" {{if $.IsEdit}}{{if eq ($.Listing.Type) "office"}}selected{{end}}{{end}}>Zyrë</option>
