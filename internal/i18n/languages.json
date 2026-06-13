@@ -426,9 +426,14 @@
             "it": "Mostra elenco"
         },
         "loadMore": {
-            "en": "Load more data",
+            "en": "Load More",
             "sq": "Ngarko më shumë",
             "it": "Carica altri"
+        },
+        "allLoaded": {
+            "en": "All loaded",
+            "sq": "Të gjitha të ngarkuara",
+            "it": "Tutti caricati"
         },
         "noResults": {
             "en": "No properties found matching your criteria.",

@@ -1433,7 +1433,7 @@ function loadListings(reset){
     offset = 0;
     hasMore = true;
     allListings = [];
-    document.getElementById('loadMoreBtn').innerHTML = 'Load More';
+    document.getElementById('loadMoreBtn').innerHTML = t('listings','loadMore',currentLang);
     showSkeletons();
   }
   isLoading = true;
@@ -1461,10 +1461,10 @@ function loadListings(reset){
       updateResultsCount();
 
       if(!hasMore){
-        document.getElementById('loadMoreBtn').innerHTML = 'All loaded';
+        document.getElementById('loadMoreBtn').innerHTML = t('listings','allLoaded',currentLang);
         document.getElementById('loadMoreBtn').disabled = true;
       } else {
-        document.getElementById('loadMoreBtn').innerHTML = 'Load More ('+(totalResults-offset)+' left)';
+        document.getElementById('loadMoreBtn').innerHTML = t('listings','loadMore',currentLang) + ' ('+(totalResults-offset)+' left)';
         document.getElementById('loadMoreBtn').disabled = false;
       }
 
@@ -1511,7 +1511,7 @@ function renderListings(){
 
     html += '<a href="/property/'+l.id+'" class="prop-card" data-prop-id="'+l.id+'" onmouseenter="delayedHighlight('+l.id+')" onmouseleave="cancelDelayedHighlight('+l.id+')">'+
       '<div class="card-image-wrap">'+
-        (imgSrc ? '<img class="card-image" src="'+imgSrc+'" onerror="this.onerror=null;this.src=\''+imgFallback+'\'" alt="'+l.title+'" loading="lazy">' : '<div class="card-image card-image-placeholder"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--sand-dark)" stroke-width="1.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>')+
+        (imgSrc ? '<img class="card-image" src="'+imgSrc+'" onerror="this.onerror=null;this.src=\''+imgFallback+'\'" alt="'+cardTitle+'" loading="lazy">' : '<div class="card-image card-image-placeholder"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--sand-dark)" stroke-width="1.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>')+
         '<div class="card-image-gradient"></div>'+
         '<div class="card-badges">'+topBadges+listedByLabel+'</div>'+
         '<div class="card-offer-badge"><span class="badge bg-'+offerDot+'"><span class="badge-dot '+offerDot+'"></span>'+offerLabel+'</span></div>'+
@@ -1606,7 +1606,9 @@ function trimToThreeWords(s) {
   return w.slice(0, 3).join(' ') + '…';
 }
 function getDisplayTitle(property) {
-  return (currentLang === 'en' && property.title_english) ? property.title_english : (property.title || '');
+  if(currentLang === 'en' && property.title_english) return property.title_english;
+  if(currentLang === 'it' && property.title_italian) return property.title_italian;
+  return property.title || '';
 }
 function listingImageUrl(url) {
   return url ? String(url).replace(/original_img/g, 'thumb') : '';
@@ -1677,7 +1679,7 @@ function updateMapPins(){
               '<div class="leaflet-property-popup__meta">' + (property.address || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
               '<div class="leaflet-property-popup__row">' +
                 '<span class="leaflet-property-popup__price">€ ' + formatPrice(property.price) + '</span>' +
-                '<a class="leaflet-property-popup__link" href="/property/' + property.id + '">View Details →</a>' +
+                '<a class="leaflet-property-popup__link" href="/property/' + property.id + '">' + t('listings','viewDetails',currentLang) + ' →</a>' +
               '</div>' +
             '</div>' +
           '</div>';
