@@ -795,8 +795,25 @@ func (m *ListingModel) Delete(ctx context.Context, id int) error {
 
 // Feature represents a property feature from the features table.
 type Feature struct {
-	ID   int
-	Name string
+	ID     int
+	Name   string // Albanian (always populated)
+	NameEN string // English
+	NameIT string // Italian
+}
+
+// NameForLang returns the feature name for the given language code.
+func (f Feature) NameForLang(lang string) string {
+	switch lang {
+	case "en":
+		if f.NameEN != "" {
+			return f.NameEN
+		}
+	case "it":
+		if f.NameIT != "" {
+			return f.NameIT
+		}
+	}
+	return f.Name // default Albanian
 }
 
 // GetFeatures returns all active features ordered by name.
@@ -846,6 +863,83 @@ func (m *ListingModel) GetFeaturesByIDs(ctx context.Context, ids []int) ([]Featu
 	for rows.Next() {
 		var f Feature
 		if err := rows.Scan(&f.ID, &f.Name); err != nil {
+			return nil, fmt.Errorf("scan feature: %w", err)
+		}
+		features = append(features, f)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("features rows: %w", err)
+	}
+	if features == nil {
+		features = []Feature{}
+	}
+	return features, nil
+}
+
+// GetFeaturesForPropertyType returns features valid for a given property type,
+// ordered by display_order. Used to populate the create/edit post feature grid.
+func (m *ListingModel) GetFeaturesForPropertyType(ctx context.Context, propertyType string) ([]Feature, error) {
+	rows, err := m.DB.QueryContext(ctx, `
+		SELECT feature_id, name, name_en, name_it
+		FROM property_type_features
+		WHERE property_type = $1
+		ORDER BY display_order ASC, feature_id ASC
+	`, propertyType)
+	if err != nil {
+		return nil, fmt.Errorf("get features for property type %q: %w", propertyType, err)
+	}
+	defer rows.Close()
+
+	var features []Feature
+	for rows.Next() {
+		var f Feature
+		if err := rows.Scan(&f.ID, &f.Name, &f.NameEN, &f.NameIT); err != nil {
+			return nil, fmt.Errorf("scan feature: %w", err)
+		}
+		features = append(features, f)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("features rows: %w", err)
+	}
+	if features == nil {
+		features = []Feature{}
+	}
+	return features, nil
+}
+
+// GetFeaturesByIDsAndType returns features matching the given IDs for a property type,
+// with multilingual names. Used on the property detail page.
+func (m *ListingModel) GetFeaturesByIDsAndType(ctx context.Context, ids []int, propertyType string) ([]Feature, error) {
+	if len(ids) == 0 {
+		return []Feature{}, nil
+	}
+
+	placeholders := make([]string, len(ids))
+	args := make([]interface{}, len(ids)+1)
+	args[0] = propertyType
+	for i, id := range ids {
+		placeholders[i] = fmt.Sprintf("$%d", i+2)
+		args[i+1] = id
+	}
+
+	query := fmt.Sprintf(`
+		SELECT feature_id, name, name_en, name_it
+		FROM property_type_features
+		WHERE property_type = $1
+		  AND feature_id IN (%s)
+		ORDER BY display_order ASC
+	`, strings.Join(placeholders, ","))
+
+	rows, err := m.DB.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("get features by ids and type: %w", err)
+	}
+	defer rows.Close()
+
+	var features []Feature
+	for rows.Next() {
+		var f Feature
+		if err := rows.Scan(&f.ID, &f.Name, &f.NameEN, &f.NameIT); err != nil {
 			return nil, fmt.Errorf("scan feature: %w", err)
 		}
 		features = append(features, f)

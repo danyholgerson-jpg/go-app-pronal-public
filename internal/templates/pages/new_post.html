@@ -246,7 +246,7 @@ select.cp-fi{cursor:pointer}
         </div>
         <div class="cp-frow">
           <div class="cp-fg"><label class="cp-fl">Viti i ndërtimit <span class="req">*</span></label><input type="number" name="year_built" id="cp-year" class="cp-fi" min="1800" max="2100" required placeholder="2024" value="{{if $.IsEdit}}{{if $.Listing.YearBuilt}}{{$.Listing.YearBuilt}}{{end}}{{end}}" /></div>
-          <div class="cp-fg"><label class="cp-fl">Lloji i pronës <span class="req">*</span></label><select name="type" id="cp-type" class="cp-fi" required onchange="cpUpdateSummary()">
+          <div class="cp-fg"><label class="cp-fl">Lloji i pronës <span class="req">*</span></label><select name="type" id="cp-type" class="cp-fi" required onchange="cpUpdateFeaturesForType(this.value);cpUpdateSummary()">
             <option value="" selected disabled>Zgjidhni</option>
             <option value="apartment" {{if $.IsEdit}}{{if eq ($.Listing.Type) "apartment"}}selected{{end}}{{end}}>Apartament</option>
             <option value="house" {{if $.IsEdit}}{{if eq ($.Listing.Type) "house"}}selected{{end}}{{end}}>Shtëpi</option>
@@ -510,6 +510,33 @@ function cpToggleChar(el) {
   el.classList.toggle('on');
   cpUpdateFeaturesInput();
   cpUpdateSummary();
+}
+
+// Dynamically reload feature chips when property type changes
+function cpUpdateFeaturesForType(type) {
+  if (!type) return;
+  fetch('/api/features?type=' + encodeURIComponent(type))
+    .then(function(r) { return r.json(); })
+    .then(function(features) {
+      var grid = document.querySelector('.cp-char-grid');
+      grid.innerHTML = '';
+      features.forEach(function(f) {
+        var div = document.createElement('div');
+        div.className = 'cp-char';
+        div.setAttribute('data-fid', f.ID);
+        div.onclick = function() { cpToggleChar(this); };
+        div.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>' +
+          f.Name +
+          '<span class="cp-char-check"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>';
+        grid.appendChild(div);
+      });
+      if (features.length === 0) {
+        grid.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:8px;grid-column:1/-1;">Nuk ka karakteristika të përcaktuara.</div>';
+      }
+      cpUpdateFeaturesInput();
+      cpUpdateSummary();
+    })
+    .catch(function() {});
 }
 
 function cpUpdateFeaturesInput() {

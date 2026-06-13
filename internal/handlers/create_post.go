@@ -46,7 +46,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               TE(r, "titleAndDescriptionRequired"),
-			"Features":            h.loadFeatures(r.Context()),
+			"Features":            h.loadFeaturesForType(r.Context(), "apartment"),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowNewPost":         flags["ShowNewPost"],
@@ -247,7 +247,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               TE(r, "creditCheckError") + " " + deductErr.Error(),
-			"Features":            h.loadFeatures(r.Context()),
+			"Features":            h.loadFeaturesForType(r.Context(), "apartment"),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowNewPost":         flags["ShowNewPost"],
@@ -264,7 +264,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               TE(r, "buyCreditsPrompt"),
-			"Features":            h.loadFeatures(r.Context()),
+			"Features":            h.loadFeaturesForType(r.Context(), "apartment"),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowNewPost":         flags["ShowNewPost"],
@@ -319,7 +319,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			"User":                user,
 			"PageTitle":           "Krijo postim",
 			"Error":               TE(r, "postCreationError"),
-			"Features":            h.loadFeatures(r.Context()),
+			"Features":            h.loadFeaturesForType(r.Context(), "apartment"),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
 			"ShowNewPost":         flags["ShowNewPost"],
@@ -1241,11 +1241,36 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-// loadFeatures is a helper to fetch features for re-rendering the form.
-func (h *DashboardHandler) loadFeatures(ctx context.Context) []models.Feature {
-	features, err := h.ListingModel.GetFeatures(ctx)
+// GetFeaturesForType returns features for a given property type (JSON).
+// GET /api/features?type=apartment
+func (h *DashboardHandler) GetFeaturesForType(w http.ResponseWriter, r *http.Request) {
+	propType := r.URL.Query().Get("type")
+	allowed := map[string]bool{
+		"apartment": true, "house": true, "villa": true,
+		"office": true, "warehouse": true,
+		"land_plot": true, "land_agricultural": true,
+	}
+	if !allowed[propType] {
+		propType = "apartment"
+	}
+	features, err := h.ListingModel.GetFeaturesForPropertyType(r.Context(), propType)
 	if err != nil {
-		slog.Error("dashboard: load features error", "error", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "failed to load features"})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(features)
+}
+
+// loadFeaturesForType fetches features for a given property type.
+func (h *DashboardHandler) loadFeaturesForType(ctx context.Context, propertyType string) []models.Feature {
+	if propertyType == "" {
+		propertyType = "apartment"
+	}
+	features, err := h.ListingModel.GetFeaturesForPropertyType(ctx, propertyType)
+	if err != nil {
+		slog.Error("dashboard: load features for type error", "property_type", propertyType, "error", err)
 		return []models.Feature{}
 	}
 	return features
@@ -1478,7 +1503,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 
 	canChangeOwner := isManager || isOwner
 
-	features := h.loadFeatures(r.Context())
+	features := h.loadFeaturesForType(r.Context(), listing.Type)
 
 	// Parse selected feature IDs for edit mode
 	var selectedFeatures []int

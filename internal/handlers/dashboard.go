@@ -566,8 +566,8 @@ func (h *DashboardHandler) NewPostPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Load available features from DB
-	features, err := h.ListingModel.GetFeatures(r.Context())
+	// Load available features from DB for default property type
+	features, err := h.ListingModel.GetFeaturesForPropertyType(r.Context(), "apartment")
 	if err != nil {
 		slog.Error("dashboard: get features error", "error", err)
 		features = []models.Feature{}

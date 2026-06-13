@@ -298,9 +298,14 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 	if listing.FeatureIDs != nil && *listing.FeatureIDs != "" {
 		var idList []int
 		if err := json.Unmarshal([]byte(*listing.FeatureIDs), &idList); err == nil && len(idList) > 0 {
-			feats, fErr := h.ListingModel.GetFeaturesByIDs(r.Context(), idList)
+			feats, fErr := h.ListingModel.GetFeaturesByIDsAndType(r.Context(), idList, listing.Type)
 			if fErr == nil {
 				features = feats
+				// Resolve feature names to user's language
+				lang := middleware.GetLang(r)
+				for i := range features {
+					features[i].Name = features[i].NameForLang(lang)
+				}
 			}
 		}
 	}

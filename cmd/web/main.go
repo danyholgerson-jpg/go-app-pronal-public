@@ -249,6 +249,9 @@ func main() {
 	// Geocoding (Nominatim proxy matching PHP location_search.php)
 	r.Get("/api/geocode", geocodeHandler.Geocode)
 
+	// Features API (dynamic reload on property type change)
+	r.Get("/api/features", dashboardHandler.GetFeaturesForType)
+
 	// Auth routes
 	r.Get("/auth/login", authHandler.LoginPage)
 	r.With(middleware.RateLimitAuth).Post("/auth/login", authHandler.LoginSubmit)
