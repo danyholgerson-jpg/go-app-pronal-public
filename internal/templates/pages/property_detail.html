@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sq">
+<html lang="{{.Lang}}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -157,6 +157,30 @@
 }
 </script>
 
+<!-- BreadcrumbList JSON-LD -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Home",
+    "item": "https://pronaal.com/"
+  },{
+    "@type": "ListItem",
+    "position": 2,
+    "name": "{{.Listing.City}}",
+    "item": "https://pronaal.com/?area={{.Listing.City}}"
+  },{
+    "@type": "ListItem",
+    "position": 3,
+    "name": "{{.Listing.Title}}",
+    "item": "{{.SEO.Canonical}}"
+  }]
+}
+</script>
+
 </head>
 <body>
 <header class="header">
@@ -212,7 +236,7 @@
       </div>
       <div class="carousel-viewport">
         <div class="carousel-track" id="carousel-track">
-          {{if .Images}}{{range .Images}}<div class="carousel-slide"><img src="/media/img/medium_img/{{.}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>{{end}}
+          {{if .Images}}{{range $idx, $img := .Images}}<div class="carousel-slide"><img src="/media/img/medium_img/{{$img}}" alt="{{$.Listing.Title}} - {{$.Listing.City}}" loading="{{if eq $idx 0}}eager{{else}}lazy{{end}}" fetchpriority="{{if eq $idx 0}}high{{else}}auto{{end}}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>{{end}}
           {{else}}
           <div class="carousel-slide" style="display:flex;align-items:center;justify-content:center;background:var(--navy);color:rgba(255,255,255,0.3);font-size:16px;font-weight:600;">Nuk ka imazhe</div>
           {{end}}

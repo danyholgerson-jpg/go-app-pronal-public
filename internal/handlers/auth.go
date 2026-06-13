@@ -9,11 +9,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 )
 
 // AuthHandler holds dependencies for authentication handlers.
@@ -461,8 +463,19 @@ func (h *AuthHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmp
 	data["UserID"] = middleware.GetUserIDStr(r)
 	data["CSRFToken"] = middleware.GetCSRFToken(middleware.SessionIDFromRequest(r))
 
+	// NoIndex for auth pages
+	if _, ok := data["SEO"]; !ok {
+		data["SEO"] = seo.BuildSEO("Login / Register | PronaAL", "", "", "", "website", true)
+	}
+
 	tmplPath := h.TemplateDir + "/" + tmpl
-	t, err := template.ParseFiles(tmplPath)
+	// Include seo_head partial
+	files := []string{tmplPath}
+	partialPath := "internal/templates/partials/seo_head.html"
+	if _, err := os.Stat(partialPath); err == nil {
+		files = append(files, partialPath)
+	}
+	t, err := template.ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

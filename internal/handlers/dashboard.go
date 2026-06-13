@@ -19,6 +19,7 @@ import (
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
+	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
@@ -147,6 +148,11 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	data["IsAuthenticated"] = middleware.IsAuthenticated(r)
 	data["UserID"] = middleware.GetUserIDStr(r)
 	data["CurrentPath"] = r.URL.Path
+
+	// Default SEO: NoIndex for authenticated/dashboard pages
+	if _, ok := data["SEO"]; !ok {
+		data["SEO"] = seo.BuildSEO("Dashboard | PronaAL", "Dashboard page", "", "", "website", true)
+	}
 
 	// Default nav values (overridden by individual handlers)
 	if _, ok := data["UserType"]; !ok {
