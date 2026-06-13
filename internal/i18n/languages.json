@@ -151,6 +151,41 @@
             "en": "Sale",
             "sq": "Në shitje",
             "it": "Vendita"
+        },
+        "offerType": {
+            "en": "Offer Type",
+            "sq": "Lloji i ofertës",
+            "it": "Tipo di offerta"
+        },
+        "searchProperties": {
+            "en": "Search properties...",
+            "sq": "Kërko prona...",
+            "it": "Cerca immobili..."
+        },
+        "searchBtn": {
+            "en": "Search",
+            "sq": "Kërko",
+            "it": "Cerca"
+        },
+        "listedBy": {
+            "en": "Listed By",
+            "sq": "Listuar nga",
+            "it": "Inserito da"
+        },
+        "to": {
+            "en": "to",
+            "sq": "deri",
+            "it": "a"
+        },
+        "dateClear": {
+            "en": "Clear",
+            "sq": "Pastro",
+            "it": "Cancella"
+        },
+        "sortLabel": {
+            "en": "Sort by",
+            "sq": "Rendit sipas",
+            "it": "Ordina per"
         }
     },
     "type": {
@@ -203,6 +238,31 @@
             "en": "Townhouse",
             "sq": "Shtëpi Qyteti",
             "it": "Casa a schiera"
+        },
+        "studio": {
+            "en": "Studio",
+            "sq": "Studio",
+            "it": "Monolocale"
+        },
+        "commercial": {
+            "en": "Commercial",
+            "sq": "Tregtar",
+            "it": "Commerciale"
+        },
+        "other": {
+            "en": "Other",
+            "sq": "Tjetër",
+            "it": "Altro"
+        },
+        "land": {
+            "en": "Land",
+            "sq": "Tokë",
+            "it": "Terreno"
+        },
+        "house_short": {
+            "en": "House",
+            "sq": "Shtëpi",
+            "it": "Casa"
         }
     },
     "property": {
@@ -367,6 +427,11 @@
             "en": "Search this area",
             "sq": "Kërko në këtë zonë",
             "it": "Cerca in questa area"
+        },
+        "saveArea": {
+            "en": "Save Area",
+            "sq": "Ruaj Zonën",
+            "it": "Salva area"
         }
     },
     "listings": {
@@ -449,6 +514,36 @@
             "en": "No properties found matching your criteria.",
             "sq": "Nuk u gjetën pronë që përputhen me kriteret tuaja.",
             "it": "Nessun immobile trovato in base ai criteri."
+        },
+        "noResultsTitle": {
+            "en": "No properties found",
+            "sq": "Nuk u gjetën prona",
+            "it": "Nessun immobile trovato"
+        },
+        "noResultsHint": {
+            "en": "Try adjusting your filters or search area.",
+            "sq": "Provo të rregullosh filtrat ose zonën e kërkimit.",
+            "it": "Prova a regolare i filtri o l'area di ricerca."
+        },
+        "sortNewest": {
+            "en": "Newest",
+            "sq": "Më të rejat",
+            "it": "Più recenti"
+        },
+        "sortPriceAsc": {
+            "en": "Price ↑",
+            "sq": "Çmimi ↑",
+            "it": "Prezzo ↑"
+        },
+        "sortPriceDesc": {
+            "en": "Price ↓",
+            "sq": "Çmimi ↓",
+            "it": "Prezzo ↓"
+        },
+        "resultsCount": {
+            "en": "results",
+            "sq": "rezultate",
+            "it": "risultati"
         }
     },
     "listedBy": {

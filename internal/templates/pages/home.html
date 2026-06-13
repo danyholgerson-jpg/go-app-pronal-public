@@ -997,15 +997,15 @@
     </div>
     <div class="header-logo-text">
       <span class="header-logo-name">PronaAL</span>
-      <span class="header-logo-tagline">Properties</span>
+      <span class="header-logo-tagline">{{t "listings" "title" .Lang}}</span>
     </div>
   </a>
 
   <div class="header-search">
     <div class="header-search-pill">
       <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input type="text" id="headerSearchInput" placeholder="Search properties..." />
-      <button class="header-search-btn" onclick="searchHeader()">Search</button>
+      <input type="text" id="headerSearchInput" placeholder="{{t "filter" "searchProperties" .Lang}}" />
+      <button class="header-search-btn" onclick="searchHeader()">{{t "filter" "searchBtn" .Lang}}</button>
     </div>
   </div>
 
@@ -1039,27 +1039,27 @@
 
   <button class="filter-btn" onclick="toggleFilterDrawer()">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-    Filters <span class="filter-btn-count" id="filterBtnTopCount">10</span>
+    {{t "filter" "title" .Lang}} <span class="filter-btn-count" id="filterBtnTopCount">10</span>
   </button>
 
   <div class="sort-select-wrap">
     <select class="sort-select" id="sortSelect" onchange="onSortChange()">
-      <option value="newest">Newest</option>
-      <option value="priceAsc">Price ↑</option>
-      <option value="priceDesc">Price ↓</option>
+      <option value="newest">{{t "listings" "sortNewest" .Lang}}</option>
+      <option value="priceAsc">{{t "listings" "sortPriceAsc" .Lang}}</option>
+      <option value="priceDesc">{{t "listings" "sortPriceDesc" .Lang}}</option>
     </select>
   </div>
 
-  <div class="results-count"><span id="resultsCount">0</span> results</div>
+  <div class="results-count"><span id="resultsCount">0</span> {{t "listings" "resultsCount" .Lang}}</div>
 
   <div class="view-toggle">
-    <button class="view-btn active" data-view="list" onclick="setView('list')" title="List only">
+    <button class="view-btn active" data-view="list" onclick="setView('list')" title="List">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
     </button>
-    <button class="view-btn" data-view="map" onclick="setView('map')" title="Map only">
+    <button class="view-btn" data-view="map" onclick="setView('map')" title="Map">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
     </button>
-    <button class="view-btn" data-view="mixed" onclick="setView('mixed')" title="Map + List">
+    <button class="view-btn" data-view="mixed" onclick="setView('mixed')" title="{{t "listings" "showMap" .Lang}} + {{t "listings" "showList" .Lang}}">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><polygon points="1 14 1 22 8 18 16 22 23 18 23 14 16 18 8 14 1 14"/></svg>
     </button>
   </div>
@@ -1072,13 +1072,13 @@
     <div class="cards-grid grid-4" id="cardsGrid">
     </div>
     <div class="load-more-wrap" id="loadMoreWrap">
-      <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">Load More</button>
+      <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">{{t "listings" "loadMore" .Lang}}</button>
     </div>
     <div class="empty-state" id="emptyState">
       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--border-dark)" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <div class="empty-title">No properties found</div>
-      <div class="empty-sub">Try adjusting your filters or search area.</div>
-      <button class="empty-reset-btn" onclick="resetFilters()">Reset Filters</button>
+      <div class="empty-title">{{t "listings" "noResultsTitle" .Lang}}</div>
+      <div class="empty-sub">{{t "listings" "noResultsHint" .Lang}}</div>
+      <button class="empty-reset-btn" onclick="resetFilters()">{{t "filter" "reset" .Lang}}</button>
     </div>
   </div>
 
@@ -1092,7 +1092,7 @@
 <div class="drawer-overlay" id="drawerOverlay" onclick="toggleFilterDrawer()"></div>
 <div class="filter-drawer" id="filterDrawer">
   <div class="drawer-header">
-    <span class="drawer-title">Filters <span class="filter-btn-count" id="filterBtnDrawerCount">10</span></span>
+    <span class="drawer-title">{{t "filter" "title" .Lang}} <span class="filter-btn-count" id="filterBtnDrawerCount">10</span></span>
     <button class="drawer-close" onclick="toggleFilterDrawer()">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
@@ -1100,47 +1100,47 @@
   <div class="drawer-body">
     <!-- Offer Type -->
     <div>
-      <div class="filter-section-title">Offer Type</div>
+      <div class="filter-section-title">{{t "filter" "offerType" .Lang}}</div>
       <div class="pill-options" id="offerTypePillsDrawer">
-        <button class="pill-opt active" data-value="" onclick="toggleDrawerOfferType(this)">All</button>
-        <button class="pill-opt" data-value="sale" onclick="toggleDrawerOfferType(this)">Sale</button>
-        <button class="pill-opt" data-value="rent" onclick="toggleDrawerOfferType(this)">Rent</button>
+        <button class="pill-opt active" data-value="" onclick="toggleDrawerOfferType(this)" data-i18n="filter.all">{{t "filter" "all" .Lang}}</button>
+        <button class="pill-opt" data-value="sale" onclick="toggleDrawerOfferType(this)" data-i18n="filter.sale">{{t "filter" "sale" .Lang}}</button>
+        <button class="pill-opt" data-value="rent" onclick="toggleDrawerOfferType(this)" data-i18n="filter.rent">{{t "filter" "rent" .Lang}}</button>
       </div>
     </div>
 
     <!-- Property Type -->
     <div>
-      <div class="filter-section-title">Property Type</div>
+      <div class="filter-section-title">{{t "filter" "propertyType" .Lang}}</div>
       <div class="type-checkboxes">
-        <label class="type-check-label"><input type="checkbox" value="apartment" onchange="onFilterChange()"> Apartment</label>
-        <label class="type-check-label"><input type="checkbox" value="villa" onchange="onFilterChange()"> Villa</label>
-        <label class="type-check-label"><input type="checkbox" value="house" onchange="onFilterChange()"> House</label>
-        <label class="type-check-label"><input type="checkbox" value="land" onchange="onFilterChange()"> Land</label>
-        <label class="type-check-label"><input type="checkbox" value="commercial" onchange="onFilterChange()"> Commercial</label>
-        <label class="type-check-label"><input type="checkbox" value="studio" onchange="onFilterChange()"> Studio</label>
-        <label class="type-check-label"><input type="checkbox" value="office" onchange="onFilterChange()"> Office</label>
-        <label class="type-check-label"><input type="checkbox" value="other" onchange="onFilterChange()"> Other</label>
+        <label class="type-check-label"><input type="checkbox" value="apartment" onchange="onFilterChange()"> {{t "type" "apartment" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="villa" onchange="onFilterChange()"> {{t "type" "villa" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="house" onchange="onFilterChange()"> {{t "type" "house_short" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="land" onchange="onFilterChange()"> {{t "type" "land" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="commercial" onchange="onFilterChange()"> {{t "type" "commercial" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="studio" onchange="onFilterChange()"> {{t "type" "studio" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="office" onchange="onFilterChange()"> {{t "type" "office" .Lang}}</label>
+        <label class="type-check-label"><input type="checkbox" value="other" onchange="onFilterChange()"> {{t "type" "other" .Lang}}</label>
       </div>
     </div>
 
     <!-- Price Range -->
     <div>
-      <div class="filter-section-title">Price Range</div>
+      <div class="filter-section-title">{{t "filter" "priceRange" .Lang}}</div>
       <div class="drawer-input-group">
         <div class="drawer-input-wrap">
-          <input type="number" class="drawer-input" id="filterMinPrice" placeholder="Min €" min="0" onchange="onFilterChange()">
+          <input type="number" class="drawer-input" id="filterMinPrice" placeholder="{{t "filter" "minPrice" .Lang}}" min="0" onchange="onFilterChange()">
         </div>
         <div class="drawer-input-wrap">
-          <input type="number" class="drawer-input" id="filterMaxPrice" placeholder="Max €" min="0" onchange="onFilterChange()">
+          <input type="number" class="drawer-input" id="filterMaxPrice" placeholder="{{t "filter" "maxPrice" .Lang}}" min="0" onchange="onFilterChange()">
         </div>
       </div>
     </div>
 
     <!-- Bedrooms -->
     <div>
-      <div class="filter-section-title">Bedrooms</div>
+      <div class="filter-section-title">{{t "filter" "bedrooms" .Lang}}</div>
       <div class="pill-options" id="bedroomPills">
-        <button class="pill-opt" data-value="" onclick="togglePill(this,'bedrooms')">Any</button>
+        <button class="pill-opt" data-value="" onclick="togglePill(this,'bedrooms')">{{t "filter" "any" .Lang}}</button>
         <button class="pill-opt" data-value="1" onclick="togglePill(this,'bedrooms')">1</button>
         <button class="pill-opt" data-value="2" onclick="togglePill(this,'bedrooms')">2</button>
         <button class="pill-opt" data-value="3" onclick="togglePill(this,'bedrooms')">3</button>
@@ -1151,9 +1151,9 @@
 
     <!-- Bathrooms -->
     <div>
-      <div class="filter-section-title">Bathrooms</div>
+      <div class="filter-section-title">{{t "filter" "bathrooms" .Lang}}</div>
       <div class="pill-options" id="bathroomPills">
-        <button class="pill-opt" data-value="" onclick="togglePill(this,'bathrooms')">Any</button>
+        <button class="pill-opt" data-value="" onclick="togglePill(this,'bathrooms')">{{t "filter" "any" .Lang}}</button>
         <button class="pill-opt" data-value="1" onclick="togglePill(this,'bathrooms')">1</button>
         <button class="pill-opt" data-value="2" onclick="togglePill(this,'bathrooms')">2</button>
         <button class="pill-opt" data-value="3" onclick="togglePill(this,'bathrooms')">3</button>
@@ -1164,22 +1164,22 @@
 
     <!-- Area Range -->
     <div>
-      <div class="filter-section-title">Area (m²)</div>
+      <div class="filter-section-title">{{t "filter" "area" .Lang}}</div>
       <div class="drawer-input-group">
         <div class="drawer-input-wrap">
-          <input type="number" class="drawer-input" id="filterMinArea" placeholder="Min m²" min="0" onchange="onFilterChange()">
+          <input type="number" class="drawer-input" id="filterMinArea" placeholder="{{t "filter" "minArea" .Lang}}" min="0" onchange="onFilterChange()">
         </div>
         <div class="drawer-input-wrap">
-          <input type="number" class="drawer-input" id="filterMaxArea" placeholder="Max m²" min="0" onchange="onFilterChange()">
+          <input type="number" class="drawer-input" id="filterMaxArea" placeholder="{{t "filter" "maxArea" .Lang}}" min="0" onchange="onFilterChange()">
         </div>
       </div>
     </div>
 
     <!-- Location -->
     <div>
-      <div class="filter-section-title">Location</div>
+      <div class="filter-section-title">{{t "property" "location" .Lang}}</div>
       <div class="drawer-input-wrap" style="position:relative;margin-bottom:8px;">
-        <input type="text" class="drawer-input" id="filterArea" placeholder="Search location..." autocomplete="off">
+        <input type="text" class="drawer-input" id="filterArea" placeholder="{{t "filter" "search" .Lang}}" autocomplete="off">
         <div class="area-suggestions" id="areaSuggestions"></div>
       </div>
       <input type="hidden" id="areaMinLat">
@@ -1188,36 +1188,36 @@
       <input type="hidden" id="areaMaxLng">
       <div id="drawSearchAreaMapContainer"></div>
       <div class="draw-map-actions">
-        <button class="draw-map-btn" onclick="DrawMapDone()">Save Area</button>
-        <button class="draw-map-btn" onclick="DrawMapClear()">Clear</button>
+        <button class="draw-map-btn" onclick="DrawMapDone()">{{t "map" "saveArea" .Lang}}</button>
+        <button class="draw-map-btn" onclick="DrawMapClear()">{{t "filter" "clear" .Lang}}</button>
       </div>
       <input type="hidden" id="drawnShapeJson">
     </div>
 
     <!-- Publication Date -->
     <div>
-      <div class="filter-section-title">Data e publikimit</div>
+      <div class="filter-section-title">{{t "property" "publicationDate" .Lang}}</div>
       <div style="display:flex;gap:8px;align-items:center;">
         <input type="date" class="drawer-input" id="filterDateFrom" onchange="onFilterChange()" style="flex:1;padding:8px 10px;font-size:12px;">
-        <span style="color:var(--text-muted);font-size:12px;">deri</span>
+        <span style="color:var(--text-muted);font-size:12px;">{{t "filter" "to" .Lang}}</span>
         <input type="date" class="drawer-input" id="filterDateUntil" onchange="onFilterChange()" style="flex:1;padding:8px 10px;font-size:12px;">
-        <button type="button" onclick="document.getElementById('filterDateFrom').value='';document.getElementById('filterDateUntil').value='';onFilterChange()" style="border:1px solid var(--border);background:transparent;border-radius:6px;padding:6px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;white-space:nowrap;">Pastro</button>
+        <button type="button" onclick="document.getElementById('filterDateFrom').value='';document.getElementById('filterDateUntil').value='';onFilterChange()" style="border:1px solid var(--border);background:transparent;border-radius:6px;padding:6px 10px;font-size:11px;color:var(--text-muted);cursor:pointer;white-space:nowrap;">{{t "filter" "dateClear" .Lang}}</button>
       </div>
     </div>
 
     <!-- Listed By -->
     <div>
-      <div class="filter-section-title">Listed By</div>
+      <div class="filter-section-title">{{t "filter" "listedBy" .Lang}}</div>
       <select class="drawer-input" id="filterListedBy" onchange="onFilterChange()">
-        <option value="">All</option>
-        <option value="agent">Agent</option>
-        <option value="owner">Owner</option>
+        <option value="">{{t "filter" "all" .Lang}}</option>
+        <option value="agent">{{t "listedBy" "agent" .Lang}}</option>
+        <option value="owner">{{t "listedBy" "owner" .Lang}}</option>
       </select>
     </div>
   </div>
   <div class="drawer-footer">
-    <button class="drawer-reset-btn" onclick="resetFilters()">Reset</button>
-    <button class="drawer-apply-btn" onclick="applyFilters()">Apply Filters <span class="filter-btn-count" id="filterBtnCount"></span></button>
+    <button class="drawer-reset-btn" onclick="resetFilters()">{{t "filter" "reset" .Lang}}</button>
+    <button class="drawer-apply-btn" onclick="applyFilters()">{{t "filter" "apply" .Lang}} <span class="filter-btn-count" id="filterBtnCount"></span></button>
   </div>
 </div>
 
@@ -1225,15 +1225,15 @@
 <div class="mobile-tabs">
   <button class="mobile-tab active" onclick="showMobilePanel('list')">
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-    List
+    {{t "listings" "showList" .Lang}}
   </button>
   <button class="mobile-tab" onclick="showMobilePanel('map')">
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-    Map
+    {{t "listings" "showMap" .Lang}}
   </button>
   <button class="mobile-tab" onclick="toggleFilterDrawer()">
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-    Filters
+    {{t "filter" "title" .Lang}}
   </button>
 </div>
 
