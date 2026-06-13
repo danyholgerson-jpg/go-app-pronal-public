@@ -50,7 +50,7 @@ var creditPacks = []CreditPack{
 // GET /stripe/checkout?pack=10 or ?pack=100
 func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -60,7 +60,7 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 	packStr := r.URL.Query().Get("pack")
 	credits, err := strconv.Atoi(packStr)
 	if err != nil {
-		http.Error(w, "Invalid pack parameter", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidAmount"), http.StatusBadRequest)
 		return
 	}
 
@@ -72,7 +72,7 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if selectedPack == nil {
-		http.Error(w, "Invalid credit pack", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -107,7 +107,7 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 	s, err := session.New(params)
 	if err != nil {
 		slog.Error("stripe: create checkout session", "error", err)
-		http.Error(w, "Failed to create checkout session", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -130,13 +130,13 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 // GET /stripe/success?session_id=cs_xxx
 func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	sessionID := r.URL.Query().Get("session_id")
 	if sessionID == "" {
-		http.Error(w, "Missing session_id", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -164,7 +164,7 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if recordUserID != userID {
-		http.Error(w, "Session user mismatch", http.StatusForbidden)
+		http.Error(w, TE(r, "unauthorized"), http.StatusForbidden)
 		return
 	}
 
@@ -173,12 +173,12 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	s, err := session.Get(sessionID, nil)
 	if err != nil {
 		slog.Error("stripe: get session error", "error", err)
-		http.Error(w, "Failed to verify session", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
 	if s.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
-		http.Error(w, "Payment not completed", http.StatusBadRequest)
+		http.Error(w, TE(r, "genericError"), http.StatusBadRequest)
 		return
 	}
 
@@ -187,7 +187,7 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	err = h.CreditService.AddCredits(&uid, nil, recordCredits, "buy", nil)
 	if err != nil {
 		slog.Error("stripe: add credits error", "error", err)
-		http.Error(w, "Failed to add credits", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -213,12 +213,12 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	s, err := session.Get(sessionID, nil)
 	if err != nil {
 		slog.Error("stripe: get session (fallback) error", "error", err)
-		http.Error(w, "Session not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
 	if s.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
-		http.Error(w, "Payment not completed", http.StatusBadRequest)
+		http.Error(w, TE(r, "genericError"), http.StatusBadRequest)
 		return
 	}
 
@@ -236,7 +236,7 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	err = h.CreditService.AddCredits(&uid, nil, credits, "buy", nil)
 	if err != nil {
 		slog.Error("stripe: add credits (fallback) error", "error", err)
-		http.Error(w, "Failed to add credits", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 

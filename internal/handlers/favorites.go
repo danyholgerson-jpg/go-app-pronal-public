@@ -21,35 +21,35 @@ func (h *FavoritesHandler) ToggleFavorite(w http.ResponseWriter, r *http.Request
 
 	userID := middleware.GetUserID(r)
 	if userID == 0 {
-		json.NewEncoder(w).Encode(map[string]string{"error": "Duhet të jeni të kyçur"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "pleaseLogin")})
 		return
 	}
 
 	listingIDStr := r.FormValue("listing_id")
 	listingID, err := strconv.Atoi(listingIDStr)
 	if err != nil || listingID <= 0 {
-		json.NewEncoder(w).Encode(map[string]string{"error": "ID e pavlefshme"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "invalidId")})
 		return
 	}
 
 	isFav, err := h.FavoriteModel.IsFavorited(r.Context(), userID, listingID)
 	if err != nil {
 		slog.Error("toggle favorite: check error", "error", err)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Gabim i brendshëm"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "internalError")})
 		return
 	}
 
 	if isFav {
 		if err := h.FavoriteModel.Remove(r.Context(), userID, listingID); err != nil {
 			slog.Error("toggle favorite: remove error", "error", err)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Gabim gjatë heqjes"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "failedToDelete")})
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]interface{}{"favorited": false})
 	} else {
 		if err := h.FavoriteModel.Add(r.Context(), userID, listingID); err != nil {
 			slog.Error("toggle favorite: add error", "error", err)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Gabim gjatë shtimit"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "genericError")})
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]interface{}{"favorited": true})
@@ -89,7 +89,7 @@ func (h *FavoritesHandler) ListFavoriteListings(w http.ResponseWriter, r *http.R
 	listings, err := h.FavoriteModel.GetByUser(r.Context(), userID)
 	if err != nil {
 		slog.Error("list favorite listings", "error", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim i brendshëm"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "internalError")})
 		return
 	}
 

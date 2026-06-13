@@ -2169,5 +2169,742 @@
             "sq": "Shko te Bilanci im tani",
             "it": "Vai al Mio saldo ora"
         }
+    },
+    "messages": {
+        "networkError": {
+            "en": "Network error.",
+            "sq": "Gabim rrjeti.",
+            "it": "Errore di rete."
+        },
+        "error": {
+            "en": "Error",
+            "sq": "Gabim",
+            "it": "Errore"
+        },
+        "genericError": {
+            "en": "Error.",
+            "sq": "Gabim.",
+            "it": "Errore."
+        },
+        "internalError": {
+            "en": "Internal server error",
+            "sq": "Gabim i brendshëm i serverit",
+            "it": "Errore interno del server"
+        },
+        "badRequest": {
+            "en": "Bad request",
+            "sq": "Kërkesë e pavlefshme",
+            "it": "Richiesta non valida"
+        },
+        "unauthorized": {
+            "en": "Unauthorized",
+            "sq": "I paautorizuar",
+            "it": "Non autorizzato"
+        },
+        "userNotFound": {
+            "en": "User not found",
+            "sq": "Përdoruesi nuk u gjet",
+            "it": "Utente non trovato"
+        },
+        "forbidden": {
+            "en": "Forbidden",
+            "sq": "I ndaluar",
+            "it": "Vietato"
+        },
+        "invalidId": {
+            "en": "Invalid ID",
+            "sq": "ID e pavlefshme",
+            "it": "ID non valido"
+        },
+        "listingNotFound": {
+            "en": "Listing not found",
+            "sq": "Postimi nuk u gjet",
+            "it": "Annuncio non trovato"
+        },
+        "loading": {
+            "en": "Loading...",
+            "sq": "Duke ngarkuar...",
+            "it": "Caricamento..."
+        },
+        "saving": {
+            "en": "Saving...",
+            "sq": "Duke ruajtur...",
+            "it": "Salvataggio..."
+        },
+        "sending": {
+            "en": "Sending...",
+            "sq": "Duke dërguar...",
+            "it": "Invio..."
+        },
+        "processing": {
+            "en": "Processing...",
+            "sq": "Duke procesuar...",
+            "it": "Elaborazione..."
+        },
+        "approving": {
+            "en": "Approving...",
+            "sq": "Duke miratuar...",
+            "it": "Approvazione..."
+        },
+        "searching": {
+            "en": "Searching...",
+            "sq": "Duke kërkuar...",
+            "it": "Ricerca..."
+        },
+        "suggesting": {
+            "en": "Suggesting...",
+            "sq": "Duke sugjeruar...",
+            "it": "Suggerimento..."
+        },
+        "translating": {
+            "en": "Translating...",
+            "sq": "Duke përkthyer...",
+            "it": "Traduzione..."
+        },
+        "changing": {
+            "en": "Changing...",
+            "sq": "Duke ndryshuar...",
+            "it": "Modifica..."
+        },
+        "deleting": {
+            "en": "Deleting...",
+            "sq": "Duke fshirë...",
+            "it": "Eliminazione..."
+        },
+        "killing": {
+            "en": "Killing...",
+            "sq": "Duke ndalur...",
+            "it": "Arresto..."
+        },
+        "running": {
+            "en": "Running...",
+            "sq": "Duke ekzekutuar...",
+            "it": "Esecuzione..."
+        },
+        "save": {
+            "en": "Save",
+            "sq": "Ruaj",
+            "it": "Salva"
+        },
+        "suggest": {
+            "en": "Suggest with AI",
+            "sq": "Sugjero me AI",
+            "it": "Suggerisci con AI"
+        },
+        "translate": {
+            "en": "Translate",
+            "sq": "Përkthe",
+            "it": "Traduci"
+        },
+        "search": {
+            "en": "Search",
+            "sq": "Kërko",
+            "it": "Cerca"
+        },
+        "transfer": {
+            "en": "Transfer",
+            "sq": "Transfero",
+            "it": "Trasferisci"
+        },
+        "approve": {
+            "en": "Approve",
+            "sq": "Prano",
+            "it": "Approva"
+        },
+        "reject": {
+            "en": "Reject",
+            "sq": "Refuzo",
+            "it": "Rifiuta"
+        },
+        "activate": {
+            "en": "Activate",
+            "sq": "Aktivizo",
+            "it": "Attiva"
+        },
+        "deactivate": {
+            "en": "Deactivate",
+            "sq": "Çaktivizo",
+            "it": "Disattiva"
+        },
+        "delete": {
+            "en": "Delete",
+            "sq": "Fshij",
+            "it": "Elimina"
+        },
+        "edit": {
+            "en": "Edit",
+            "sq": "Ndrysho",
+            "it": "Modifica"
+        },
+        "cancel": {
+            "en": "Cancel",
+            "sq": "Anulo",
+            "it": "Annulla"
+        },
+        "create": {
+            "en": "Create",
+            "sq": "Krijo",
+            "it": "Crea"
+        },
+        "searchLocation": {
+            "en": "Search location...",
+            "sq": "Kërko vendndodhjen...",
+            "it": "Cerca località..."
+        },
+        "noResults": {
+            "en": "No results found.",
+            "sq": "Nuk u gjet asnjë rezultat.",
+            "it": "Nessun risultato trovato."
+        },
+        "noData": {
+            "en": "No data.",
+            "sq": "Nuk ka të dhëna.",
+            "it": "Nessun dato."
+        },
+        "transferComplete": {
+            "en": "Transfer completed!",
+            "sq": "Transferimi u krye!",
+            "it": "Trasferimento completato!"
+        },
+        "transferError": {
+            "en": "Error during transfer.",
+            "sq": "Gabim gjatë transferimit.",
+            "it": "Errore durante il trasferimento."
+        },
+        "userSearchError": {
+            "en": "Error searching users.",
+            "sq": "Gabim në kërkim.",
+            "it": "Errore nella ricerca."
+        },
+        "noUsersFound": {
+            "en": "No user found",
+            "sq": "Nuk u gjet asnjë përdorues",
+            "it": "Nessun utente trovato"
+        },
+        "noFavorites": {
+            "en": "No favorites yet.",
+            "sq": "Nuk keni asnjë pronë të preferuar.",
+            "it": "Nessun preferito."
+        },
+        "noPosts": {
+            "en": "No posts yet.",
+            "sq": "Nuk keni postime ende.",
+            "it": "Nessun annuncio."
+        },
+        "createFirstPost": {
+            "en": "Create your first post to get started.",
+            "sq": "Krijoni postimin tuaj të parë për të filluar.",
+            "it": "Crea il tuo primo annuncio per iniziare."
+        },
+        "createNewPost": {
+            "en": "Create new post",
+            "sq": "Krijo postim të ri",
+            "it": "Crea nuovo annuncio"
+        },
+        "noMembers": {
+            "en": "No members.",
+            "sq": "Nuk ka anëtarë.",
+            "it": "Nessun membro."
+        },
+        "noRequests": {
+            "en": "No requests.",
+            "sq": "Nuk ka kërkesa.",
+            "it": "Nessuna richiesta."
+        },
+        "loadError": {
+            "en": "Error loading data.",
+            "sq": "Gabim gjatë ngarkimit.",
+            "it": "Errore durante il caricamento."
+        },
+        "noSuggestions": {
+            "en": "No agency found.",
+            "sq": "Nuk u gjet asnjë agjenci.",
+            "it": "Nessuna agenzia trovata."
+        },
+        "agencyCreated": {
+            "en": "Agency created successfully!",
+            "sq": "Agjencia u krijua me sukses!",
+            "it": "Agenzia creata con successo!"
+        },
+        "goToAgencyProfile": {
+            "en": "Go to agency profile",
+            "sq": "Shko te profili i agjencisë",
+            "it": "Vai al profilo dell'agenzia"
+        },
+        "creationError": {
+            "en": "Error during creation.",
+            "sq": "Gabim gjatë krijimit.",
+            "it": "Errore durante la creazione."
+        },
+        "saveError": {
+            "en": "Error while saving.",
+            "sq": "Gabim gjatë ruajtjes.",
+            "it": "Errore durante il salvataggio."
+        },
+        "listingDeleted": {
+            "en": "Listing deleted",
+            "sq": "Postimi u fshi",
+            "it": "Annuncio eliminato"
+        },
+        "cantDeleteOwnListing": {
+            "en": "You can only delete your own listings or agency listings",
+            "sq": "Mund të fshini vetëm postimet tuaja ose të agjencisë",
+            "it": "Puoi eliminare solo i tuoi annunci o quelli dell'agenzia"
+        },
+        "failedToDelete": {
+            "en": "Failed to delete listing",
+            "sq": "Fshirja e postimit dështoi",
+            "it": "Eliminazione annuncio fallita"
+        },
+        "searchFailed": {
+            "en": "Search failed",
+            "sq": "Kërkimi dështoi",
+            "it": "Ricerca fallita"
+        },
+        "invalidAmount": {
+            "en": "Invalid amount",
+            "sq": "Shumë e pavlefshme",
+            "it": "Importo non valido"
+        },
+        "recipientRequired": {
+            "en": "Recipient is required",
+            "sq": "Përfituesi është i detyrueshëm",
+            "it": "Il destinatario è obbligatorio"
+        },
+        "recipientNotFound": {
+            "en": "Recipient not found",
+            "sq": "Përfituesi nuk u gjet",
+            "it": "Destinatario non trovato"
+        },
+        "cannotTransferToSelf": {
+            "en": "Cannot transfer to yourself",
+            "sq": "Nuk mund të transferoni tek vetja",
+            "it": "Non puoi trasferire a te stesso"
+        },
+        "accountNotActive": {
+            "en": "Account is not active.",
+            "sq": "Llogaria nuk është aktive.",
+            "it": "L'account non è attivo."
+        },
+        "recipientMustBeActive": {
+            "en": "Recipient must be an active user.",
+            "sq": "Përfituesi duhet të jetë përdorues aktiv.",
+            "it": "Il destinatario deve essere un utente attivo."
+        },
+        "emailAlreadyVerified": {
+            "en": "Email already verified.",
+            "sq": "Email tashmë i verifikuar.",
+            "it": "Email già verificata."
+        },
+        "failedToSaveOTP": {
+            "en": "Failed to save OTP.",
+            "sq": "Ruajtja e OTP dështoi.",
+            "it": "Salvataggio OTP fallito."
+        },
+        "failedToSendVerificationEmail": {
+            "en": "Failed to send verification email.",
+            "sq": "Dërgimi i emailit të verifikimit dështoi.",
+            "it": "Invio email di verifica fallito."
+        },
+        "enter6DigitCode": {
+            "en": "Please enter the 6-digit code from your email.",
+            "sq": "Vendosni kodin 6-shifror nga emaili.",
+            "it": "Inserisci il codice a 6 cifre dall'email."
+        },
+        "noCodeSent": {
+            "en": "No code was sent. Click Verify first.",
+            "sq": "Asnjë kod nuk u dërgua. Klikoni Verifiko fillimisht.",
+            "it": "Nessun codice inviato. Clicca prima Verifica."
+        },
+        "codeExpired": {
+            "en": "Code expired. Please request a new one.",
+            "sq": "Kodi skadoi. Ju lutemi kërkoni një të ri.",
+            "it": "Codice scaduto. Richiedine uno nuovo."
+        },
+        "invalidCode": {
+            "en": "Invalid code. Please try again.",
+            "sq": "Kod i pavlefshëm. Ju lutemi provoni përsëri.",
+            "it": "Codice non valido. Riprova."
+        },
+        "databaseError": {
+            "en": "Database error.",
+            "sq": "Gabim në bazën e të dhënave.",
+            "it": "Errore del database."
+        },
+        "onlyPrivateCanUpgrade": {
+            "en": "Only private users can become agents.",
+            "sq": "Vetëm përdoruesit privat mund të bëhen agjent.",
+            "it": "Solo gli utenti privati possono diventare agenti."
+        },
+        "verifyEmailFirst": {
+            "en": "You must verify your email before becoming an agent. Verify your email from the profile page.",
+            "sq": "Duhet të verifikoni email-in tuaj përpara se të bëheni agjent. Verifikoni email-in nga faqja e profilit.",
+            "it": "Devi verificare la tua email prima di diventare agente. Verifica l'email dalla pagina del profilo."
+        },
+        "roleChangeFailed": {
+            "en": "Role change failed.",
+            "sq": "Ndërrimi i rolit dështoi.",
+            "it": "Cambio di ruolo fallito."
+        },
+        "accountUpgraded": {
+            "en": "Your account is now an agent. You can create an agency and list properties as an agent.",
+            "sq": "Llogaria juaj tani është agjent. Mund të krijoni një agjenci dhe të listoni prona si agjent.",
+            "it": "Il tuo account ora è agente. Puoi creare un'agenzia e pubblicare proprietà come agente."
+        },
+        "accountDeleted": {
+            "en": "Your account has been deleted.",
+            "sq": "Llogaria juaj është fshirë.",
+            "it": "Il tuo account è stato eliminato."
+        },
+        "codeSentToEmail": {
+            "en": "Code sent to your email.",
+            "sq": "Kodi u dërgua në email-in tuaj.",
+            "it": "Codice inviato alla tua email."
+        },
+        "passwordChanged": {
+            "en": "Password changed successfully.",
+            "sq": "Fjalëkalimi u ndryshua me sukses.",
+            "it": "Password cambiata con successo."
+        },
+        "verificationCodeSent": {
+            "en": "Verification code sent to ",
+            "sq": "Kodi i verifikimit u dërgua në ",
+            "it": "Codice di verifica inviato a "
+        },
+        "emailVerified": {
+            "en": "Email verified successfully.",
+            "sq": "Emaili u verifikua me sukses.",
+            "it": "Email verificata con successo."
+        },
+        "agencyNameRequired": {
+            "en": "Agency name is required.",
+            "sq": "Emri i agjencisë është i detyrueshëm.",
+            "it": "Il nome dell'agenzia è obbligatorio."
+        },
+        "placeLocationOnMap": {
+            "en": "Please place the location on the map.",
+            "sq": "Ju lutem vendosni vendndodhjen në hartë.",
+            "it": "Per favore posiziona la posizione sulla mappa."
+        },
+        "invalidCoordinates": {
+            "en": "Invalid location coordinates.",
+            "sq": "Koordinata të pavlefshme të vendndodhjes.",
+            "it": "Coordinate della posizione non valide."
+        },
+        "managerCantRemoveSelf": {
+            "en": "Manager cannot remove themselves from the team.",
+            "sq": "Menaxheri nuk mund të heqë veten nga ekipi.",
+            "it": "Il manager non può rimuovere se stesso dal team."
+        },
+        "alreadyAgencyMember": {
+            "en": "You are already a member of an agency.",
+            "sq": "Ju jeni tashmë anëtar i një agjencie.",
+            "it": "Sei già membro di un'agenzia."
+        },
+        "pendingRequestExists": {
+            "en": "You already have a pending request.",
+            "sq": "Ju keni një kërkesë në pritje.",
+            "it": "Hai già una richiesta in sospeso."
+        },
+        "notAgencyPermission": {
+            "en": "You do not have permission.",
+            "sq": "Nuk keni leje.",
+            "it": "Non hai il permesso."
+        },
+        "titleAndDescriptionRequired": {
+            "en": "Title and description are required.",
+            "sq": "Titulli dhe përshkrimi janë të detyrueshëm.",
+            "it": "Titolo e descrizione sono obbligatori."
+        },
+        "insufficientCredits": {
+            "en": "Insufficient credits.",
+            "sq": "Kredi të pamjaftueshme.",
+            "it": "Crediti insufficienti."
+        },
+        "insufficientCreditsDb": {
+            "en": "Insufficient credits or database error.",
+            "sq": "Kredi të pamjaftueshme ose gabim në bazën e të dhënave.",
+            "it": "Crediti insufficienti o errore del database."
+        },
+        "failedToUpdateListing": {
+            "en": "Failed to update listing",
+            "sq": "Përditësimi i postimit dështoi",
+            "it": "Aggiornamento annuncio fallito"
+        },
+        "max10Images": {
+            "en": "Maximum 10 images.",
+            "sq": "Maksimumi 10 imazhe.",
+            "it": "Massimo 10 immagini."
+        },
+        "pleaseLogin": {
+            "en": "Please log in.",
+            "sq": "Ju lutemi kyçuni.",
+            "it": "Per favore accedi."
+        },
+        "creditCheckError": {
+            "en": "Error checking credits.",
+            "sq": "Gabim gjatë kontrollit të kredive.",
+            "it": "Errore durante il controllo dei crediti."
+        },
+        "buyCreditsPrompt": {
+            "en": "Insufficient credits. Please buy credits.",
+            "sq": "Kredi të pamjaftueshme. Ju lutemi blini kredi.",
+            "it": "Crediti insufficienti. Per favore acquista crediti."
+        },
+        "postCreationError": {
+            "en": "Error creating post.",
+            "sq": "Gabim gjatë krijimit të postimit.",
+            "it": "Errore durante la creazione dell'annuncio."
+        },
+        "notPostOwner": {
+            "en": "You are not the owner of this post.",
+            "sq": "Nuk jeni pronari i këtij postimi.",
+            "it": "Non sei il proprietario di questo annuncio."
+        },
+        "insufficientCreditsRefresh": {
+            "en": "Insufficient credits to refresh the post.",
+            "sq": "Kredi të pamjaftueshme për të rifreskuar postimin.",
+            "it": "Crediti insufficienti per aggiornare l'annuncio."
+        },
+        "postCreated": {
+            "en": "Post created successfully.",
+            "sq": "Postimi u krijua me sukses.",
+            "it": "Annuncio creato con successo."
+        },
+        "postUpdated": {
+            "en": "Post updated successfully.",
+            "sq": "Postimi u përditësua me sukses.",
+            "it": "Annuncio aggiornato con successo."
+        },
+        "postRevived": {
+            "en": "Post revived",
+            "sq": "Postimi u ringjall",
+            "it": "Annuncio riattivato"
+        },
+        "updated": {
+            "en": "Updated",
+            "sq": "U përditësua",
+            "it": "Aggiornato"
+        },
+        "listingNotFound2": {
+            "en": "Not found",
+            "sq": "Nuk u gjet",
+            "it": "Non trovato"
+        },
+        "deletePostConfirm": {
+            "en": "Are you sure you want to delete this post?",
+            "sq": "Jeni i sigurt që doni ta fshini këtë postim?",
+            "it": "Sei sicuro di voler eliminare questo annuncio?"
+        },
+        "sendForReviewConfirm": {
+            "en": "Send this post for review?",
+            "sq": "Dërgoni këtë postim për review?",
+            "it": "Inviare questo annuncio per revisione?"
+        },
+        "revivePostConfirm": {
+            "en": "Revive this post?",
+            "sq": "Ringjallni këtë postim?",
+            "it": "Riattivare questo annuncio?"
+        },
+        "activateDeactivateConfirm": {
+            "en": "Are you sure you want to %s this post?",
+            "sq": "A doni të %s këtë postim?",
+            "it": "Sei sicuro di voler %s questo annuncio?"
+        },
+        "acceptMemberConfirm": {
+            "en": "Are you sure you want to accept this member?",
+            "sq": "A jeni i sigurt që doni ta pranoni këtë anëtar?",
+            "it": "Sei sicuro di voler accettare questo membro?"
+        },
+        "rejectMemberConfirm": {
+            "en": "Are you sure you want to reject this member?",
+            "sq": "A jeni i sigurt që doni ta refuzoni këtë anëtar?",
+            "it": "Sei sicuro di voler rifiutare questo membro?"
+        },
+        "removeMemberConfirm": {
+            "en": "Are you sure you want to remove this member?",
+            "sq": "Jeni i sigurt që doni ta hiqni këtë anëtar?",
+            "it": "Sei sicuro di voler rimuovere questo membro?"
+        },
+        "becomeAgentConfirm": {
+            "en": "Are you sure you want to become an agent?",
+            "sq": "Jeni të sigurt që doni të bëheni agjent?",
+            "it": "Sei sicuro di voler diventare agente?"
+        },
+        "becomeAgentDetail": {
+            "en": "You will be able to create an agency and list properties as an agent. Your credits will not change.",
+            "sq": "Do të mund të krijoni një agjenci dhe të listoni prona si agjent. Kreditet tuaja nuk do të ndryshojnë.",
+            "it": "Potrai creare un'agenzia e pubblicare proprietà come agente. I tuoi crediti non cambieranno."
+        },
+        "deleteAccountConfirm": {
+            "en": "Are you sure you want to delete your account? All your data (posts, photos, credits) will be lost and this action cannot be undone.",
+            "sq": "Jeni të sigurt që dëshironi të fshini llogarinë tuaj? Të gjitha të dhënat tuaja (postimet, fotot, kreditë) do të humben dhe ky veprim nuk mund të anulohet.",
+            "it": "Sei sicuro di voler eliminare il tuo account? Tutti i tuoi dati (annunci, foto, crediti) andranno persi e questa azione non può essere annullata."
+        },
+        "deleteAccountFinalConfirm": {
+            "en": "Are you really sure? All posts and photos will be permanently deleted.",
+            "sq": "A jeni vërtet të sigurt? Të gjitha postimet dhe fotot do të fshihen përgjithmonë.",
+            "it": "Sei davvero sicuro? Tutti gli annunci e le foto verranno eliminati permanentemente."
+        },
+        "killSessionsConfirm": {
+            "en": "Kill all active sessions? Every user (including you) will be logged out.",
+            "sq": "Dëshironi të ndaloni të gjitha seancat aktive? Çdo përdorues (përfshirë ju) do të dalë.",
+            "it": "Uccidere tutte le sessioni attive? Ogni utente (incluso te) verrà disconnesso."
+        },
+        "logCleared": {
+            "en": "Log cleared. Click a cron job button to run it.",
+            "sq": "Regjistri u pastrua. Klikoni një buton cron për ta ekzekutuar.",
+            "it": "Log cancellato. Clicca un pulsante cron per eseguirlo."
+        },
+        "deleteAllData": {
+            "en": "Delete All Data",
+            "sq": "Fshi të Gjitha të Dhënat",
+            "it": "Elimina Tutti i Dati"
+        },
+        "killAllSessions": {
+            "en": "Kill All Sessions",
+            "sq": "Ndal të Gjitha Seancat",
+            "it": "Termina Tutte le Sessioni"
+        },
+        "typeDeleteHere": {
+            "en": "type delete here",
+            "sq": "shkruaj delete këtu",
+            "it": "scrivi delete qui"
+        },
+        "searchInTable": {
+            "en": "Search in table...",
+            "sq": "Kërko në tabelë...",
+            "it": "Cerca nella tabella..."
+        },
+        "copiedAsJson": {
+            "en": "Copied %d rows as JSON",
+            "sq": "U kopjuan %d rreshta si JSON",
+            "it": "Copiate %d righe come JSON"
+        },
+        "failedToCopy": {
+            "en": "Failed to copy",
+            "sq": "Kopjimi dështoi",
+            "it": "Copia fallita"
+        },
+        "drawPolygonAlert": {
+            "en": "Please click at least 3 points on the map to draw an area.",
+            "sq": "Ju lutemi klikoni të paktën 3 pika në hartë për të vizatuar një zonë.",
+            "it": "Per favore clicca almeno 3 punti sulla mappa per disegnare un'area."
+        },
+        "searchForSale": {
+            "en": "For Sale",
+            "sq": "Shitje",
+            "it": "In vendita"
+        },
+        "searchForRent": {
+            "en": "For Rent",
+            "sq": "Qira",
+            "it": "In affitto"
+        },
+        "statusActive": {
+            "en": "Active",
+            "sq": "Aktiv",
+            "it": "Attivo"
+        },
+        "statusPending": {
+            "en": "Pending",
+            "sq": "Në pritje",
+            "it": "In sospeso"
+        },
+        "statusRejected": {
+            "en": "Rejected",
+            "sq": "Refuzuar",
+            "it": "Rifiutato"
+        },
+        "statusExpired": {
+            "en": "Expired",
+            "sq": "Skaduar",
+            "it": "Scaduto"
+        },
+        "statusDeactivated": {
+            "en": "Deactivated",
+            "sq": "Çaktivizuar",
+            "it": "Disattivato"
+        },
+        "quickApprove": {
+            "en": "Quick Approve",
+            "sq": "Miratim i shpejtë",
+            "it": "Approvazione rapida"
+        },
+        "addPost": {
+            "en": "Add post",
+            "sq": "Shto postim",
+            "it": "Aggiungi annuncio"
+        },
+        "selectUser": {
+            "en": "Select user...",
+            "sq": "Zgjidhni përdoruesin...",
+            "it": "Seleziona utente..."
+        },
+        "writeTitleOrDescription": {
+            "en": "Write title or description first.",
+            "sq": "Shkruaj titullin ose përshkrimin fillimisht.",
+            "it": "Scrivi prima il titolo o la descrizione."
+        },
+        "writeDescriptionFirst": {
+            "en": "Write the description first.",
+            "sq": "Shkruaj përshkrimin fillimisht.",
+            "it": "Scrivi prima la descrizione."
+        },
+        "writeAlbanianDescription": {
+            "en": "Write the description in Albanian first.",
+            "sq": "Shkruaj përshkrimin shqip fillimisht.",
+            "it": "Scrivi prima la descrizione in albanese."
+        },
+        "cannotGetSuggestion": {
+            "en": "Could not get a suggestion.",
+            "sq": "Nuk mund të merret sugjerimi.",
+            "it": "Impossibile ottenere un suggerimento."
+        },
+        "translationFailed": {
+            "en": "Translation could not be obtained.",
+            "sq": "Përkthimi nuk u mor.",
+            "it": "Traduzione non ottenuta."
+        },
+        "changeOwnerConfirm": {
+            "en": "Select a user.",
+            "sq": "Zgjidhni një përdorues.",
+            "it": "Seleziona un utente."
+        },
+        "changeOwnerError": {
+            "en": "Error changing owner.",
+            "sq": "Gabim gjatë ndryshimit të pronarit.",
+            "it": "Errore durante il cambio di proprietario."
+        },
+        "saveError2": {
+            "en": "Error while saving.",
+            "sq": "Gabim gjatë ruajtjes.",
+            "it": "Errore durante il salvataggio."
+        },
+        "allFieldsRequired": {
+            "en": "All fields are required.",
+            "sq": "Të gjitha fushat janë të detyrueshme.",
+            "it": "Tutti i campi sono obbligatori."
+        },
+        "propertyNotFound": {
+            "en": "Property not found.",
+            "sq": "Prona nuk u gjet.",
+            "it": "Proprietà non trovata."
+        },
+        "ownerNoEmail": {
+            "en": "Owner has no registered email.",
+            "sq": "Pronari nuk ka email të regjistruar.",
+            "it": "Il proprietario non ha email registrata."
+        },
+        "emailSendFailed": {
+            "en": "Email sending failed. Please try again.",
+            "sq": "Dërgimi i email-it dështoi. Ju lutemi provoni përsëri.",
+            "it": "Invio email fallito. Per favore riprova."
+        },
+        "messageSent": {
+            "en": "Message sent successfully!",
+            "sq": "Mesazhi u dërgua me sukses!",
+            "it": "Messaggio inviato con successo!"
+        }
     }
 }

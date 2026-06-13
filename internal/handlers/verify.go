@@ -131,7 +131,7 @@ func (h *VerifyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 		} else if msg, ok := data["Success"]; ok {
 			w.Write([]byte(msg.(string)))
 		} else {
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		}
 		return
 	}

@@ -127,7 +127,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 
 	id, err := strconv.Atoi(idPart)
 	if err != nil {
-		http.Error(w, "Invalid property ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -167,7 +167,7 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 				return
 			}
 			slog.Error("get listing error", "error", err)
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 			return
 		}
 		// Cache the listing for subsequent requests
@@ -493,18 +493,18 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 	if idStr := query.Get("id"); idStr != "" {
 		id, err := strconv.Atoi(idStr)
 		if err != nil {
-			json.NewEncoder(w).Encode(map[string]string{"error": "Invalid ID"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "invalidId")})
 			return
 		}
 		listing, err := h.ListingModel.GetByID(r.Context(), id)
 		if err != nil {
 			if err == models.ErrNotFound {
 				w.WriteHeader(http.StatusNotFound)
-				json.NewEncoder(w).Encode(map[string]string{"error": "Not found"})
+				json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "listingNotFound2")})
 				return
 			}
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "internalError")})
 			return
 		}
 		json.NewEncoder(w).Encode(listing)
@@ -517,7 +517,7 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Error("get map pins error", "error", err)
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "internalError")})
 			return
 		}
 		json.NewEncoder(w).Encode(pins)
@@ -530,7 +530,7 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Error("count listings error", "error", err)
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+			json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "internalError")})
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]int{"count": total})
@@ -551,7 +551,7 @@ func (h *ListingsHandler) APIListings(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("search listings error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Internal server error"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "internalError")})
 		return
 	}
 
@@ -613,7 +613,7 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	t, err := template.New(filepath.Base(tmplPath)).Funcs(sharedFuncs()).ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 

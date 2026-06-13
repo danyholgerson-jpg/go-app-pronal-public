@@ -45,7 +45,7 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := strconv.Atoi(idPart)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -58,13 +58,13 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 				"Lang":            lang,
 				"IsAuthenticated": middleware.IsAuthenticated(r),
 				"UserID":          middleware.GetUserIDStr(r),
-				"Error":           "Agency not found",
+				"Error":           TE(r, "listingNotFound2"),
 				"SEO": seo.BuildSEO("Page Not Found | PronaAL", "The requested agency could not be found.", "", "", "website", true),
 			})
 			return
 		}
 		slog.Error("get agency error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -170,7 +170,7 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		slog.Error("get agent error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -267,7 +267,7 @@ func (h *AgencyHandler) getAgencyMembers(ctx context.Context, agencyID int) ([]a
 // APICreateAgency handles POST /api/agency/create (JSON body).
 func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -295,14 +295,14 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
 	if input.Name == "" {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Emri i agjencisë është i detyrueshëm."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "agencyNameRequired")})
 		return
 	}
 
@@ -310,13 +310,13 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	if input.Lat == nil || input.Lng == nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Ju lutem vendosni vendndodhjen në hartë."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "placeLocationOnMap")})
 		return
 	}
 	if *input.Lat < -90 || *input.Lat > 90 || *input.Lng < -180 || *input.Lng > 180 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Koordinata të pavlefshme të vendndodhjes."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "invalidCoordinates")})
 		return
 	}
 
@@ -389,7 +389,7 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 	id, err := h.AgencyModel.Create(r.Context(), agency)
 	if err != nil {
 		slog.Error("create agency error", "error", err)
-		http.Error(w, "Failed to create agency", http.StatusInternalServerError)
+		http.Error(w, TE(r, "creationError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -426,7 +426,7 @@ func (h *AgencyHandler) APICreateAgency(w http.ResponseWriter, r *http.Request) 
 		"success":  true,
 		"id":       id,
 		"group_id": groupID,
-		"message":  "Agency created successfully",
+		"message":  TE(r, "agencyCreated"),
 	})
 }
 
@@ -435,18 +435,18 @@ func (h *AgencyHandler) APIAgencyProfileJSON(w http.ResponseWriter, r *http.Requ
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
 	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
-			http.Error(w, "Agency not found", http.StatusNotFound)
+			http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 			return
 		}
 		slog.Error("get agency error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -457,14 +457,14 @@ func (h *AgencyHandler) APIAgencyProfileJSON(w http.ResponseWriter, r *http.Requ
 // APIAgencyUploadLogo handles POST /api/agency/{id}/logo for uploading agency logo.
 func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -472,7 +472,7 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 	uid := middleware.GetUserID(r)
 	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
-		http.Error(w, "Agency not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 	if agency.AgencyManagerID == nil || *agency.AgencyManagerID != uid {
@@ -524,14 +524,14 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 	dst, err := os.Create(origPath)
 	if err != nil {
 		slog.Error("create logo file error", "error", err)
-		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
+		http.Error(w, TE(r, "saveError"), http.StatusInternalServerError)
 		return
 	}
 	defer dst.Close()
 
 	if _, err := io.Copy(dst, file); err != nil {
 		slog.Error("copy logo file error", "error", err)
-		http.Error(w, "Failed to save logo", http.StatusInternalServerError)
+		http.Error(w, TE(r, "saveError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -607,7 +607,7 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 // Uses DeepSeek to improve Albanian agency description.
 func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -617,11 +617,11 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 		Description string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.Description == "" {
-		http.Error(w, "description is required", http.StatusBadRequest)
+		http.Error(w, TE(r, "writeDescriptionFirst"), http.StatusBadRequest)
 		return
 	}
 	if len([]rune(input.Description)) > 4000 {
@@ -703,7 +703,7 @@ func (h *AgencyHandler) APIAgencySuggestText(w http.ResponseWriter, r *http.Requ
 // Uses DeepSeek to translate Albanian agency description into English and Italian.
 func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -712,7 +712,7 @@ func (h *AgencyHandler) APIAgencyTranslateText(w http.ResponseWriter, r *http.Re
 		Description string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.Title == "" && input.Description == "" {
@@ -844,14 +844,14 @@ func (h *AgencyHandler) callDeepSeek(messages []map[string]string) (string, erro
 // APIUpdateAgency handles PUT /api/agency/{id} (JSON body).
 func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -859,11 +859,11 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	_, err = h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
-			http.Error(w, "Agency not found", http.StatusNotFound)
+			http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 			return
 		}
 		slog.Error("get agency error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -894,7 +894,7 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -1006,7 +1006,7 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if len(setClauses) == 0 {
-		http.Error(w, "No fields to update", http.StatusBadRequest)
+		http.Error(w, TE(r, "noData"), http.StatusBadRequest)
 		return
 	}
 
@@ -1019,14 +1019,14 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 	_, err = h.UserModel.DB.ExecContext(r.Context(), query, args...)
 	if err != nil {
 		slog.Error("update agency error", "error", err)
-		http.Error(w, "Failed to update agency", http.StatusInternalServerError)
+		http.Error(w, TE(r, "saveError"), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Agency updated successfully",
+		"message": TE(r, "profileUpdateSuccess"),
 	})
 }
 
@@ -1035,7 +1035,7 @@ func (h *AgencyHandler) APIListAgencies(w http.ResponseWriter, r *http.Request) 
 	agencies, err := h.AgencyModel.List(r.Context())
 	if err != nil {
 		slog.Error("list agencies error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -1118,7 +1118,7 @@ func (h *AgencyHandler) APIAgencySearch(w http.ResponseWriter, r *http.Request) 
 		if err == nil {
 			// User is already a member — show no results
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": "Ju jeni tashmë anëtar i një agjencie."})
+			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": TE(r, "alreadyAgencyMember")})
 			return
 		}
 
@@ -1132,7 +1132,7 @@ func (h *AgencyHandler) APIAgencySearch(w http.ResponseWriter, r *http.Request) 
 		if err == nil {
 			// User already has a pending request — show no results
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": "Ju keni një kërkesë në pritje."})
+			json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "agencies": []interface{}{}, "reason": TE(r, "pendingRequestExists")})
 			return
 		}
 	}
@@ -1140,7 +1140,7 @@ func (h *AgencyHandler) APIAgencySearch(w http.ResponseWriter, r *http.Request) 
 	agencies, err := h.AgencyModel.Search(r.Context(), q, 5)
 	if err != nil {
 		slog.Error("agency search error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -1155,14 +1155,14 @@ func (h *AgencyHandler) APIAgencySearch(w http.ResponseWriter, r *http.Request) 
 // GET /api/agency/{id}/members
 func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -1180,7 +1180,7 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 	)
 	if err != nil {
 		slog.Error("get agency members error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
@@ -1216,14 +1216,14 @@ func (h *AgencyHandler) APIAgencyMembers(w http.ResponseWriter, r *http.Request)
 // POST /api/agency/{id}/invite
 func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	agencyIDStr := r.PathValue("id")
 	agencyID, err := strconv.Atoi(agencyIDStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -1231,18 +1231,18 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 		Email string `json:"email"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.Email == "" {
-		http.Error(w, "Email is required", http.StatusBadRequest)
+		http.Error(w, TE(r, "allFieldsRequired"), http.StatusBadRequest)
 		return
 	}
 
 	// Find user by email
 	user, err := h.UserModel.FindByEmail(r.Context(), input.Email)
 	if err != nil {
-		http.Error(w, "User not found with this email", http.StatusNotFound)
+		http.Error(w, TE(r, "userNotFound"), http.StatusNotFound)
 		return
 	}
 
@@ -1254,7 +1254,7 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 		agencyID,
 	).Scan(&groupID, &groupName)
 	if err != nil {
-		http.Error(w, "Agency group not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
@@ -1265,7 +1265,7 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 		groupID, user.ID,
 	).Scan(&exists)
 	if err == nil {
-		http.Error(w, "User is already a member of this agency", http.StatusConflict)
+		http.Error(w, TE(r, "alreadyAgencyMember"), http.StatusConflict)
 		return
 	}
 
@@ -1277,13 +1277,13 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 	)
 	if err != nil {
 		slog.Error("invite member error", "error", err)
-		http.Error(w, "Failed to invite member", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"message": "Invitation sent successfully",
+		"message": TE(r, "messageSent"),
 	})
 }
 
@@ -1291,21 +1291,21 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 // DELETE /api/agency/{id}/members/{userId}
 func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	agencyIDStr := r.PathValue("id")
 	agencyID, err := strconv.Atoi(agencyIDStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
 	userIDStr := r.PathValue("userId")
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -1314,7 +1314,7 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Menaxheri nuk mund të heqë veten nga ekipi.",
+			"error":   TE(r, "managerCantRemoveSelf"),
 		})
 		return
 	}
@@ -1327,18 +1327,18 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 	)
 	if err != nil {
 		slog.Error("remove member error", "error", err)
-		http.Error(w, "Failed to remove member", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 	rowsAffected, _ := result.RowsAffected()
 	if rowsAffected == 0 {
-		http.Error(w, "Member not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"message": "Member removed successfully",
+		"message": TE(r, "listingDeleted"),
 	})
 }
 
@@ -1346,7 +1346,7 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 // POST /api/agency/approve-member
 func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -1356,7 +1356,7 @@ func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request)
 		UserID  int    `json:"user_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.Action != "approve" && input.Action != "reject" {
@@ -1406,14 +1406,14 @@ func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request)
 // GET /api/agency/{id}/posts?offset=0&limit=50
 func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
 	agencyIDStr := r.PathValue("id")
 	agencyID, err := strconv.Atoi(agencyIDStr)
 	if err != nil {
-		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -1461,7 +1461,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 		`SELECT id FROM "groups" WHERE agency_id = $1 AND is_agency = true LIMIT 1`, agencyID,
 	).Scan(&groupID)
 	if err != nil {
-		http.Error(w, "Agency group not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
@@ -1492,7 +1492,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 	rows, err := h.UserModel.DB.QueryContext(r.Context(), query, groupID, limit, offset)
 	if err != nil {
 		slog.Error("list agency posts error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
@@ -1544,7 +1544,7 @@ func (h *AgencyHandler) APIAgencyListPosts(w http.ResponseWriter, r *http.Reques
 // POST /api/posts/change-responsable
 func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -1553,7 +1553,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 		NewUserID int `json:"new_user_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.ListingID < 1 || input.NewUserID < 1 {
@@ -1577,7 +1577,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Nuk keni leje për të ndryshuar pronarin e këtij postimi."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "notAgencyPermission")})
 		return
 	}
 
@@ -1608,7 +1608,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Responsable changed successfully",
+		"message": TE(r, "profileUpdateSuccess"),
 	})
 }
 
@@ -1616,7 +1616,7 @@ func (h *AgencyHandler) APIChangeResponsable(w http.ResponseWriter, r *http.Requ
 // POST /api/user/upgrade
 func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -1648,7 +1648,7 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"message": "Account upgraded to agent successfully",
+		"message": TE(r, "accountUpgraded"),
 	})
 }
 
@@ -1656,7 +1656,7 @@ func (h *AgencyHandler) APIUpgradeUser(w http.ResponseWriter, r *http.Request) {
 // POST /api/agency/request-membership
 func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -1664,7 +1664,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 		AgencyID int `json:"agency_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	if input.AgencyID < 1 {
@@ -1716,7 +1716,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 		input.AgencyID,
 	).Scan(&groupID, &groupName)
 	if err != nil {
-		http.Error(w, "Agency not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
@@ -1739,7 +1739,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Membership request sent successfully",
+		"message": TE(r, "messageSent"),
 	})
 }
 
@@ -1747,7 +1747,7 @@ func (h *AgencyHandler) APIRequestMembership(w http.ResponseWriter, r *http.Requ
 // POST /api/agency/cancel-request
 func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
 		return
 	}
 
@@ -1774,7 +1774,7 @@ func (h *AgencyHandler) APICancelRequest(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Request cancelled successfully",
+		"message": TE(r, "listingDeleted"),
 	})
 }
 
@@ -1816,7 +1816,7 @@ func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 	t, err := template.New(filepath.Base(tmplPath)).Funcs(sharedFuncs()).ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 

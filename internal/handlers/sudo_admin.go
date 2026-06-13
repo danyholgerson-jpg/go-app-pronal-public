@@ -142,7 +142,7 @@ func (h *SudoAdminHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 // LoginSubmit validates email and password against DB, generates OTP.
 func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -175,7 +175,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	otp, err := generateOTP()
 	if err != nil {
 		slog.Error("sudo_admin: generate otp", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -231,7 +231,7 @@ func (h *SudoAdminHandler) OTPPage(w http.ResponseWriter, r *http.Request) {
 // OTPSubmit validates the OTP from session.
 func (h *SudoAdminHandler) OTPSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -296,7 +296,7 @@ func (h *SudoAdminHandler) VerifyPage(w http.ResponseWriter, r *http.Request) {
 // VerifySubmit checks the hardcoded final password.
 func (h *SudoAdminHandler) VerifySubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -346,7 +346,7 @@ func (h *SudoAdminHandler) Logout(w http.ResponseWriter, r *http.Request) {
 // GoogleLogin redirects to Google OAuth for sudo admin (dev mode only).
 func (h *SudoAdminHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	if h.GoogleClientID == "" || h.GoogleClientSecret == "" {
-		http.Error(w, "Google OAuth not configured", http.StatusServiceUnavailable)
+		http.Error(w, TE(r, "unauthorized"), http.StatusServiceUnavailable)
 		return
 	}
 	redirectURI := strings.TrimRight(h.AppURL, "/") + "/sdadgooglecallback"
@@ -451,7 +451,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 
 	tableName := chi.URLParam(r, "tablename")
 	if tableName == "" {
-		http.Error(w, "Missing table name", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
@@ -461,7 +461,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 	var exists bool
 	err := db.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=$1)`, tableName).Scan(&exists)
 	if err != nil || !exists {
-		http.Error(w, "Table not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
 		return
 	}
 
@@ -469,7 +469,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 	colRows, err := db.QueryContext(r.Context(), `SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position`, tableName)
 	if err != nil {
 		slog.Error("sudo_admin: query columns error", "table", tableName, "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 	defer colRows.Close()
@@ -500,7 +500,7 @@ func (h *SudoAdminHandler) TableView(w http.ResponseWriter, r *http.Request) {
 	dataRows, err := db.QueryContext(r.Context(), query)
 	if err != nil {
 		slog.Error("sudo_admin: query data error", "table", tableName, "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 	defer dataRows.Close()
@@ -577,7 +577,7 @@ func (h *SudoAdminHandler) Tables(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.QueryContext(r.Context(), `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`)
 	if err != nil {
 		slog.Error("sudo_admin: query tables", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
@@ -605,7 +605,7 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.Authenticated {
-		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "unauthorized")})
 		return
 	}
 
@@ -698,7 +698,7 @@ func (h *SudoAdminHandler) HandleKillSessions(w http.ResponseWriter, r *http.Req
 
 	sd := getSudoAdminData(r)
 	if sd == nil || !sd.Authenticated {
-		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "unauthorized")})
 		return
 	}
 

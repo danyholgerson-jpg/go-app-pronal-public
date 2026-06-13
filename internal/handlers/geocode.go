@@ -37,7 +37,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("geocode: request error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(`{"error":"request failed"}`))
+		w.Write([]byte(`{"error":"` + TE(r, "networkError") + `"}`))
 		return
 	}
 	req.Header.Set("User-Agent", "PronaAL-Property-Search/1.0")
@@ -47,7 +47,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("geocode: api error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(`{"error":"api call failed"}`))
+		w.Write([]byte(`{"error":"` + TE(r, "networkError") + `"}`))
 		return
 	}
 	defer resp.Body.Close()
@@ -56,7 +56,7 @@ func (h *GeocodeHandler) Geocode(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("geocode: read error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(`{"error":"read failed"}`))
+		w.Write([]byte(`{"error":"` + TE(r, "networkError") + `"}`))
 		return
 	}
 

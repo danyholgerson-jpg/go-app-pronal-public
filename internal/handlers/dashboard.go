@@ -201,7 +201,7 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 	t, err := template.New(filepath.Base(layoutPath)).Funcs(templateFuncs()).ParseFiles(tmplFiles...)
 	if err != nil {
 		slog.Error("dashboard template parse error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -234,7 +234,7 @@ func (h *DashboardHandler) getUser(w http.ResponseWriter, r *http.Request) *mode
 	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
 		slog.Error("dashboard: find user error", "error", err)
-		http.Error(w, "User not found", http.StatusInternalServerError)
+		http.Error(w, TE(r, "userNotFound"), http.StatusInternalServerError)
 		return nil
 	}
 	return user
@@ -672,7 +672,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 	}
 
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -825,7 +825,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Unauthorized",
+			"error":   TE(r, "unauthorized"),
 		})
 		return
 	}
@@ -835,7 +835,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "User not found",
+			"error":   TE(r, "userNotFound"),
 		})
 		return
 	}
@@ -844,7 +844,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Bad request",
+			"error":   TE(r, "badRequest"),
 		})
 		return
 	}
@@ -855,7 +855,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Invalid listing ID",
+			"error":   TE(r, "invalidId"),
 		})
 		return
 	}
@@ -866,7 +866,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Listing not found",
+			"error":   TE(r, "listingNotFound"),
 		})
 		return
 	}
@@ -875,7 +875,7 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "You can only delete your own listings or agency listings",
+			"error":   TE(r, "cantDeleteOwnListing"),
 		})
 		return
 	}
@@ -885,14 +885,14 @@ func (h *DashboardHandler) APIDeletePost(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Failed to delete listing",
+			"error":   TE(r, "failedToDelete"),
 		})
 		return
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Listing deleted",
+		"message": TE(r, "listingDeleted"),
 	})
 }
 
@@ -911,7 +911,7 @@ func (h *DashboardHandler) APISearchUsers(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		slog.Error("search users error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Search failed"})
+		json.NewEncoder(w).Encode(map[string]string{"error": TE(r, "searchFailed")})
 		return
 	}
 
@@ -941,20 +941,20 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 
 	if !h.requireAuth(w, r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Unauthorized"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "unauthorized")})
 		return
 	}
 
 	user := h.getUser(w, r)
 	if user == nil {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "userNotFound")})
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "badRequest")})
 		return
 	}
 
@@ -962,14 +962,14 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 	amount, err := strconv.Atoi(amountStr)
 	if err != nil || amount <= 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid amount"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "invalidAmount")})
 		return
 	}
 
 	toStr := strings.TrimSpace(r.FormValue("to"))
 	if toStr == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient is required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "recipientRequired")})
 		return
 	}
 
@@ -987,27 +987,27 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 
 	if findErr != nil || toUser == nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "recipientNotFound")})
 		return
 	}
 
 	if toUser.ID == user.ID {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Cannot transfer to yourself"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "cannotTransferToSelf")})
 		return
 	}
 
 	// Allow any active user to transfer credits
 	if !user.Active {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Account is not active."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "accountNotActive")})
 		return
 	}
 
 	// Recipient must be an active user
 	if !toUser.Active {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Recipient must be an active user."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "recipientMustBeActive")})
 		return
 	}
 
@@ -1036,7 +1036,7 @@ func (h *DashboardHandler) APISendVerificationEmail(w http.ResponseWriter, r *ht
 	}
 
 	if user.EmailVerified {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Email already verified."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "emailAlreadyVerified")})
 		return
 	}
 
@@ -1056,20 +1056,20 @@ func (h *DashboardHandler) APISendVerificationEmail(w http.ResponseWriter, r *ht
 	if err != nil {
 		slog.Error("verification: store otp error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to save OTP."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "failedToSaveOTP")})
 		return
 	}
 
 	if err := h.EmailService.SendEmailVerificationOTP(user.Email, otp); err != nil {
 		slog.Error("verification: send email error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to send verification email."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "failedToSendVerificationEmail")})
 		return
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":          true,
-		"message":          "Verification code sent to " + user.Email,
+		"message":          TE(r, "verificationCodeSent") + user.Email,
 		"verification_otp": otp,
 	})
 }
@@ -1086,7 +1086,7 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	}
 
 	if user.EmailVerified {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Email already verified."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "emailAlreadyVerified")})
 		return
 	}
 
@@ -1100,7 +1100,7 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	}, otp)
 
 	if len(otp) != 6 {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Please enter the 6-digit code from your email."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "enter6DigitCode")})
 		return
 	}
 
@@ -1108,22 +1108,22 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	current, err := h.UserModel.FindByID(r.Context(), user.ID)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "userNotFound")})
 		return
 	}
 
 	if current.EmailVerifyToken == nil || current.EmailVerifyExpires == nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "No code was sent. Click \"Verifiko\" first."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "noCodeSent")})
 		return
 	}
 
 	if time.Now().After(*current.EmailVerifyExpires) {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Code expired. Please request a new one."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "codeExpired")})
 		return
 	}
 
 	if *current.EmailVerifyToken != otp {
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid code. Please try again."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "invalidCode")})
 		return
 	}
 
@@ -1134,13 +1134,13 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		slog.Error("verification: set verified error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Database error."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "databaseError")})
 		return
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Email verified successfully.",
+		"message": TE(r, "emailVerified"),
 	})
 }
 
@@ -1148,7 +1148,7 @@ func (h *DashboardHandler) APIVerifyEmailOTP(w http.ResponseWriter, r *http.Requ
 // POST /api/user/upgrade-simple
 func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		http.Error(w, `{"error":TE(r, "unauthorized")}`, http.StatusUnauthorized)
 		return
 	}
 
@@ -1161,7 +1161,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Përdoruesi nuk u gjet.",
+			"error": TE(r, "userNotFound"),
 		})
 		return
 	}
@@ -1169,7 +1169,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 	if userType != "private" {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Vetëm përdoruesit privat mund të bëhen agjent.",
+			"error": TE(r, "onlyPrivateCanUpgrade"),
 		})
 		return
 	}
@@ -1182,14 +1182,14 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Përdoruesi nuk u gjet.",
+			"error": TE(r, "userNotFound"),
 		})
 		return
 	}
 	if !emailVerified {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Duhet të verifikoni email-in tuaj përpara se të bëheni agjent. Verifikoni email-in nga faqja e profilit.",
+			"error": TE(r, "verifyEmailFirst"),
 		})
 		return
 	}
@@ -1201,7 +1201,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 		slog.Error("upgrade user simple error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Ndërrimi i rolit dështoi.",
+			"error": TE(r, "roleChangeFailed"),
 		})
 		return
 	}
@@ -1209,7 +1209,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Llogaria juaj tani është agjent. Mund të krijoni një agjenci dhe të listoni prona si agjent.",
+		"message": TE(r, "accountUpgraded"),
 	})
 }
 
@@ -1217,7 +1217,7 @@ func (h *DashboardHandler) APIUpgradeUserSimple(w http.ResponseWriter, r *http.R
 // POST /api/user/delete-account-simple
 func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		http.Error(w, `{"error":TE(r, "unauthorized")}`, http.StatusUnauthorized)
 		return
 	}
 
@@ -1230,14 +1230,14 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Përdoruesi nuk u gjet.",
+			"error": TE(r, "userNotFound"),
 		})
 		return
 	}
 	if userType != "private" {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Vetëm përdoruesit privat mund të fshijnë llogarinë nga kjo faqe.",
+			"error": TE(r, "onlyPrivateCanUpgrade"),
 		})
 		return
 	}
@@ -1366,7 +1366,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,
-		"message":  "Llogaria juaj është fshirë.",
+		"message":  TE(r, "accountDeleted"),
 		"redirect": "/auth/logout",
 	})
 }
@@ -1375,7 +1375,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 // POST /api/user/send-password-otp
 func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		http.Error(w, `{"error":TE(r, "unauthorized")}`, http.StatusUnauthorized)
 		return
 	}
 
@@ -1405,7 +1405,7 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		slog.Error("send password otp hash error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "roleChangeFailed")})
 		return
 	}
 
@@ -1433,7 +1433,7 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "userNotFound")})
 		return
 	}
 
@@ -1455,7 +1455,7 @@ func (h *DashboardHandler) APISendPasswordOTP(w http.ResponseWriter, r *http.Req
 // POST /api/user/change-password-with-otp
 func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
-		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
+		http.Error(w, `{"error":TE(r, "unauthorized")}`, http.StatusUnauthorized)
 		return
 	}
 
@@ -1479,7 +1479,7 @@ func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *ht
 	user, err := h.UserModel.FindByID(r.Context(), uid)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "userNotFound")})
 		return
 	}
 
@@ -1510,7 +1510,7 @@ func (h *DashboardHandler) APIChangePasswordWithOTP(w http.ResponseWriter, r *ht
 	if err != nil {
 		slog.Error("change password with otp update error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ndërrimi i fjalëkalimit dështoi."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "roleChangeFailed")})
 		return
 	}
 

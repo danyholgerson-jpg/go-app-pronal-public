@@ -42,7 +42,7 @@ func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 // LoginSubmit handles login form submission.
 func (h *AuthHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -100,7 +100,7 @@ func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 // RegisterSubmit handles registration form submission.
 func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 
@@ -183,7 +183,7 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	hash, err := models.HashPassword(password)
 	if err != nil {
 		slog.Error("password hash error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -206,7 +206,7 @@ func (h *AuthHandler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	userID, err := h.UserModel.Create(r.Context(), user)
 	if err != nil {
 		slog.Error("create user error", "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -252,8 +252,8 @@ func googleRedirectURI(baseURL string) string {
 // GoogleLogin redirects the user to Google OAuth consent screen.
 func (h *AuthHandler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	if h.GoogleClientID == "" || h.GoogleClientSecret == "" {
-		slog.Warn("Google OAuth is not configured")
-		http.Error(w, "Google OAuth is not configured", http.StatusServiceUnavailable)
+		slog.Warn(TE(r, "unauthorized"))
+		http.Error(w, TE(r, "unauthorized"), http.StatusServiceUnavailable)
 		return
 	}
 
@@ -290,7 +290,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	tokenResp, err := h.exchangeGoogleCode(code, redirectURI)
 	if err != nil {
 		slog.Error("google token exchange error", "error", err)
-		http.Error(w, "Failed to authenticate with Google", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
@@ -298,13 +298,13 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	googleUser, err := h.fetchGoogleUserInfo(tokenResp.AccessToken)
 	if err != nil {
 		slog.Error("google user info error", "error", err)
-		http.Error(w, "Failed to get user info from Google", http.StatusInternalServerError)
+		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 		return
 	}
 
 	email := strings.ToLower(googleUser.Email)
 	if email == "" {
-		http.Error(w, "No email returned from Google", http.StatusBadRequest)
+		http.Error(w, TE(r, "genericError"), http.StatusBadRequest)
 		return
 	}
 
@@ -329,7 +329,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		hash, hashErr := models.HashPassword(randomPass)
 		if hashErr != nil {
 			slog.Error("hash password error", "error", hashErr)
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 			return
 		}
 
@@ -347,7 +347,7 @@ func (h *AuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		userID, createErr := h.UserModel.Create(r.Context(), newUser)
 		if createErr != nil {
 			slog.Error("create google user error", "error", createErr)
-			http.Error(w, "Failed to create account", http.StatusInternalServerError)
+			http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
 			return
 		}
 		newUser.ID = userID
@@ -478,7 +478,7 @@ func (h *AuthHandler) renderTemplate(w http.ResponseWriter, r *http.Request, tmp
 	t, err := template.ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
 		return
 	}
 

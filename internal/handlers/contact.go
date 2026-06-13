@@ -28,14 +28,14 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 
 	if r.Method != http.MethodPost {
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Metodë e palejuar.",
+			"error": TE(r, "badRequest"),
 		})
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Kërkesë e pavlefshme.",
+			"error": TE(r, "badRequest"),
 		})
 		return
 	}
@@ -43,7 +43,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	idStr := r.PathValue("id")
 	if idStr == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Mungon ID e pronës.",
+			"error": TE(r, "invalidId"),
 		})
 		return
 	}
@@ -51,7 +51,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	listingID, err := strconv.Atoi(idStr)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "ID e pavlefshme e pronës.",
+			"error": TE(r, "invalidId"),
 		})
 		return
 	}
@@ -63,7 +63,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 
 	if fromName == "" || fromEmail == "" || message == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Të gjitha fushat janë të detyrueshme.",
+			"error": TE(r, "allFieldsRequired"),
 		})
 		return
 	}
@@ -72,7 +72,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		slog.Error("contact: listing lookup error", "error", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Prona nuk u gjet.",
+			"error": TE(r, "propertyNotFound"),
 		})
 		return
 	}
@@ -89,7 +89,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	if ownerEmail == "" {
 		slog.Warn("contact: no owner email found", "listing_id", listingID)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Pronari nuk ka email të regjistruar.",
+			"error": TE(r, "ownerNoEmail"),
 		})
 		return
 	}
@@ -124,7 +124,7 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 	if sendErr != nil {
 		slog.Error("contact: send email error", "error", sendErr)
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"error": "Dërgimi i email-it dështoi. Ju lutemi provoni përsëri.",
+			"error": TE(r, "emailSendFailed"),
 		})
 		return
 	}
@@ -161,6 +161,6 @@ func (h *ContactHandler) HandleContactForm(w http.ResponseWriter, r *http.Reques
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Mesazhi u dërgua me sukses!",
+		"message": TE(r, "messageSent"),
 	})
 }

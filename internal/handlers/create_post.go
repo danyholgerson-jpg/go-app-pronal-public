@@ -35,7 +35,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "badRequest")})
 		return
 	}
 
@@ -45,7 +45,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
-			"Error":               "Titulli dhe përshkrimi janë të detyrueshëm.",
+			"Error":               TE(r, "titleAndDescriptionRequired"),
 			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
@@ -174,7 +174,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	if len(files) > 10 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "max10Images")})
 		return
 	}
 	slog.Info("CreatePost: files received", "count", len(files), "multipart_nil", r.MultipartForm == nil)
@@ -246,7 +246,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
-			"Error":               "Gabim gjatë kontrollit të kredive: " + deductErr.Error(),
+			"Error":               TE(r, "creditCheckError") + " " + deductErr.Error(),
 			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
@@ -263,7 +263,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
-			"Error":               "Kredi të pamjaftueshme. Ju lutemi blini kredi për të krijuar një postim.",
+			"Error":               TE(r, "buyCreditsPrompt"),
 			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
@@ -318,7 +318,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		h.renderTemplate(w, r, "new_post.html", map[string]interface{}{
 			"User":                user,
 			"PageTitle":           "Krijo postim",
-			"Error":               "Gabim gjatë krijimit të postimit.",
+			"Error":               TE(r, "postCreationError"),
 			"Features":            h.loadFeatures(r.Context()),
 			"UserType":            flags["UserType"],
 			"ShowCreateAgency":    flags["ShowCreateAgency"],
@@ -360,7 +360,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "badRequest")})
 		return
 	}
 
@@ -369,7 +369,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil || id <= 0 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Invalid ID"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "invalidId")})
 		return
 	}
 
@@ -378,13 +378,13 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "listingNotFound")})
 		return
 	}
 	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Forbidden"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "forbidden")})
 		return
 	}
 
@@ -393,7 +393,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if title == "" || content == "" {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Title and description are required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "titleAndDescriptionRequired")})
 		return
 	}
 
@@ -531,7 +531,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 	if len(keptImages)+len(files) > 10 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "max10Images")})
 		return
 	}
 	if len(files) > 0 {
@@ -626,12 +626,12 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		slog.Error("dashboard: update listing credit error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "insufficientCreditsDb")})
 		return
 	} else if !ok {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "insufficientCredits")})
 		return
 	}
 
@@ -639,7 +639,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		slog.Error("dashboard: update listing error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "failedToUpdateListing")})
 		return
 	}
 
@@ -662,19 +662,19 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", "application/json")
 	if !h.requireAuth(w, r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ju lutemi kyçuni."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "pleaseLogin")})
 		return
 	}
 	user := h.getUser(w, r)
 	if user == nil {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "userNotFound")})
 		return
 	}
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "badRequest")})
 		return
 	}
 
@@ -682,7 +682,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	content := strings.TrimSpace(r.FormValue("description"))
 	if title == "" || content == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Titulli dhe përshkrimi janë të detyrueshëm."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "titleAndDescriptionRequired")})
 		return
 	}
 
@@ -799,7 +799,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	if len(files) > 10 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "max10Images")})
 		return
 	}
 	var paths []string
@@ -862,11 +862,11 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	if ok, deductErr := h.CreditService.UseCredits(&uid, nil, pendingCredits, "use_create_post", nil); deductErr != nil {
 		slog.Error("dashboard: create simple credit error", "error", deductErr)
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë kontrollit të kredive."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "creditCheckError")})
 		return
 	} else if !ok {
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Kredi të pamjaftueshme. Ju lutemi blini kredi."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "buyCreditsPrompt")})
 		return
 	}
 
@@ -909,7 +909,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		slog.Error("dashboard: create listing simple error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Gabim gjatë krijimit të postimit."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "postCreationError")})
 		return
 	}
 
@@ -926,7 +926,7 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	slog.Info("Listing created via simple: ", "id", id, "title", title, "user_id", uid)
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Postimi u krijua me sukses.",
+		"message": TE(r, "postCreated"),
 		"id":      id,
 	})
 }
@@ -937,19 +937,19 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", "application/json")
 	if !h.requireAuth(w, r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Ju lutemi kyçuni."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "pleaseLogin")})
 		return
 	}
 	user := h.getUser(w, r)
 	if user == nil {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Përdoruesi nuk u gjet."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "userNotFound")})
 		return
 	}
 
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "badRequest")})
 		return
 	}
 
@@ -957,19 +957,19 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Invalid ID"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "invalidId")})
 		return
 	}
 
 	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Listing not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "listingNotFound")})
 		return
 	}
 	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Nuk jeni pronari i këtij postimi."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "notPostOwner")})
 		return
 	}
 
@@ -977,7 +977,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	content := strings.TrimSpace(r.FormValue("description"))
 	if title == "" || content == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Title and description are required"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "titleAndDescriptionRequired")})
 		return
 	}
 
@@ -1120,7 +1120,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	if len(keptImages)+len(files) > 10 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Maksimumi 10 imazhe."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "max10Images")})
 		return
 	}
 	var newImagePaths []string
@@ -1209,18 +1209,18 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	if ok, err := h.CreditService.UseCredits(&uid, agencyID, 1, "use_edit_post", &listing.ID); err != nil {
 		slog.Error("dashboard: update listing simple credit error", "error", err)
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits or database error."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "insufficientCreditsDb")})
 		return
 	} else if !ok {
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Insufficient credits."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "insufficientCredits")})
 		return
 	}
 
 	if err := h.ListingModel.Update(r.Context(), listing); err != nil {
 		slog.Error("dashboard: update listing simple error", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"error": "Failed to update listing"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "failedToUpdateListing")})
 		return
 	}
 
@@ -1236,7 +1236,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Postimi u përditësua me sukses.",
+		"message": TE(r, "postUpdated"),
 		"id":      listing.ID,
 	})
 }
@@ -1256,36 +1256,36 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if !h.requireAuth(w, r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Unauthorized"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "unauthorized")})
 		return
 	}
 	user := h.getUser(w, r)
 	if user == nil {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "userNotFound")})
 		return
 	}
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "badRequest")})
 		return
 	}
 	idStr := r.FormValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid ID"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "invalidId")})
 		return
 	}
 	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "listingNotFound")})
 		return
 	}
 	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "forbidden")})
 		return
 	}
 
@@ -1295,11 +1295,11 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 	if ok, creditErr := h.CreditService.UseCredits(&uid, agencyID, 1, "use_revive_post", &id); creditErr != nil {
 		slog.Error("dashboard: revive credit error", "error", creditErr)
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Gabim gjatë kontrollit të kredive."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "creditCheckError")})
 		return
 	} else if !ok {
 		w.WriteHeader(http.StatusPaymentRequired)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Kredi të pamjaftueshme për të rifreskuar postimin."})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "insufficientCreditsRefresh")})
 		return
 	}
 
@@ -1308,7 +1308,7 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 	if dbErr != nil {
 		slog.Error("dashboard: revive post db error", "error", dbErr)
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Failed to revive post"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "postRevived")})
 		return
 	}
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "message": "Post revived"})
@@ -1319,25 +1319,25 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "application/json")
 	if !h.requireAuth(w, r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Unauthorized"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "unauthorized")})
 		return
 	}
 	user := h.getUser(w, r)
 	if user == nil {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "User not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "userNotFound")})
 		return
 	}
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Bad request"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "badRequest")})
 		return
 	}
 	idStr := r.FormValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid ID"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "invalidId")})
 		return
 	}
 	activeStr := r.FormValue("active")
@@ -1345,12 +1345,12 @@ func (h *DashboardHandler) ToggleActive(w http.ResponseWriter, r *http.Request) 
 	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Listing not found"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "listingNotFound")})
 		return
 	}
 	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Forbidden"})
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": TE(r, "forbidden")})
 		return
 	}
 	_, dbErr := h.ListingModel.DB.Exec(`UPDATE listings SET active = $1 WHERE id = $2`, active, id)
@@ -1414,13 +1414,13 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
-		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
 	}
 
 	listing, err := h.ListingModel.GetByID(r.Context(), id)
 	if err != nil {
-		http.Error(w, "Listing not found", http.StatusNotFound)
+		http.Error(w, TE(r, "listingNotFound"), http.StatusNotFound)
 		return
 	}
 
@@ -1428,7 +1428,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 	isOwner := listing.ResponsableID != nil && *listing.ResponsableID == user.ID
 
 	if !isOwner && !isManager {
-		http.Error(w, "Forbidden", http.StatusForbidden)
+		http.Error(w, TE(r, "forbidden"), http.StatusForbidden)
 		return
 	}
 

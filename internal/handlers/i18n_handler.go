@@ -29,7 +29,7 @@ func (h *I18nHandler) APII18n(w http.ResponseWriter, r *http.Request) {
 // POST /api/lang with form: lang=sq|en|it
 func (h *I18nHandler) APISetLang(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request", http.StatusBadRequest)
+		http.Error(w, TE(r, "badRequest"), http.StatusBadRequest)
 		return
 	}
 	lang := i18n.NormalizeLang(r.FormValue("lang"))
