@@ -1,0 +1,29 @@
+<!-- SEO head partial -->
+<title>{{.SEO.Title}}</title>
+<meta name="description" content="{{.SEO.Description}}">
+<link rel="canonical" href="{{.SEO.Canonical}}">
+
+{{if .SEO.NoIndex}}<meta name="robots" content="noindex, nofollow">{{end}}
+
+<!-- Open Graph -->
+<meta property="og:type" content="{{.SEO.OGType}}">
+<meta property="og:title" content="{{.SEO.Title}}">
+<meta property="og:description" content="{{.SEO.Description}}">
+<meta property="og:url" content="{{.SEO.Canonical}}">
+<meta property="og:image" content="{{.SEO.OGImage}}">
+<meta property="og:site_name" content="PronaAL">
+<meta property="og:locale" content="{{.Lang}}">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{.SEO.Title}}">
+<meta name="twitter:description" content="{{.SEO.Description}}">
+<meta name="twitter:image" content="{{.SEO.OGImage}}">
+
+<!-- hreflang (only on public pages) -->
+{{if ne .SEO.NoIndex true}}
+<link rel="alternate" hreflang="sq" href="{{.HrefLangSQ}}">
+<link rel="alternate" hreflang="en" href="{{.HrefLangEN}}">
+<link rel="alternate" hreflang="it" href="{{.HrefLangIT}}">
+<link rel="alternate" hreflang="x-default" href="{{.HrefLangSQ}}">
+{{end}}

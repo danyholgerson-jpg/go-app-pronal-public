@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PronaAL</title>
+  {{template "seo_head" .}}
   <meta name="csrf-token" content="{{.CSRFToken}}">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1033,7 +1033,78 @@
 <div class="page-offset">
   <!-- Panel: Listing Cards -->
   <div class="panel-list" id="panelList">
-    <div class="cards-grid grid-4" id="cardsGrid"></div>
+    <div class="cards-grid grid-4" id="cardsGrid">
+{{if .ServerListings}}
+{{range .ServerListings}}
+      <a href="/property/{{.ID}}" class="prop-card" data-prop-id="{{.ID}}">
+        <div class="card-image-wrap">
+          <img class="card-image" src="/media/img/thumb/{{if .Image}}{{.Image}}{{else if .Images}}placeholder{{end}}" alt="{{.Title}} - {{.City}}" loading="lazy">
+          <div class="card-image-gradient"></div>
+          <div class="card-badges">
+            {{if .IsFeatured}}<span class="badge bg-feat"><span class="badge-dot feat"></span>Featured</span>{{end}}
+            {{if .IsNew}}<span class="badge-sep"></span><span class="badge bg-new"><span class="badge-dot new"></span>New</span>{{end}}
+            <span class="badge-sep"></span>
+            <span class="badge" style="background:rgba(255,255,255,0.15);padding:2px 6px;border-radius:4px;">
+              <span class="badge-dot" style="background:rgba(255,255,255,0.5);box-shadow:none;width:5px;height:5px;"></span>
+              {{if eq .ListedBy "agent"}}Agent{{else}}Pronar{{end}}
+            </span>
+          </div>
+          <div class="card-offer-badge">
+            <span class="badge bg-{{if eq .OfferType "sale"}}sale{{else}}rent{{end}}">
+              <span class="badge-dot {{if eq .OfferType "sale"}}sale{{else}}rent{{end}}"></span>
+              {{if eq .OfferType "sale"}}For Sale{{else}}For Rent{{end}}
+            </span>
+          </div>
+          <div class="card-price-pill">&euro;{{printf "%.0f" .Price}}</div>
+        </div>
+        <div class="card-body">
+          <div class="card-type-label">
+            <span>{{.Type}}</span>
+            <span style="margin-left:auto;font-size:11px;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0;">{{.CreatedAt.Format "02/01/2006"}}</span>
+          </div>
+          <div class="card-title">{{.Title}}</div>
+          <div class="card-address">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            {{.Address}}, {{.City}}
+          </div>
+          <div class="card-stats">
+            <div class="stat-item">
+              <div class="stat-icon-value">
+                <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="12"/></svg>
+                <span class="stat-value">{{.Rooms}}</span>
+              </div>
+              <span class="stat-label">Dhoma</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <div class="stat-icon-value">
+                <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11h18"/><path d="M5 11v3a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3"/><line x1="7" y1="18" x2="7" y2="20"/><line x1="17" y1="18" x2="17" y2="20"/><path d="M7 11V7a2 2 0 0 1 4 0"/></svg>
+                <span class="stat-value">{{.Bathrooms}}</span>
+              </div>
+              <span class="stat-label">Banjo</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <div class="stat-icon-value">
+                <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><polyline points="9,4 4,4 4,9"/><polyline points="15,20 20,20 20,15"/><line x1="4" y1="4" x2="10" y2="10"/><line x1="14" y1="14" x2="20" y2="20"/></svg>
+                <span class="stat-value">{{.Area}}</span>
+              </div>
+              <span class="stat-label">m&sup2;</span>
+            </div>
+            {{if .Kati}}<div class="stat-divider"></div>
+            <div class="stat-item">
+              <div class="stat-icon-value">
+                <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="14" x2="20" y2="14"/><path d="M9 22v-5h6v5"/></svg>
+                <span class="stat-value">{{.Kati}}</span>
+              </div>
+              <span class="stat-label">Kati</span>
+            </div>{{end}}
+          </div>
+        </div>
+      </a>
+{{end}}
+{{end}}
+    </div>
     <div class="load-more-wrap" id="loadMoreWrap">
       <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">Load More</button>
     </div>
@@ -1232,16 +1303,40 @@ var drawLayer = null;
 var areaDebounceTimer = null;
 var favoriteIds = [];
 
+// Preloaded server-side listing data
+var preloadedListings = {{if .ServerListings}}JSON.parse('{{.ServerListingsJSON}}'){{else}}[]{{end}};
+var totalPreloaded = {{.TotalListings}};
+
 // ─── INITIAL LOAD ───
 document.addEventListener('DOMContentLoaded', function(){
-  showSkeletons();
-  loadListings();
+  if(preloadedListings && preloadedListings.length > 0){
+    // Use server-rendered cards as initial data
+    allListings = preloadedListings;
+    totalResults = totalPreloaded;
+    offset = allListings.length;
+    hasMore = offset < totalResults;
+    updateMapPins();
+    updateResultsCount();
+    loadFavoriteIds();
+    if(!hasMore){
+      document.getElementById('loadMoreBtn').innerHTML = 'All loaded';
+      document.getElementById('loadMoreBtn').disabled = true;
+    } else {
+      document.getElementById('loadMoreBtn').innerHTML = 'Load More ('+(totalResults-offset)+' left)';
+      document.getElementById('loadMoreBtn').disabled = false;
+    }
+  } else {
+    showSkeletons();
+    loadListings();
+  }
   scheduleFilterCount();
   initMap();
   setView('list');
   initAreaAutocomplete();
   initDrawMap();
-  loadFavoriteIds();
+  if(!preloadedListings || preloadedListings.length === 0){
+    loadFavoriteIds();
+  }
 });
 
 // ─── SKELETONS ───

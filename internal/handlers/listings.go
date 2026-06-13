@@ -5,11 +5,13 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 )
 
 // ListingsHandler holds dependencies for listing-related handlers.
@@ -32,11 +34,70 @@ func (h *ListingsHandler) HomePage(w http.ResponseWriter, r *http.Request) {
 	sessionID := middleware.SessionIDFromRequest(r)
 	csrfToken := middleware.GetCSRFToken(sessionID)
 	middleware.SetCSRFCookie(w, sessionID)
+
+	// Generate hreflang URLs for the canonical page
+	canonical := "https://pronaal.com/"
+	hreflangSQ := canonical
+	hreflangEN := "https://pronaal.com/en"
+	hreflangIT := "https://pronaal.com/it"
+
+	// Fetch server-side listings for SEO (first page, no filters)
+	serverListings, totalListings, err := h.ListingModel.SearchCards(r.Context(), map[string][]string{}, 0, 24)
+	if err != nil {
+		slog.Error("homepage: search cards error", "error", err)
+		serverListings = []models.ListingCard{}
+		totalListings = 0
+	}
+
+	// Serialize listings as JSON for JS
+	serverListingsJSON := "[]"
+	if len(serverListings) > 0 {
+		jsonBytes, jsonErr := json.Marshal(serverListings)
+		if jsonErr == nil {
+			// Escape for JS string injection
+			raw := string(jsonBytes)
+			// Escape single quotes for JS string
+			serverListingsJSON = strings.ReplaceAll(raw, "'", "\\'")
+		}
+	}
+
+	seoTitle := "Prona & Apartamente në Shitje dhe me Qira në Shqipëri | PronaAL"
+	seoDesc := "Gjej apartamente, vila dhe troje për shitje e me qira në Tiranë, Durrës dhe gjithë Shqipërinë. Platforma më e lehtë për të gjetur pronën e ëndrrave."
+
+	if lang == "en" {
+		seoTitle = "Properties for Sale & Rent in Albania | PronaAL"
+		seoDesc = "Find apartments, villas and land for sale and rent in Tirana, Durres and all Albania. The easiest platform to find your dream property."
+		hreflangSQ = "https://pronaal.com/sq"
+		hreflangEN = "https://pronaal.com/"
+		hreflangIT = "https://pronaal.com/it"
+		canonical = "https://pronaal.com/en"
+	} else if lang == "it" {
+		seoTitle = "Proprietà in Vendita e Affitto in Albania | PronaAL"
+		seoDesc = "Trova appartamenti, ville e terreni in vendita e affitto a Tirana, Durazzo e in tutta l'Albania. La piattaforma più semplice per trovare la tua proprietà dei sogni."
+		hreflangSQ = "https://pronaal.com/sq"
+		hreflangEN = "https://pronaal.com/"
+		canonical = "https://pronaal.com/it"
+	}
+
 	data := map[string]interface{}{
 		"Lang":            lang,
 		"IsAuthenticated": middleware.IsAuthenticated(r),
 		"UserID":          middleware.GetUserIDStr(r),
 		"CSRFToken":       csrfToken,
+		"SEO": seo.BuildSEO(
+			seoTitle,
+			seoDesc,
+			canonical,
+			"https://pronaal.com/static/og-default.jpg",
+			"website",
+			false,
+		),
+		"HrefLangSQ": hreflangSQ,
+		"HrefLangEN": hreflangEN,
+		"HrefLangIT": hreflangIT,
+		"ServerListings":  serverListings,
+		"TotalListings":   totalListings,
+		"ServerListingsJSON": serverListingsJSON,
 	}
 
 	h.renderTemplate(w, r, "home.html", data)
@@ -45,7 +106,13 @@ func (h *ListingsHandler) HomePage(w http.ResponseWriter, r *http.Request) {
 // PropertyDetail renders the property detail page.
 func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
-	id, err := strconv.Atoi(idStr)
+	// Support both /property/{id} and /property/{id}-{slug} by splitting on first dash
+	idPart := idStr
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		idPart = idStr[:idx]
+	}
+
+	id, err := strconv.Atoi(idPart)
 	if err != nil {
 		http.Error(w, "Invalid property ID", http.StatusBadRequest)
 		return
@@ -67,11 +134,21 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			if err == models.ErrNotFound {
 				lang := middleware.GetLang(r)
+				w.WriteHeader(http.StatusNotFound)
 				data := map[string]interface{}{
 					"Lang":            lang,
 					"IsAuthenticated": middleware.IsAuthenticated(r),
 					"UserID":          middleware.GetUserIDStr(r),
 					"Error":           "Post not found",
+					"SEO": seo.BuildSEO(
+						"Page Not Found | PronaAL",
+						"The requested property listing could not be found.",
+						"https://pronaal.com/property/"+idStr,
+						"", "website", true,
+					),
+					"HrefLangSQ": "https://pronaal.com/",
+					"HrefLangEN": "https://pronaal.com/en",
+					"HrefLangIT": "https://pronaal.com/it",
 				}
 				h.renderTemplate(w, r, "property_detail.html", data)
 				return
@@ -86,15 +163,43 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	// Slug check: if URL has slug part, verify it matches; otherwise redirect to canonical
+	expectedSlug := seo.GenerateSlugFromParts(listing.Title, listing.City, listing.Type)
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		// Has slug - verify it matches
+		urlSlug := idStr[idx+1:]
+		if urlSlug != expectedSlug {
+			// Mismatched slug - redirect to canonical
+			canonicalPath := "/property/" + strconv.Itoa(listing.ID) + "-" + expectedSlug
+			http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+			return
+		}
+	} else {
+		// No slug in URL - redirect to canonical with slug
+		canonicalPath := "/property/" + strconv.Itoa(listing.ID) + "-" + expectedSlug
+		http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+		return
+	}
+
 	uid := middleware.GetUserID(r)
 	isOwner := listing.ResponsableID != nil && *listing.ResponsableID == uid
 	if !listing.Active || (listing.Status != "active" && !isOwner) {
 		lang := middleware.GetLang(r)
+		w.WriteHeader(http.StatusNotFound)
 		data := map[string]interface{}{
 			"Lang":            lang,
 			"IsAuthenticated": middleware.IsAuthenticated(r),
 			"UserID":          middleware.GetUserIDStr(r),
-			"Error":           "Ky postim nuk është më aktiv.",
+			"Error":           "Ky postim nuk eshte me aktiv.",
+			"SEO": seo.BuildSEO(
+				"Page Not Found | PronaAL",
+				"This property listing is no longer active.",
+				"https://pronaal.com/property/"+idStr,
+				"", "website", true,
+			),
+			"HrefLangSQ": "https://pronaal.com/",
+			"HrefLangEN": "https://pronaal.com/en",
+			"HrefLangIT": "https://pronaal.com/it",
 		}
 		h.renderTemplate(w, r, "property_detail.html", data)
 		return
@@ -204,6 +309,59 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		listedByStr = *listing.ListedBy
 	}
 
+// Build SEO for this listing
+	seoCanonical := "https://pronaal.com/property/" + strconv.Itoa(listing.ID) + "-" + expectedSlug
+	hreflangSQ := seoCanonical
+	hreflangEN := seoCanonical
+	hreflangIT := seoCanonical
+
+	// Use localized title/description based on lang
+	var seoTitle, seoDesc string
+	var offerLabel string
+	if listing.OfferType == "rent" {
+		offerLabel = "Me Qira"
+	} else {
+		offerLabel = "Ne Shitje"
+	}
+
+	switch lang {
+	case "en":
+		if listing.TitleEnglish != nil && *listing.TitleEnglish != "" {
+			seoTitle = *listing.TitleEnglish + " - " + listing.City + " | " + offerLabel + " | PronaAL"
+		} else {
+			seoTitle = listing.Title + " - " + listing.City + " | " + offerLabel + " | PronaAL"
+		}
+		offerLabel = "For " + strings.ToLower(offerLabel)
+		if listing.DescriptionEnglish != nil && *listing.DescriptionEnglish != "" {
+			seoDesc = seo.StripHTML(*listing.DescriptionEnglish)
+		}
+	case "it":
+		if listing.TitleItalian != nil && *listing.TitleItalian != "" {
+			seoTitle = *listing.TitleItalian + " - " + listing.City + " | " + offerLabel + " | PronaAL"
+		} else {
+			seoTitle = listing.Title + " - " + listing.City + " | " + offerLabel + " | PronaAL"
+		}
+		if listing.DescriptionItalian != nil && *listing.DescriptionItalian != "" {
+			seoDesc = seo.StripHTML(*listing.DescriptionItalian)
+		}
+	default:
+		seoTitle = listing.Title + " - " + listing.City + " | " + offerLabel + " | PronaAL"
+		if listing.Description != nil && *listing.Description != "" {
+			seoDesc = seo.StripHTML(*listing.Description)
+		}
+	}
+
+	// Fallback description
+	if seoDesc == "" {
+		seoDesc = listing.Type + " " + strconv.Itoa(listing.Rooms) + " dhoma, " + strconv.Itoa(listing.Area) + " m2 ne " + listing.City + ". Cmimi: " + strconv.FormatFloat(listing.Price, 'f', 0, 64) + " EUR."
+	}
+
+	// OG image - first image from listing
+	ogImage := "https://pronaal.com/static/og-default.jpg"
+	if len(imageList) > 0 {
+		ogImage = "https://pronaal.com/media/img/medium_img/" + imageList[0]
+	}
+
 	sessionID := middleware.SessionIDFromRequest(r)
 	csrfToken := middleware.GetCSRFToken(sessionID)
 	middleware.SetCSRFCookie(w, sessionID)
@@ -220,6 +378,10 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 		"Lat":             lat,
 		"Lng":             lng,
 		"ListedByStr":     listedByStr,
+		"SEO": seo.BuildSEO(seoTitle, seoDesc, seoCanonical, ogImage, "product", false),
+		"HrefLangSQ": hreflangSQ,
+		"HrefLangEN": hreflangEN,
+		"HrefLangIT": hreflangIT,
 	}
 
 	h.renderTemplate(w, r, "property_detail.html", data)
@@ -364,7 +526,15 @@ func (h *ListingsHandler) renderTemplate(w http.ResponseWriter, r *http.Request,
 	}
 
 	tmplPath := h.TemplateDir + "/" + tmpl
-	t, err := template.ParseFiles(tmplPath)
+	partialPath := "internal/templates/partials/seo_head.html"
+
+	// Parse both the page template and the partial
+	files := []string{tmplPath, partialPath}
+	if _, err := os.Stat(partialPath); os.IsNotExist(err) {
+		files = []string{tmplPath}
+	}
+
+	t, err := template.ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

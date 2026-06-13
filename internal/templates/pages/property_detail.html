@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PronaAL — Detajet e Pronës</title>
+  {{template "seo_head" .}}
   <meta name="csrf-token" content="{{.CSRFToken}}">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -119,6 +119,44 @@
     @media(max-width:1024px){.content-wrap{grid-template-columns:1fr}.contact-card-wrap{position:static}.stats-grid{grid-template-columns:repeat(3,1fr)}}
     @media(max-width:768px){.content-wrap{padding:0 16px}.header{padding:0 16px}.breadcrumb{display:none}.carousel-viewport{height:300px}.prop-title{font-size:21px}.prop-price{font-size:28px}.stats-grid{grid-template-columns:repeat(3,1fr)}}
     </style>
+
+<!-- JSON-LD Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "RealEstateListing",
+  "name": "{{.Listing.Title}}",
+  "description": "{{.SEO.Description}}",
+  "url": "{{.SEO.Canonical}}",
+  "datePosted": "{{.Listing.CreatedAt.Format "2006-01-02"}}",
+  "image": {{if .Images}}"https://pronaal.com/media/img/medium_img/{{index .Images 0}}"{{else}}"https://pronaal.com/static/og-default.jpg"{{end}},
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "{{.Listing.Address}}",
+    "addressLocality": "{{.Listing.City}}",
+    "addressCountry": "AL"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": {{.Lat}},
+    "longitude": {{.Lng}}
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": {{.Listing.Price}},
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock"
+  },
+  "numberOfRooms": {{.Listing.Rooms}},
+  "numberOfBathroomsTotal": {{.Listing.Bathrooms}},
+  "floorSize": {
+    "@type": "QuantitativeValue",
+    "value": {{.Listing.Area}},
+    "unitCode": "MTK"
+  }
+}
+</script>
+
 </head>
 <body>
 <header class="header">

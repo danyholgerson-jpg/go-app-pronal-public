@@ -18,6 +18,7 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/seo"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 )
 
@@ -35,7 +36,12 @@ type AgencyHandler struct {
 // GET /agency/{id}
 func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
-	id, err := strconv.Atoi(idStr)
+	// Support /agency/{id}-{slug}
+	idPart := idStr
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		idPart = idStr[:idx]
+	}
+	id, err := strconv.Atoi(idPart)
 	if err != nil {
 		http.Error(w, "Invalid agency ID", http.StatusBadRequest)
 		return
@@ -45,11 +51,13 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if err == models.ErrNotFound {
 			lang := middleware.GetLang(r)
+			w.WriteHeader(http.StatusNotFound)
 			h.renderTemplate(w, r, "agency_profile.html", map[string]interface{}{
 				"Lang":            lang,
 				"IsAuthenticated": middleware.IsAuthenticated(r),
 				"UserID":          middleware.GetUserIDStr(r),
 				"Error":           "Agency not found",
+				"SEO": seo.BuildSEO("Page Not Found | PronaAL", "The requested agency could not be found.", "", "", "website", true),
 			})
 			return
 		}
@@ -74,7 +82,46 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 		listings = []models.Listing{}
 	}
 
+	// Build slug for agency
+	expectedSlug := seo.Slug(agency.Name)
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		urlSlug := idStr[idx+1:]
+		if urlSlug != expectedSlug {
+			canonicalPath := "/agency/" + strconv.Itoa(agency.ID) + "-" + expectedSlug
+			http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+			return
+		}
+	} else {
+		canonicalPath := "/agency/" + strconv.Itoa(agency.ID) + "-" + expectedSlug
+		http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+		return
+	}
+
 	lang := middleware.GetLang(r)
+	canonical := "https://pronaal.com/agency/" + strconv.Itoa(agency.ID) + "-" + expectedSlug
+
+	// Build SEO title/description
+	seoTitle := agency.Name + " - Agjenci Imobiliare ne " + agency.City + " | PronaAL"
+	seoDesc := "Shiko pronat e listuara nga " + agency.Name + ", agjenci imobiliare ne " + agency.City + "."
+
+	// Use localized agency description
+	switch lang {
+	case "en":
+		seoTitle = agency.Name + " - Real Estate Agency in " + agency.City + " | PronaAL"
+		if agency.DescriptionEn != nil && *agency.DescriptionEn != "" {
+			seoDesc = seo.StripHTML(*agency.DescriptionEn)
+		}
+	case "it":
+		seoTitle = agency.Name + " - Agenzia Immobiliare a " + agency.City + " | PronaAL"
+		if agency.DescriptionIt != nil && *agency.DescriptionIt != "" {
+			seoDesc = seo.StripHTML(*agency.DescriptionIt)
+		}
+	default:
+		if agency.DescriptionAl != nil && *agency.DescriptionAl != "" {
+			seoDesc = seo.StripHTML(*agency.DescriptionAl)
+		}
+	}
+
 	data := map[string]interface{}{
 		"Lang":            lang,
 		"IsAuthenticated": middleware.IsAuthenticated(r),
@@ -82,6 +129,10 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 		"Agency":          agency,
 		"Members":         members,
 		"Listings":        listings,
+		"SEO": seo.BuildSEO(seoTitle, seoDesc, canonical, "", "website", false),
+		"HrefLangSQ": canonical,
+		"HrefLangEN": canonical,
+		"HrefLangIT": canonical,
 	}
 
 	h.renderTemplate(w, r, "agency_profile.html", data)
@@ -91,7 +142,12 @@ func (h *AgencyHandler) AgencyProfile(w http.ResponseWriter, r *http.Request) {
 // GET /agent/{id}
 func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
-	id, err := strconv.Atoi(idStr)
+	// Support /agent/{id}-{slug}
+	idPart := idStr
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		idPart = idStr[:idx]
+	}
+	id, err := strconv.Atoi(idPart)
 	if err != nil {
 		http.Error(w, "Invalid agent ID", http.StatusBadRequest)
 		return
@@ -101,11 +157,13 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if err == models.ErrNotFound {
 			lang := middleware.GetLang(r)
+			w.WriteHeader(http.StatusNotFound)
 			h.renderTemplate(w, r, "agent_profile.html", map[string]interface{}{
 				"Lang":            lang,
 				"IsAuthenticated": middleware.IsAuthenticated(r),
 				"UserID":          middleware.GetUserIDStr(r),
 				"Error":           "Agent not found",
+				"SEO": seo.BuildSEO("Page Not Found | PronaAL", "The requested agent could not be found.", "", "", "website", true),
 			})
 			return
 		}
@@ -124,7 +182,28 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 		total = 0
 	}
 
+	// Build slug for agent
+	agentName := user.FirstName + " " + user.LastName
+	expectedSlug := seo.Slug(agentName)
+	if idx := strings.Index(idStr, "-"); idx > 0 {
+		urlSlug := idStr[idx+1:]
+		if urlSlug != expectedSlug {
+			canonicalPath := "/agent/" + strconv.Itoa(user.ID) + "-" + expectedSlug
+			http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+			return
+		}
+	} else {
+		canonicalPath := "/agent/" + strconv.Itoa(user.ID) + "-" + expectedSlug
+		http.Redirect(w, r, canonicalPath, http.StatusMovedPermanently)
+		return
+	}
+
 	lang := middleware.GetLang(r)
+	canonical := "https://pronaal.com/agent/" + strconv.Itoa(user.ID) + "-" + expectedSlug
+
+	seoTitle := agentName + " - Agjent Imobiliar | PronaAL"
+	seoDesc := "Pronat e listuara nga " + agentName + "."
+
 	data := map[string]interface{}{
 		"Lang":            lang,
 		"IsAuthenticated": middleware.IsAuthenticated(r),
@@ -132,6 +211,10 @@ func (h *AgencyHandler) AgentProfile(w http.ResponseWriter, r *http.Request) {
 		"Agent":           user,
 		"Listings":        listings,
 		"TotalListings":   total,
+		"SEO": seo.BuildSEO(seoTitle, seoDesc, canonical, "", "website", false),
+		"HrefLangSQ": canonical,
+		"HrefLangEN": canonical,
+		"HrefLangIT": canonical,
 	}
 
 	h.renderTemplate(w, r, "agent_profile.html", data)
@@ -1712,7 +1795,13 @@ func (h *AgencyHandler) renderTemplate(w http.ResponseWriter, r *http.Request, t
 	}
 
 	tmplPath := h.TemplateDir + "/" + tmpl
-	t, err := template.ParseFiles(tmplPath)
+	// Include the seo_head partial if it exists
+	files := []string{tmplPath}
+	partialPath := "internal/templates/partials/seo_head.html"
+	if _, err := os.Stat(partialPath); err == nil {
+		files = append(files, partialPath)
+	}
+	t, err := template.ParseFiles(files...)
 	if err != nil {
 		slog.Error("template parse error", "template", tmpl, "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

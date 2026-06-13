@@ -173,8 +173,15 @@ func (h *DashboardHandler) renderTemplate(w http.ResponseWriter, r *http.Request
 
 	layoutPath := h.TemplateDir + "/dashboard_layout.html"
 	contentPath := h.TemplateDir + "/" + tmpl
+	partialPath := "internal/templates/partials/seo_head.html"
 
-	t, err := template.New(filepath.Base(layoutPath)).Funcs(templateFuncs()).ParseFiles(layoutPath, contentPath)
+	// Build the template files list
+	tmplFiles := []string{layoutPath, contentPath}
+	if _, err := os.Stat(partialPath); err == nil {
+		tmplFiles = append(tmplFiles, partialPath)
+	}
+
+	t, err := template.New(filepath.Base(layoutPath)).Funcs(templateFuncs()).ParseFiles(tmplFiles...)
 	if err != nil {
 		slog.Error("dashboard template parse error", "error", err)
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

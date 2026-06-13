@@ -141,6 +141,13 @@ func main() {
 		MediaDir:     cfg.MediaDir,
 	}
 
+	sitemapHandler := &handlers.SitemapHandler{
+		ListingModel: listingModel,
+		AgencyModel:  agencyModel,
+		UserModel:    userModel,
+		AppURL:       cfg.AppURL,
+	}
+
 	verifyHandler := &handlers.VerifyHandler{
 		UserModel:   userModel,
 		TemplateDir: tmplDir,
@@ -217,6 +224,10 @@ func main() {
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"status":"ok"}`))
 	})
+
+	// SEO routes
+	r.Get("/robots.txt", sitemapHandler.RobotsTxt)
+	r.Get("/sitemap.xml", sitemapHandler.SitemapXML)
 
 	// Public routes — Listings
 	r.Get("/", listingsHandler.HomePage)
