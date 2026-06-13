@@ -1290,12 +1290,11 @@ var totalPreloaded = {{.TotalListings}};
 // ─── INITIAL LOAD ───
 document.addEventListener('DOMContentLoaded', function(){
   if(preloadedListings && preloadedListings.length > 0){
-    // Use server-rendered cards as initial data
     allListings = preloadedListings;
     totalResults = totalPreloaded;
     offset = allListings.length;
     hasMore = offset < totalResults;
-    updateMapPins();
+    renderListings();
     updateResultsCount();
     loadFavoriteIds();
     if(!hasMore){
@@ -1311,6 +1310,10 @@ document.addEventListener('DOMContentLoaded', function(){
   }
   scheduleFilterCount();
   initMap();
+  // Map pins must be set after map is initialized
+  if(preloadedListings && preloadedListings.length > 0){
+    updateMapPins();
+  }
   setView('list');
   initAreaAutocomplete();
   initDrawMap();
