@@ -462,9 +462,11 @@
 
             <!-- Language switcher -->
             <div style="display:flex;gap:4px;justify-content:center;margin-top:1rem">
-                <button class="alang-btn{{if eq .Lang "sq"}} active{{end}}" data-lang="sq" onclick="switchLangAuth('sq')" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:{{if eq .Lang "sq"}}#2563eb{{else}}#fff{{end}};color:{{if eq .Lang "sq"}}#fff{{else}}#64748b{{end}};font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">AL</button>
-                <button class="alang-btn{{if eq .Lang "en"}} active{{end}}" data-lang="en" onclick="switchLangAuth('en')" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:{{if eq .Lang "en"}}#2563eb{{else}}#fff{{end}};color:{{if eq .Lang "en"}}#fff{{else}}#64748b{{end}};font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">EN</button>
-                <button class="alang-btn{{if eq .Lang "it"}} active{{end}}" data-lang="it" onclick="switchLangAuth('it')" style="padding:4px 10px;border:1px solid #e2e8f0;border-radius:6px;background:{{if eq .Lang "it"}}#2563eb{{else}}#fff{{end}};color:{{if eq .Lang "it"}}#fff{{else}}#64748b{{end}};font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">IT</button>
+                <select onchange="switchLangAuth(this.value)" style="padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#64748b;font-size:12px;font-weight:600;outline:none;cursor:pointer;font-family:inherit">
+                    <option value="sq" {{if eq .Lang "sq"}}selected{{end}}>AL</option>
+                    <option value="en" {{if eq .Lang "en"}}selected{{end}}>EN</option>
+                    <option value="it" {{if eq .Lang "it"}}selected{{end}}>IT</option>
+                </select>
             </div>
         </div>
     </div>
@@ -474,24 +476,7 @@
 function switchLangAuth(lang) {
   var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
   fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':csrf}, body:'lang='+lang })
-    .then(function(r){ return r.json(); })
-    .then(function(data){
-      if(data.status === 'ok'){
-        document.querySelectorAll('.alang-btn').forEach(function(b){
-          b.style.background = b.getAttribute('data-lang') === data.lang ? '#2563eb' : '#fff';
-          b.style.color = b.getAttribute('data-lang') === data.lang ? '#fff' : '#64748b';
-        });
-        return fetch('/api/i18n?lang='+data.lang).then(function(r){ return r.json(); });
-      }
-    })
-    .then(function(translations){
-      if(translations){
-        window.I18N = translations;
-        applyTranslations();
-        document.documentElement.lang = lang;
-        window.location.reload();
-      }
-    })
+    .then(function(){ location.reload(); })
     .catch(function(){});
 }
 function togglePassword(fieldId) {

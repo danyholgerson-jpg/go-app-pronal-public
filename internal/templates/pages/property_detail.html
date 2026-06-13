@@ -38,6 +38,8 @@
     .lang-hdr-btn{padding:3px 7px;border:1.5px solid var(--border);background:transparent;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;color:var(--muted);transition:all .15s;font-family:inherit;letter-spacing:.3px}
     .lang-hdr-btn:hover{border-color:var(--accent);color:var(--accent)}
     .lang-hdr-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .lang-detail-select{padding:3px 8px;border:1.5px solid var(--border);border-radius:6px;background:var(--surface);color:var(--muted);font-size:11px;font-weight:600;outline:none;cursor:pointer;font-family:inherit;flex-shrink:0;transition:border-color .15s}
+    .lang-detail-select:focus{border-color:var(--accent)}
     .gallery-section{max-width:1280px;margin:28px auto 0;padding:0 28px}
     .carousel{position:relative;border-radius:20px;overflow:hidden;background:var(--navy);box-shadow:var(--shadow-sm)}
     .carousel-viewport{overflow:hidden;width:100%;height:488px;touch-action:pan-y}
@@ -211,11 +213,11 @@
     </button>
   </div>
   <!-- Language switcher -->
-  <div class="lang-switcher-header" id="lang-switcher">
-    <button class="lang-hdr-btn{{if eq .Lang "sq"}} active{{end}}" data-lang="sq" onclick="switchLangDetail('sq')">AL</button>
-    <button class="lang-hdr-btn{{if eq .Lang "en"}} active{{end}}" data-lang="en" onclick="switchLangDetail('en')">EN</button>
-    <button class="lang-hdr-btn{{if eq .Lang "it"}} active{{end}}" data-lang="it" onclick="switchLangDetail('it')">IT</button>
-  </div>
+  <select class="lang-detail-select" onchange="switchLangDetail(this.value)">
+    <option value="sq" {{if eq .Lang "sq"}}selected{{end}}>AL</option>
+    <option value="en" {{if eq .Lang "en"}}selected{{end}}>EN</option>
+    <option value="it" {{if eq .Lang "it"}}selected{{end}}>IT</option>
+  </select>
 </header>
 
 {{if .Error}}
@@ -491,29 +493,7 @@ fetch('/api/favorites/ids')
 function switchLangDetail(lang) {
   var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
   fetch('/api/lang', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':csrf}, body:'lang='+lang })
-    .then(function(r){ return r.json(); })
-    .then(function(data){
-      if(data.status === 'ok'){
-        document.querySelectorAll('.lang-hdr-btn').forEach(function(b){
-          b.classList.toggle('active', b.getAttribute('data-lang') === data.lang);
-        });
-        return fetch('/api/i18n?lang='+data.lang).then(function(r){ return r.json(); });
-      }
-    })
-    .then(function(translations){
-      if(translations){
-        window.I18N = translations;
-        applyTranslations();
-        document.documentElement.lang = lang;
-        // Swap localized title/description
-        var titles = {{.ListingTitlesJSON}};
-        var descs = {{.ListingDescsJSON}};
-        var titleEl = document.getElementById('detail-title');
-        var descEl = document.getElementById('detail-description');
-        if(titleEl && titles[lang]) titleEl.textContent = titles[lang];
-        if(descEl && descs[lang]) descEl.innerHTML = descs[lang];
-      }
-    })
+    .then(function(){ location.reload(); })
     .catch(function(){});
 }
 </script>
