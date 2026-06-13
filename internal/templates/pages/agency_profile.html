@@ -98,8 +98,8 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
       </div>
     </div>
     <div class="ag-meta-actions">
-      {{if .IsManager}}<button class="btn-outline btn-sm" style="background:transparent;border:none;color:var(--text-secondary);" onclick="agOpenDrawer()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</button>{{end}}
-      <a class="btn-outline btn-sm" href="{{if .Agency}}{{if .Agency.Website}}{{.Agency.Website}}{{else}}#{{end}}{{else}}#{{end}}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Shiko</a>
+      {{if .IsManager}}<button class="btn-outline btn-sm" style="background:transparent;border:none;color:var(--text-secondary);" onclick="agOpenDrawer()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>{{t "messages" "edit" .Lang}}</button>{{end}}
+      <a class="btn-outline btn-sm" href="{{if .Agency}}{{if .Agency.Website}}{{.Agency.Website}}{{else}}#{{end}}{{else}}#{{end}}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>{{t "listings" "viewDetails" .Lang}}</a>
     </div>
   </div>
   <div class="ag-grid">
@@ -146,7 +146,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 <div class="card">
   <div class="card-header">
     <div class="card-title">Vendndodhja</div>
-    {{if .Agency}}{{if and .Agency.Lat .Agency.Lng}}<a class="ag-map-link" href="https://www.google.com/maps?q={{.Agency.Lat}},{{.Agency.Lng}}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Shiko në Google Maps</a>{{end}}{{end}}
+    {{if .Agency}}{{if and .Agency.Lat .Agency.Lng}}<a class="ag-map-link" href="https://www.google.com/maps?q={{.Agency.Lat}},{{.Agency.Lng}}" target="_blank"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> {{t "property" "showLocationGoogleMaps" .Lang}}</a>{{end}}{{end}}
   </div>
   <div id="agViewMap" class="ag-map-box"></div>
 </div>
@@ -156,41 +156,41 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 <div class="ag-overlay" id="agOverlay" onclick="agCloseDrawer()"></div>
 <div class="ag-drawer" id="agDrawer">
   <div class="ag-drawer-header">
-    <div class="ag-drawer-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:7px;vertical-align:-2px;color:var(--brand)"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho Agjencisë</div>
+    <div class="ag-drawer-title"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:7px;vertical-align:-2px;color:var(--brand)"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>{{t "messages" "edit" .Lang}}</div>
     <button class="ag-drawer-close" onclick="agCloseDrawer()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
 
   <div class="ag-drawer-tabs">
-    <div class="ag-dtb on" onclick="agSwitchTab(this,'info')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> Informacioni</div>
-    <div class="ag-dtb" onclick="agSwitchTab(this,'desc')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="3" y2="18"/></svg> Përshkrimi</div>
-    <div class="ag-dtb" onclick="agSwitchTab(this,'social')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Sociale</div>
-    <div class="ag-dtb" onclick="agSwitchTab(this,'logo')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Logo</div>
+    <div class="ag-dtb on" onclick="agSwitchTab(this,'info')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> {{t "agency" "profile" .Lang}}</div>
+    <div class="ag-dtb" onclick="agSwitchTab(this,'desc')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="3" y2="18"/></svg> {{t "property" "description" .Lang}}</div>
+    <div class="ag-dtb" onclick="agSwitchTab(this,'social')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> {{t "agency" "socialMedia" .Lang}}</div>
+    <div class="ag-dtb" onclick="agSwitchTab(this,'logo')"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> {{t "property" "noImages" .Lang}}</div>
   </div>
 
   <form id="agEditForm" class="ag-drawer-body">
     <!-- TAB: Info -->
     <div class="ag-drawer-panel on" id="panel-info">
       <div class="ag-frow">
-        <div class="ag-fg"><label class="ag-fl">Emri i Agjencisë</label><input class="ag-fi" type="text" id="agEditName" value="{{if .Agency}}{{.Agency.Name}}{{end}}"></div>
-        <div class="ag-fg"><label class="ag-fl">Faqja e Internetit</label><input class="ag-fi" type="url" id="agEditWebsite" value="{{if .Agency}}{{if .Agency.Website}}{{.Agency.Website}}{{end}}{{end}}" placeholder="https://"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "agency" "name" .Lang}}</label><input class="ag-fi" type="text" id="agEditName" value="{{if .Agency}}{{.Agency.Name}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "general" "saved" .Lang}}</label><input class="ag-fi" type="url" id="agEditWebsite" value="{{if .Agency}}{{if .Agency.Website}}{{.Agency.Website}}{{end}}{{end}}" placeholder="https://"></div>
       </div>
       <div class="ag-frow">
-        <div class="ag-fg"><label class="ag-fl">Email</label><input class="ag-fi" type="email" id="agEditEmail" value="{{if .Agency}}{{.Agency.Email}}{{end}}"></div>
-        <div class="ag-fg"><label class="ag-fl">Telefon</label><input class="ag-fi" type="tel" id="agEditPhone" value="{{if .Agency}}{{if .Agency.Phone}}{{.Agency.Phone}}{{end}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "general" "email" .Lang}}</label><input class="ag-fi" type="email" id="agEditEmail" value="{{if .Agency}}{{.Agency.Email}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "general" "phone" .Lang}}</label><input class="ag-fi" type="tel" id="agEditPhone" value="{{if .Agency}}{{if .Agency.Phone}}{{.Agency.Phone}}{{end}}{{end}}"></div>
       </div>
       <div class="ag-frow">
-        <div class="ag-fg"><label class="ag-fl">Qyteti</label><input class="ag-fi" type="text" id="agEditCity" value="{{if .Agency}}{{.Agency.City}}{{end}}"></div>
-        <div class="ag-fg"><label class="ag-fl">Qarku</label><input class="ag-fi" type="text" id="agEditCounty" value="{{if .Agency}}{{.Agency.County}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "agency" "city" .Lang}}</label><input class="ag-fi" type="text" id="agEditCity" value="{{if .Agency}}{{.Agency.City}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "agency" "county" .Lang}}</label><input class="ag-fi" type="text" id="agEditCounty" value="{{if .Agency}}{{.Agency.County}}{{end}}"></div>
       </div>
       <div class="ag-frow full">
-        <div class="ag-fg"><label class="ag-fl">Adresa</label><input class="ag-fi" type="text" id="agEditAddress" value="{{if .Agency}}{{.Agency.Address}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "agency" "address" .Lang}}</label><input class="ag-fi" type="text" id="agEditAddress" value="{{if .Agency}}{{.Agency.Address}}{{end}}"></div>
       </div>
       <div class="ag-frow">
-        <div class="ag-fg"><label class="ag-fl">Viti i krijimit</label><input class="ag-fi" type="number" id="agEditYear" min="1900" max="2100" value="{{if .Agency}}{{if .Agency.YearCreated}}{{.Agency.YearCreated}}{{end}}{{end}}"></div>
-        <div class="ag-fg"><label class="ag-fl">Menaxheri</label><input class="ag-fi" type="text" value="{{if .ManagerName}}{{.ManagerName}}{{else}}—{{end}}" disabled style="opacity:0.6"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "agency" "yearCreated" .Lang}}</label><input class="ag-fi" type="number" id="agEditYear" min="1900" max="2100" value="{{if .Agency}}{{if .Agency.YearCreated}}{{.Agency.YearCreated}}{{end}}{{end}}"></div>
+        <div class="ag-fg"><label class="ag-fl">{{t "dashboard" "navMyTeamMembers" .Lang}}</label><input class="ag-fi" type="text" value="{{if .ManagerName}}{{.ManagerName}}{{else}}—{{end}}" disabled style="opacity:0.6"></div>
       </div>
       <!-- Map in drawer -->
-      <div class="ag-sep"><span>Vendndodhja</span></div>
+      <div class="ag-sep"><span>{{t "property" "location" .Lang}}</span></div>
       <div class="ag-frow full">
         <div id="agEditMap" style="height:200px;border-radius:10px;border:1px solid var(--border);background:var(--bg);"></div>
         <input type="hidden" id="agEditLat" value="{{if .Agency}}{{if .Agency.Lat}}{{.Agency.Lat}}{{end}}{{end}}">
@@ -200,21 +200,21 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 
     <!-- TAB: Description -->
     <div class="ag-drawer-panel" id="panel-desc">
-      <div class="ag-sep"><span>Shqip</span></div>
+      <div class="ag-sep"><span>{{t "filter" "search" .Lang}}</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
           <textarea class="ag-fi" id="agEditDescSq" rows="4" oninput="autoResize(this)">{{if .Agency}}{{if .Agency.DescriptionAl}}{{.Agency.DescriptionAl}}{{end}}{{end}}</textarea>
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-outline btn-sm" id="agSuggestBtn" onclick="agSuggestDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Sugjero</button>
-            <button type="button" class="btn-outline btn-sm" id="agTranslateBtn" onclick="agTranslateDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Përkthe</button>
-            <button type="button" class="btn-outline btn-sm" id="agApplySuggestBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg);" onclick="agApplySuggest()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Apliko sugjerimin</button>
-            <button type="button" class="btn-outline btn-sm" id="agApplyTransBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg);" onclick="agApplyTranslate()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>Apliko përkthimin</button>
+            <button type="button" class="btn-outline btn-sm" id="agSuggestBtn" onclick="agSuggestDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{t "messages" "suggest" .Lang}}</button>
+            <button type="button" class="btn-outline btn-sm" id="agTranslateBtn" onclick="agTranslateDesc()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>{{t "messages" "translate" .Lang}}</button>
+            <button type="button" class="btn-outline btn-sm" id="agApplySuggestBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg);" onclick="agApplySuggest()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>{{t "messages" "save" .Lang}}</button>
+            <button type="button" class="btn-outline btn-sm" id="agApplyTransBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg);" onclick="agApplyTranslate()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>{{t "messages" "save" .Lang}}</button>
           </div>
           <div id="agSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="agSuggestError" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
       </div>
-      <div class="ag-sep"><span>English</span></div>
+      <div class="ag-sep"><span>{{t "general" "share" .Lang}}</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
           <textarea class="ag-fi" id="agEditDescEn" rows="4" oninput="autoResize(this)" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionEn}}{{.Agency.DescriptionEn}}{{end}}{{end}}</textarea>
@@ -222,7 +222,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
           <div id="agTransEnError" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
       </div>
-      <div class="ag-sep"><span>Italiano</span></div>
+      <div class="ag-sep"><span>{{t "general" "phone" .Lang}}</span></div>
       <div class="ag-frow full">
         <div class="ag-fg">
           <textarea class="ag-fi" id="agEditDescIt" rows="4" oninput="autoResize(this)" placeholder="Leave empty to be auto-translated">{{if .Agency}}{{if .Agency.DescriptionIt}}{{.Agency.DescriptionIt}}{{end}}{{end}}</textarea>
@@ -234,7 +234,7 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 
     <!-- TAB: Social -->
     <div class="ag-drawer-panel" id="panel-social">
-      <div class="ag-sep"><span>Rrjetet Sociale</span></div>
+      <div class="ag-sep"><span>{{t "agency" "socialMedia" .Lang}}</span></div>
       <div class="ag-frow full">
         <div class="ag-fg"><label class="ag-fl"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="vertical-align:-2px;margin-right:4px"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Facebook URL</label><input class="ag-fi" type="url" id="agEditFb" value="{{if .Agency}}{{if .Agency.Facebook}}{{.Agency.Facebook}}{{end}}{{end}}" placeholder="https://facebook.com/"></div>
       </div>
@@ -260,11 +260,11 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
 
     <!-- TAB: Logo -->
     <div class="ag-drawer-panel" id="panel-logo">
-      <div class="ag-sep"><span>Logo e Agjencisë</span></div>
+      <div class="ag-sep"><span>{{t "property" "noImages" .Lang}}</span></div>
       <div class="ag-dropzone" onclick="document.getElementById('agLogoInput').click()">
         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto 8px;color:var(--text-muted)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <div class="ag-dropzone-title">Ngarko logon e re</div>
-        <div class="ag-dropzone-sub">PNG, JPG &bull; max 2MB</div>
+        <div class="ag-dropzone-title">{{t "messages" "save" .Lang}}</div>
+        <div class="ag-dropzone-sub">PNG, JPG</div>
       </div>
       <input type="file" id="agLogoInput" accept="image/jpeg,image/png,image/gif" style="display:none" onchange="agUploadLogo(this)">
       <!-- Logo preview -->
@@ -288,13 +288,36 @@ textarea.ag-fi{resize:vertical;min-height:80px;line-height:1.6}
   </form>
 
   <div class="ag-drawer-footer">
-    <button type="button" class="btn-outline btn-sm" onclick="agCloseDrawer()">Anulo</button>
-    <button type="button" class="btn-primary btn-sm" onclick="agSaveEdit()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Ruaj ndryshimet</button>
+    <button type="button" class="btn-outline btn-sm" onclick="agCloseDrawer()">{{t "messages" "cancel" .Lang}}</button>
+    <button type="button" class="btn-primary btn-sm" onclick="agSaveEdit()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>{{t "messages" "save" .Lang}}</button>
   </div>
 </div>
 {{end}}
 
 <script>
+var MSG = {
+    networkError: '{{t "messages" "networkError" .Lang}}',
+    genericError: '{{t "messages" "genericError" .Lang}}',
+    loading: '{{t "messages" "loading" .Lang}}',
+    saving: '{{t "messages" "saving" .Lang}}',
+    sending: '{{t "messages" "sending" .Lang}}',
+    suggest: '{{t "messages" "suggest" .Lang}}',
+    translate: '{{t "messages" "translate" .Lang}}',
+    suggesting: '{{t "messages" "suggesting" .Lang}}',
+    translating: '{{t "messages" "translating" .Lang}}',
+    save: '{{t "messages" "save" .Lang}}',
+    cancel: '{{t "messages" "cancel" .Lang}}',
+    saveError: '{{t "messages" "saveError" .Lang}}',
+    creationError: '{{t "messages" "creationError" .Lang}}',
+    delete: '{{t "messages" "delete" .Lang}}',
+    edit: '{{t "messages" "edit" .Lang}}',
+    activate: '{{t "messages" "activate" .Lang}}',
+    deactivate: '{{t "messages" "deactivate" .Lang}}',
+    create: '{{t "messages" "create" .Lang}}',
+    search: '{{t "messages" "search" .Lang}}',
+    loadError: '{{t "messages" "loadError" .Lang}}',
+    noPosts: '{{t "messages" "noPosts" .Lang}}'
+};
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
 
@@ -414,9 +437,9 @@ function agInitEditMap() {
 function agSaveEdit() {
   var form = document.getElementById('agEditForm');
   var btn = document.querySelector('.ag-drawer-footer .btn-primary');
-  if (btn) { btn.disabled = true; btn.textContent = 'Duke ruajtur...'; }
+  if (btn) { btn.disabled = true; btn.textContent = MSG.saving; }
   var id = {{if .Agency}}{{.Agency.ID}}{{else}}0{{end}};
-  if (!id) { if (btn) { btn.disabled = false; btn.textContent = 'Ruaj ndryshimet'; } return; }
+  if (!id) { if (btn) { btn.disabled = false; btn.textContent = MSG.save; } return; }
   var data = {
     name: document.getElementById('agEditName').value,
     email: document.getElementById('agEditEmail').value,
@@ -446,17 +469,17 @@ function agSaveEdit() {
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
-    if (btn) { btn.disabled = false; btn.textContent = 'Ruaj ndryshimet'; }
+    if (btn) { btn.disabled = false; btn.textContent = MSG.save; }
     if (resp.success || resp.message) {
       agCloseDrawer();
       window.location.reload();
     } else {
-      alert(resp.error || 'Gabim gjatë ruajtjes.');
+      alert(resp.error || MSG.saveError);
     }
   })
   .catch(function() {
-    if (btn) { btn.disabled = false; btn.textContent = 'Ruaj ndryshimet'; }
-    alert('Gabim rrjeti.');
+    if (btn) { btn.disabled = false; btn.textContent = MSG.save; }
+    alert(MSG.networkError);
   });
 }
 
@@ -467,9 +490,9 @@ function agSuggestDesc() {
   var err = document.getElementById('agSuggestError');
   var appBtn = document.getElementById('agApplySuggestBtn');
   box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none';
-  if (!desc) { err.textContent = 'Shkruaj përshkrimin fillimisht.'; err.style.display = 'block'; return; }
+  if (!desc) { err.textContent = '{{t "messages" "titleAndDescriptionRequired" .Lang}}'; err.style.display = 'block'; return; }
   var btn = document.getElementById('agSuggestBtn');
-  btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
+  btn.disabled = true; btn.textContent = MSG.suggesting;
   fetch('/api/agency/suggest-text', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
@@ -481,15 +504,15 @@ function agSuggestDesc() {
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
-    btn.disabled = false; btn.textContent = 'Sugjero';
+    btn.disabled = false; btn.textContent = MSG.suggest;
     if (resp.status === 'success' && resp.description) {
       box.textContent = resp.description; box.style.display = 'block';
       appBtn.style.display = 'inline-flex';
     } else {
-      err.textContent = resp.message || resp.error || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
+      err.textContent = resp.message || resp.error || MSG.genericError; err.style.display = 'block';
     }
   })
-  .catch(function() { btn.disabled = false; btn.textContent = 'Sugjero'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
+  .catch(function() { btn.disabled = false; btn.textContent = MSG.suggest; err.textContent = MSG.networkError; err.style.display = 'block'; });
 }
 
 function agApplySuggest() {
@@ -510,9 +533,9 @@ function agTranslateDesc() {
   enBox.style.display = 'none'; itBox.style.display = 'none';
   enErr.style.display = 'none'; itErr.style.display = 'none';
   appBtn.style.display = 'none';
-  if (!desc) { enErr.textContent = 'Shkruaj përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
+  if (!desc) { enErr.textContent = '{{t "messages" "titleAndDescriptionRequired" .Lang}}'; enErr.style.display = 'block'; return; }
   var btn = document.getElementById('agTranslateBtn');
-  btn.disabled = true; btn.textContent = 'Duke përkthyer...';
+  btn.disabled = true; btn.textContent = MSG.translating;
   fetch('/api/agency/translate-text', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
@@ -520,16 +543,16 @@ function agTranslateDesc() {
   })
   .then(function(r) { return r.json(); })
   .then(function(resp) {
-    btn.disabled = false; btn.textContent = 'Përkthe';
+    btn.disabled = false; btn.textContent = MSG.translate;
     if (resp.description_english || resp.description_italian) {
       if (resp.description_english) { enBox.textContent = resp.description_english; enBox.style.display = 'block'; }
       if (resp.description_italian) { itBox.textContent = resp.description_italian; itBox.style.display = 'block'; }
       appBtn.style.display = 'inline-flex';
     } else {
-      enErr.textContent = resp.message || resp.error || 'Përkthimi nuk u mor.'; enErr.style.display = 'block';
+      enErr.textContent = resp.message || resp.error || MSG.genericError; enErr.style.display = 'block';
     }
   })
-  .catch(function() { btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
+  .catch(function() { btn.disabled = false; btn.textContent = MSG.translate; enErr.textContent = MSG.networkError; enErr.style.display = 'block'; });
 }
 
 function agApplyTranslate() {

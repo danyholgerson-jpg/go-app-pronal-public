@@ -2,45 +2,45 @@
 <section class="dashboard-view" data-view="agency-posts">
     <div class="card">
         <div class="card-header">
-            <h2>Postimet e Agjencisë</h2>
+            <h2>{{t "dashboard" "navMyAgencyPosts" .Lang}}</h2>
         </div>
         <div class="card-body">
             <!-- Stats row -->
             <div class="agency-posts-stats" id="agency-posts-stats">
                 <div class="aps-stat" style="--stat-bg:#18181D;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(90,160,255,0.18);--stat-badge-t:#5AA0FF;">
-                    <div class="aps-lbl">Gjithsej</div>
+                    <div class="aps-lbl">{{t "filter" "all" .Lang}}</div>
                     <div class="aps-val" id="aps-total">0</div>
-                    <span class="aps-badge">Postime</span>
+                    <span class="aps-badge">{{t "dashboard" "navMyPosts" .Lang}}</span>
                 </div>
                 <div class="aps-stat" style="--stat-bg:#0F3D2A;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(30,200,100,0.2);--stat-badge-t:#3DCC7E;">
-                    <div class="aps-lbl">Aktive</div>
+                    <div class="aps-lbl">{{t "messages" "activate" .Lang}}</div>
                     <div class="aps-val" id="aps-active">0</div>
-                    <span class="aps-badge">Aktive</span>
+                    <span class="aps-badge">{{t "messages" "activate" .Lang}}</span>
                 </div>
                 <div class="aps-stat" style="--stat-bg:#3D2E00;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(255,190,0,0.2);--stat-badge-t:#FFAA00;">
-                    <div class="aps-lbl">Në pritje</div>
+                    <div class="aps-lbl">{{t "messages" "processing" .Lang}}</div>
                     <div class="aps-val" id="aps-pending">0</div>
-                    <span class="aps-badge">Pending</span>
+                    <span class="aps-badge">{{t "messages" "processing" .Lang}}</span>
                 </div>
                 <div class="aps-stat" style="--stat-bg:#3D0F0F;--stat-val:#fff;--stat-lbl:rgba(255,255,255,0.45);--stat-badge-bg:rgba(255,80,80,0.2);--stat-badge-t:#FF6060;">
-                    <div class="aps-lbl">Refuzuar</div>
+                    <div class="aps-lbl">{{t "messages" "reject" .Lang}}</div>
                     <div class="aps-val" id="aps-rejected">0</div>
-                    <span class="aps-badge">Refuzuar</span>
+                    <span class="aps-badge">{{t "messages" "reject" .Lang}}</span>
                 </div>
             </div>
 
             <!-- View toggle + Filters -->
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:space-between">
               <div class="ap-filters" id="ap-filters" style="display:flex;gap:5px">
-                <button class="apf on" data-f="all">Të gjitha</button>
-                <button class="apf" data-f="sale">Shitje</button>
-                <button class="apf" data-f="rent">Qira</button>
-                <button class="apf" data-f="house">Shtëpi</button>
-                <button class="apf" data-f="apartment">Apartament</button>
+                <button class="apf on" data-f="all">{{t "filter" "all" .Lang}}</button>
+                <button class="apf" data-f="sale">{{t "filter" "sale" .Lang}}</button>
+                <button class="apf" data-f="rent">{{t "filter" "rent" .Lang}}</button>
+                <button class="apf" data-f="house">{{t "type" "house" .Lang}}</button>
+                <button class="apf" data-f="apartment">{{t "type" "apartment" .Lang}}</button>
               </div>
               <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0">
-                <button class="ap-view-btn on" data-v="grid" onclick="apSwitchView('grid')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Grid</button>
-                <button class="ap-view-btn" data-v="table" onclick="apSwitchView('table')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>Listë</button>
+                <button class="ap-view-btn on" data-v="grid" onclick="apSwitchView('grid')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>{{t "listings" "viewDetails" .Lang}}</button>
+                <button class="ap-view-btn" data-v="table" onclick="apSwitchView('table')" style="padding:6px 10px;font-size:11px;cursor:pointer;border:none;border-left:1px solid var(--border);background:transparent;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="3" x2="21" y2="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="3" y1="21" x2="21" y2="21"/></svg>{{t "listings" "showList" .Lang}}</button>
               </div>
             </div>
 
@@ -50,17 +50,17 @@
                     <thead>
                         <tr>
                             <th data-col="id" style="width:36px;cursor:pointer" onclick="apHandleSort('id')">#<span class="ap-si" id="si-id"> ↕</span></th>
-                            <th data-col="title" style="min-width:180px;cursor:pointer" onclick="apHandleSort('title')">Titulli<span class="ap-si" id="si-title"> ↕</span></th>
-                            <th data-col="type" style="width:70px;cursor:pointer" onclick="apHandleSort('type')">Lloji<span class="ap-si" id="si-type"> ↕</span></th>
-                            <th data-col="prop" style="width:85px;cursor:pointer" onclick="apHandleSort('prop')">Prona<span class="ap-si" id="si-prop"> ↕</span></th>
-                            <th data-col="status" style="width:85px;cursor:pointer" onclick="apHandleSort('status')">Statusi<span class="ap-si" id="si-status"> ↕</span></th>
-                            <th data-col="owner" style="width:90px;cursor:pointer" onclick="apHandleSort('owner')">Përgjegjësi<span class="ap-si" id="si-owner"> ↕</span></th>
-                            <th data-col="aktiv" style="width:48px;cursor:pointer" onclick="apHandleSort('aktiv')">Aktiv<span class="ap-si" id="si-aktiv"> ↕</span></th>
-                            <th data-col="date" style="width:82px;cursor:pointer" onclick="apHandleSort('date')">Krijuar<span class="ap-si" id="si-date"> ↕</span></th>
+                            <th data-col="title" style="min-width:180px;cursor:pointer" onclick="apHandleSort('title')">{{t "property" "description" .Lang}}<span class="ap-si" id="si-title"> ↕</span></th>
+                            <th data-col="type" style="width:70px;cursor:pointer" onclick="apHandleSort('type')">{{t "filter" "propertyType" .Lang}}<span class="ap-si" id="si-type"> ↕</span></th>
+                            <th data-col="prop" style="width:85px;cursor:pointer" onclick="apHandleSort('prop')">{{t "property" "location" .Lang}}<span class="ap-si" id="si-prop"> ↕</span></th>
+                            <th data-col="status" style="width:85px;cursor:pointer" onclick="apHandleSort('status')">{{t "property" "details" .Lang}}<span class="ap-si" id="si-status"> ↕</span></th>
+                            <th data-col="owner" style="width:90px;cursor:pointer" onclick="apHandleSort('owner')">{{t "listedBy" "owner" .Lang}}<span class="ap-si" id="si-owner"> ↕</span></th>
+                            <th data-col="aktiv" style="width:48px;cursor:pointer" onclick="apHandleSort('aktiv')">{{t "messages" "activate" .Lang}}<span class="ap-si" id="si-aktiv"> ↕</span></th>
+                            <th data-col="date" style="width:82px;cursor:pointer" onclick="apHandleSort('date')">{{t "property" "publicationDate" .Lang}}<span class="ap-si" id="si-date"> ↕</span></th>
                         </tr>
                     </thead>
                     <tbody id="agency-posts-tbody">
-                        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>
+                        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">{{t "messages" "loading" .Lang}}</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -87,6 +87,22 @@
 @media(max-width:640px){.ap-grid{grid-template-columns:1fr}}
 </style>
 <script>
+var MSG = {
+    networkError: '{{t "messages" "networkError" .Lang}}',
+    genericError: '{{t "messages" "genericError" .Lang}}',
+    loading: '{{t "messages" "loading" .Lang}}',
+    delete: '{{t "messages" "delete" .Lang}}',
+    edit: '{{t "messages" "edit" .Lang}}',
+    activate: '{{t "messages" "activate" .Lang}}',
+    deactivate: '{{t "messages" "deactivate" .Lang}}',
+    noPosts: '{{t "messages" "noPosts" .Lang}}',
+    save: '{{t "messages" "save" .Lang}}',
+    cancel: '{{t "messages" "cancel" .Lang}}',
+    create: '{{t "messages" "create" .Lang}}',
+    createNewPost: '{{t "messages" "createNewPost" .Lang}}',
+    saveError: '{{t "messages" "saveError" .Lang}}',
+    loadError: '{{t "messages" "loadError" .Lang}}'
+};
 function apSwitchView(v) {
   document.querySelectorAll('.ap-view-btn').forEach(function(b) { b.classList.remove('on'); b.style.background='transparent'; b.style.color='var(--text-muted)'; });
   document.querySelector('.ap-view-btn[data-v="' + v + '"]').classList.add('on');
@@ -107,11 +123,11 @@ function apRenderGridCards(posts) {
     var id = p.id || 0;
     var title = escapeHtml(p.title || '');
     var offerType = p.offer_type || '';
-    var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : offerType);
+    var typeLabel = offerType === 'sale' ? '{{t "filter" "sale" .Lang}}' : (offerType === 'rent' ? '{{t "filter" "rent" .Lang}}' : offerType);
     var propType = p.type || '';
-    var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : propType);
+    var propLabel = propType === 'house' ? '{{t "type" "house" .Lang}}' : (propType === 'apartment' ? '{{t "type" "apartment" .Lang}}' : propType);
     var status = p.status || '';
-    var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : status));
+    var statusLabel = status === 'active' ? '{{t "messages" "activate" .Lang}}' : (status === 'pending' ? '{{t "messages" "processing" .Lang}}' : (status === 'rejected' ? '{{t "messages" "reject" .Lang}}' : status));
     var fn = p.resp_first_name || '';
     var ln = p.resp_last_name || '';
     var ownerName = (fn + ' ' + ln).trim() || '-';
@@ -133,9 +149,9 @@ function apRenderGridCards(posts) {
     html += '<div class="ap-gsub">' + escapeHtml(ownerName) + ' &bull; ' + escapeHtml(created) + '</div>';
     if (isManager) {
       html += '<div class="ap-gactions">';
-      html += '<button class="ap-gbtn" onclick="event.stopPropagation();window.location.href=\'/edit-post/' + id + '\'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</button>';
-      html += '<button class="ap-gbtn" onclick="event.stopPropagation();agencyToggleActive(' + id + ',' + (isActive ? 1 : 0) + ')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' + (isActive ? 'Çaktivizo' : 'Aktivizo') + '</button>';
-      html += '<button class="ap-gbtn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();agencyDelete(' + id + ')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>';
+      html += '<button class="ap-gbtn" onclick="event.stopPropagation();window.location.href=\'/edit-post/' + id + '\'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' + MSG.edit + '</button>';
+      html += '<button class="ap-gbtn" onclick="event.stopPropagation();agencyToggleActive(' + id + ',' + (isActive ? 1 : 0) + ')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' + (isActive ? MSG.deactivate : MSG.activate) + '</button>';
+      html += '<button class="ap-gbtn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();agencyDelete(' + id + ')"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' + MSG.delete + '</button>';
       html += '</div>';
     }
     html += '</div></div>';
@@ -160,7 +176,7 @@ function loadAgencyPosts() {
     apLoading = true;
     var tbody = document.getElementById('agency-posts-tbody');
     if (!tbody) { apLoading = false; return; }
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Duke ngarkuar...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">{{t "messages" "loading" .Lang}}</td></tr>';
     fetch('/api/agency/{{.AgencyID}}/posts?offset=0&limit=100&sort_col=' + apSortCol + '&sort_dir=' + apSortDir)
         .then(function(r) { return r.json(); })
         .then(function(data) {
@@ -168,7 +184,7 @@ function loadAgencyPosts() {
             var posts = data && data.items ? data.items : [];
             if (!Array.isArray(posts)) posts = [];
             if (posts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">Nuk ka postime.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px 12px;">' + MSG.noPosts + '</td></tr>';
                 return;
             }
 
@@ -178,12 +194,12 @@ function loadAgencyPosts() {
                 var listingId = p.id || 0;
                 var title = escapeHtml(p.title || '');
                 var offerType = p.offer_type || '';
-                var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : offerType);
+                var typeLabel = offerType === 'sale' ? '{{t "filter" "sale" .Lang}}' : (offerType === 'rent' ? '{{t "filter" "rent" .Lang}}' : offerType);
                 var typeCls = offerType === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
                 var propType = p.type || '';
-                var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : propType);
+                var propLabel = propType === 'house' ? '{{t "type" "house" .Lang}}' : (propType === 'apartment' ? '{{t "type" "apartment" .Lang}}' : propType);
                 var status = p.status || '';
-                var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : status));
+                var statusLabel = status === 'active' ? '{{t "messages" "activate" .Lang}}' : (status === 'pending' ? '{{t "messages" "processing" .Lang}}' : (status === 'rejected' ? '{{t "messages" "reject" .Lang}}' : status));
                 var statusCls = status === 'active' ? 'ap-s-act' : (status === 'pending' ? 'ap-s-pen' : 'ap-s-rej');
                 var fn = p.resp_first_name || '';
                 var ln = p.resp_last_name || '';
@@ -201,7 +217,7 @@ function loadAgencyPosts() {
                 html += '<td><span class="ap-pb"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' + escapeHtml(propLabel) + '</span></td>';
                 html += '<td><span class="ap-sp ' + statusCls + '"><span class="ap-sp-dot"></span>' + statusLabel + '</span></td>';
                 html += '<td><div class="ap-pc"><div class="ap-mav">' + escapeHtml(initials) + '</div><span style="font-size:12px;color:var(--text-secondary)">' + escapeHtml(ownerName) + '</span></div></td>';
-                html += '<td style="font-size:12px;color:var(--text-muted);padding-top:13px">' + (isActive ? 'Po' : 'Jo') + '</td>';
+                html += '<td style="font-size:12px;color:var(--text-muted);padding-top:13px">' + (isActive ? MSG.activate : MSG.deactivate) + '</td>';
                 html += '<td class="ap-dc">' + escapeHtml(created) + '</td>';
                 html += '</tr>';
             });
@@ -220,7 +236,7 @@ function loadAgencyPosts() {
         .catch(function() {
             apLoading = false;
             if (apPage === 0) {
-                tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--danger);padding:30px 12px;">Gabim rrjeti.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="{{if .IsManager}}9{{else}}8{{end}}" style="text-align:center;color:var(--danger);padding:30px 12px;">' + MSG.networkError + '</td></tr>';
             }
         });
 }
@@ -231,14 +247,14 @@ function apRenderPosts(tbody, posts) {
     var isManager = {{.IsManager}};
     posts.forEach(function(p) {
         var id = p.id || '';
-        var title = escapeHtml(p.title || 'Pa titull');
+        var title = escapeHtml(p.title || '{{t "messages" "noData" .Lang}}');
         var offerType = p.offer_type || p.OfferType || '';
-        var typeLabel = offerType === 'sale' ? 'Shitje' : (offerType === 'rent' ? 'Qira' : escapeHtml(offerType));
+        var typeLabel = offerType === 'sale' ? '{{t "filter" "sale" .Lang}}' : (offerType === 'rent' ? '{{t "filter" "rent" .Lang}}' : escapeHtml(offerType));
         var typeCls = offerType === 'sale' ? 'ap-t-sale' : 'ap-t-rent';
         var propType = p.type || p.Type || '';
-        var propLabel = propType === 'house' ? 'Shtëpi' : (propType === 'apartment' ? 'Apartament' : escapeHtml(propType));
+        var propLabel = propType === 'house' ? '{{t "type" "house" .Lang}}' : (propType === 'apartment' ? '{{t "type" "apartment" .Lang}}' : escapeHtml(propType));
         var status = p.status || p.Status || '';
-        var statusLabel = status === 'active' ? 'Aktive' : (status === 'pending' ? 'Pending' : (status === 'rejected' ? 'Refuzuar' : escapeHtml(status)));
+        var statusLabel = status === 'active' ? '{{t "messages" "activate" .Lang}}' : (status === 'pending' ? '{{t "messages" "processing" .Lang}}' : (status === 'rejected' ? '{{t "messages" "reject" .Lang}}' : escapeHtml(status)));
         var statusCls = status === 'active' ? 'ap-s-act' : (status === 'pending' ? 'ap-s-pen' : 'ap-s-rej');
         var fn = p.resp_first_name || p.RespFirstName || '';
         var ln = p.resp_last_name || p.RespLastName || '';
@@ -248,7 +264,7 @@ function apRenderPosts(tbody, posts) {
         var isActive = !!(p.active || p.Active);
         var created = p.created_at || p.CreatedAt || '';
         if (created && created.indexOf('T') > 0) created = created.split('T')[0];
-        var activeLabel = isActive ? 'Po' : 'Jo';
+        var activeLabel = isActive ? MSG.activate : MSG.deactivate;
         var listingId = id;
 
         html += '<tr>';
@@ -262,12 +278,12 @@ function apRenderPosts(tbody, posts) {
         html += '<td class="ap-dc">' + escapeHtml(created) + '</td>';
         if (isManager) {
             html += '<td><div class="ap-ac">';
-            html += '<button class="ap-ab ap-ab-view" onclick="window.open(\'/property/' + listingId + '\',\'_blank\')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Shiko</button>';
-            html += '<button class="ap-ab ap-ab-edit" onclick="window.location.href=\'/edit-post/' + listingId + '\'"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</button>';
-            html += '<button class="ap-ab ' + (isActive ? 'ap-ab-deact' : 'ap-ab-act') + '" onclick="agencyToggleActive(' + listingId + ',' + (isActive ? 1 : 0) + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' + (isActive ? 'Çaktivizo' : 'Aktivizo') + '</button>';
-            html += '<button class="ap-ab ap-ab-edit" onclick="agencyChangeResp(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>Ndrysho Resp</button>';
+            html += '<button class="ap-ab ap-ab-view" onclick="window.open(\'/property/' + listingId + '\',\'_blank\')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>{{t "messages" "edit" .Lang}}</button>';
+            html += '<button class="ap-ab ap-ab-edit" onclick="window.location.href=\'/edit-post/' + listingId + '\'"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' + MSG.edit + '</button>';
+            html += '<button class="ap-ab ' + (isActive ? 'ap-ab-deact' : 'ap-ab-act') + '" onclick="agencyToggleActive(' + listingId + ',' + (isActive ? 1 : 0) + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' + (isActive ? MSG.deactivate : MSG.activate) + '</button>';
+            html += '<button class="ap-ab ap-ab-edit" onclick="agencyChangeResp(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>{{t "messages" "edit" .Lang}} {{t "type" "all" .Lang}}</button>';
             if (status !== 'to_be_deleted') {
-                html += '<button class="ap-ab ap-ab-del" onclick="agencyDelete(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>';
+                html += '<button class="ap-ab ap-ab-del" onclick="agencyDelete(' + listingId + ')"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' + MSG.delete + '</button>';
             }
             html += '</div></td>';
         }
@@ -345,7 +361,7 @@ function apInitDragScroll() {
 
 // ─── Action: Ask Review ───
 function agencyAskReview(postID) {
-    if (!confirm('Dërgoni këtë postim për review?')) return;
+    if (!confirm('{{t "messages" "sending" .Lang}}')) return;
     var fd = new URLSearchParams();
     fd.append('listing_id', postID);
     fd.append('_csrf', getCSRF());
@@ -357,14 +373,14 @@ function agencyAskReview(postID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 // ─── Action: Revive ───
 function agencyRevive(postID) {
-    if (!confirm('Ringjallni këtë postim?')) return;
+    if (!confirm('{{t "messages" "create" .Lang}}')) return;
     var fd = new URLSearchParams();
     fd.append('id', postID);
     fd.append('_csrf', getCSRF());
@@ -376,15 +392,15 @@ function agencyRevive(postID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 // ─── Action: Toggle Active ───
 function agencyToggleActive(postID, currentActive) {
-    var label = currentActive ? 'çaktivizoni' : 'aktivizoni';
-    if (!confirm('A doni të ' + label + ' këtë postim?')) return;
+    var label = currentActive ? MSG.deactivate : MSG.activate;
+    if (!confirm('{{t "messages" "activate" .Lang}} ' + label + '?')) return;
     var fd = new URLSearchParams();
     fd.append('id', postID);
     fd.append('active', currentActive ? '0' : '1');
@@ -397,14 +413,14 @@ function agencyToggleActive(postID, currentActive) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 // ─── Action: Change Responsible ───
 function agencyChangeResp(postID) {
-    var newUserId = prompt('Shkruaj ID e përdoruesit (anëtar i agjencisë):');
+    var newUserId = prompt('{{t "messages" "search" .Lang}}:');
     if (!newUserId) return;
     newUserId = parseInt(newUserId);
     if (!newUserId) return;
@@ -416,14 +432,14 @@ function agencyChangeResp(postID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 // ─── Action: Delete ───
 function agencyDelete(postID) {
-    if (!confirm('Jeni i sigurt që doni ta fshini këtë postim?')) return;
+    if (!confirm('{{t "messages" "delete" .Lang}}?')) return;
     var fd = new URLSearchParams();
     fd.append('id', postID);
     fd.append('_csrf', getCSRF());
@@ -435,9 +451,9 @@ function agencyDelete(postID) {
     .then(function(r) { return r.json(); })
     .then(function(data) {
         if (data.success || data.message) { apPage = 0; loadAgencyPosts(); }
-        else { alert(data.error || 'Gabim.'); }
+        else { alert(data.error || MSG.genericError); }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 
 // ─── Init ───

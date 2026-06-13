@@ -382,7 +382,7 @@ select.cp-fi{cursor:pointer}
       <button type="submit" class="btn-primary" style="width:100%;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>{{if .IsEdit}}Ruaj ndryshimet{{else}}Krijo Postimin{{end}}</button>
       <a href="/posts" class="btn-outline btn-sm" style="width:100%;justify-content:center">Anulo</a>
       {{if .IsEdit}}
-      <button type="button" class="btn-outline btn-sm" style="width:100%;justify-content:center;background:var(--s-rejected-bg);color:var(--s-rejected-t);border-color:var(--s-rejected-bg);" onclick="if(confirm('Jeni i sigurt që doni ta fshini këtë postim?')){ var fd=new URLSearchParams();fd.append('id',{{.Listing.ID}});fd.append('_csrf',getCSRF());fetch('/api/posts/delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':getCSRF()},body:fd.toString()}).then(function(r){return r.json()}).then(function(d){if(d.success||d.message){window.location.href='/posts'}else{alert(d.error||'Gabim.')}}).catch(function(){alert('Gabim rrjeti.')}); }"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshi postimin</button>
+      <button type="button" class="btn-outline btn-sm" style="width:100%;justify-content:center;background:var(--s-rejected-bg);color:var(--s-rejected-t);border-color:var(--s-rejected-bg);" onclick="if(confirm(MSG.deleteConfirm)){ var fd=new URLSearchParams();fd.append('id',{{.Listing.ID}});fd.append('_csrf',getCSRF());fetch('/api/posts/delete',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':getCSRF()},body:fd.toString()}).then(function(r){return r.json()}).then(function(d){if(d.success||d.message){window.location.href='/posts'}else{alert(d.error||MSG.genericError)}}).catch(function(){alert(MSG.networkError)}); }"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshi postimin</button>
       {{end}}
     </div>
   </div>
@@ -390,6 +390,52 @@ select.cp-fi{cursor:pointer}
 </form>
 
 <script>
+var MSG = {
+  saving: "{{t "messages" "saving" $.Lang}}",
+  sending: "{{t "messages" "sending" $.Lang}}",
+  networkError: "{{t "messages" "networkError" $.Lang}}",
+  save: "{{t "messages" "save" $.Lang}}",
+  changing: "{{t "messages" "changing" $.Lang}}",
+  suggest: "{{t "messages" "suggest" $.Lang}}",
+  translate: "{{t "messages" "translate" $.Lang}}",
+  edit: "{{t "messages" "edit" $.Lang}}",
+  delete_: "{{t "messages" "delete" $.Lang}}",
+  cancel: "{{t "messages" "cancel" $.Lang}}",
+  activate: "{{t "messages" "activate" $.Lang}}",
+  deactivate: "{{t "messages" "deactivate" $.Lang}}",
+  create: "{{t "messages" "create" $.Lang}}",
+  approving: "{{t "messages" "approving" $.Lang}}",
+  genericError: "{{t "messages" "genericError" $.Lang}}",
+  saveError: "{{t "messages" "saveError" $.Lang}}",
+  deleteConfirm: "{{t "messages" "deletePostConfirm" $.Lang}}",
+  suggestLabel: '{{t "messages" "suggest" $.Lang}}',
+  translateLabel: '{{t "messages" "translate" $.Lang}}',
+  statusChanged: 'Postimi u ndryshua me sukses.',
+  statusChangeError: 'Nuk mund të ndryshohet statusi.',
+  networkErrorRefresh: 'Gabim rrjeti. Rifresko faqen.',
+  writeTitleOrDesc: 'Shkruaj titullin ose përshkrimin fillimisht.',
+  cannotGetSuggestion: 'Nuk mund të merret sugjerimi.',
+  writeSqTitleOrDesc: 'Shkruaj titullin ose përshkrimin shqip fillimisht.',
+  translationNotAvailable: 'Përkthimi nuk u mor.',
+  max10Images: 'Maksimumi 10 imazhe.',
+  selectUser: 'Zgjidhni një përdorues.',
+  selectUserPlaceholder: 'Zgjidhni përdoruesin...',
+  ownerChanged: 'Pronari i postimit u ndryshua me sukses.',
+  ownerChangeError: 'Gabim gjatë ndryshimit të pronarit.',
+  saleLabel: 'Shitje',
+  rentLabel: 'Qira',
+  primaryLabel: 'Kryesor',
+  aiThinking: 'Duke marrë sugjerimin nga AI...',
+  aiTranslating: 'Duke përkthyer nga AI...',
+  applySuggestion: 'Apliko sugjerimin',
+  applyTranslation: 'Apliko përkthimin',
+  saving_: 'Duke ruajtur...',
+  suggesting_: 'Duke sugjeruar...',
+  translating_: 'Duke përkthyer...',
+  changing_: 'Duke ndryshuar...',
+  suggestedTitle: 'Titulli i sugjeruar',
+  pendingReview: 'Duke pritur rishikim'
+};
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function escapeHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -401,7 +447,7 @@ function cpPickTag(el, name) {
 
 function cpToggleActive() {
   var newActive = !{{.Listing.Active}};
-  var label = newActive ? 'aktivizua' : 'çaktivizua';
+  var label = newActive ? MSG.activate.toLowerCase() : MSG.deactivate.toLowerCase();
   var fd = new URLSearchParams();
   fd.append('id', {{.Listing.ID}});
   fd.append('active', newActive ? '1' : '0');
@@ -420,15 +466,15 @@ function cpToggleActive() {
   })
   .then(function(data) {
     if (data.success || data.message) {
-      cpShowToast('Postimi u ' + label + ' me sukses.');
+      cpShowToast(MSG.statusChanged);
       setTimeout(function() { location.reload(); }, 1200);
     } else {
       if (data._respStatus === 403) { location.reload(); return; }
-      cpShowToast('Gabim: ' + (data.error || 'Nuk mund të ndryshohet statusi.'), true);
+      cpShowToast('Gabim: ' + (data.error || MSG.statusChangeError), true);
     }
   })
   .catch(function(err) {
-    cpShowToast('Gabim rrjeti. Rifresko faqen.', true);
+    cpShowToast(MSG.networkErrorRefresh, true);
   });
 }
 
@@ -449,7 +495,7 @@ function cpToggleChar(el) {
 
 function cpUpdateSummary() {
   var offerType = document.getElementById('cp-offer-type').value;
-  document.getElementById('cp-sum-type').textContent = offerType === 'sale' ? 'Shitje' : 'Qira';
+  document.getElementById('cp-sum-type').textContent = offerType === 'sale' ? MSG.saleLabel : MSG.rentLabel;
   var typeEl = document.getElementById('cp-type');
   document.getElementById('cp-sum-prop').textContent = typeEl.options[typeEl.selectedIndex] ? typeEl.options[typeEl.selectedIndex].text : '—';
   var price = document.getElementById('cp-price').value;
@@ -506,9 +552,9 @@ function cpSuggest() {
   var appBtn = document.getElementById('cpApplySuggestBtn');
   var loading = document.getElementById('cpSuggestLoading');
   box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none'; loading.style.display = 'none';
-  if (!title && !desc) { err.textContent = 'Shkruaj titullin ose përshkrimin fillimisht.'; err.style.display = 'block'; return; }
+  if (!title && !desc) { err.textContent = MSG.writeTitleOrDesc; err.style.display = 'block'; return; }
   var btn = document.getElementById('cpSuggestBtn');
-  btn.disabled = true; btn.textContent = 'Duke sugjeruar...';
+  btn.disabled = true;    btn.textContent = MSG.suggesting_;
   loading.style.display = 'block';
   var fd = new URLSearchParams();
   fd.append('title', title);
@@ -521,7 +567,7 @@ function cpSuggest() {
   .then(function(r) { return r.json(); })
   .then(function(resp) {
     loading.style.display = 'none';
-    btn.disabled = false; btn.textContent = 'Sugjero me AI';
+    btn.disabled = false; btn.textContent = MSG.suggestLabel;
     if (resp.status === 'success' && (resp.title || resp.description || resp.improved_title || resp.improved_description)) {
       var improvedDesc = resp.description || resp.improved_description || desc;
       var improvedTitle = resp.title || resp.improved_title || '';
@@ -529,10 +575,10 @@ function cpSuggest() {
       box.style.display = 'block';
       appBtn.style.display = 'inline-flex';
     } else {
-      err.textContent = resp.message || 'Nuk mund të merret sugjerimi.'; err.style.display = 'block';
+      err.textContent = resp.message || MSG.cannotGetSuggestion; err.style.display = 'block';
     }
   })
-  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Sugjero me AI'; err.textContent = 'Gabim rrjeti.'; err.style.display = 'block'; });
+  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = MSG.suggestLabel; err.textContent = MSG.networkError; err.style.display = 'block'; });
 }
 
 function cpApplySuggest() {
@@ -563,9 +609,9 @@ function cpTranslate() {
   enBox.style.display = 'none'; itBox.style.display = 'none';
   enErr.style.display = 'none'; itErr.style.display = 'none';
   appBtn.style.display = 'none'; loading.style.display = 'none';
-  if (!title && !desc) { enErr.textContent = 'Shkruaj titullin ose përshkrimin shqip fillimisht.'; enErr.style.display = 'block'; return; }
+  if (!title && !desc) { enErr.textContent = MSG.writeSqTitleOrDesc; enErr.style.display = 'block'; return; }
   var btn = document.getElementById('cpTransBtn');
-  btn.disabled = true; btn.textContent = 'Duke përkthyer...';
+  btn.disabled = true; btn.textContent = MSG.translating_;
   loading.style.display = 'block';
   var fd = new URLSearchParams();
   fd.append('title', title);
@@ -578,7 +624,7 @@ function cpTranslate() {
   .then(function(r) { return r.json(); })
   .then(function(resp) {
     loading.style.display = 'none';
-    btn.disabled = false; btn.textContent = 'Përkthe';
+    btn.disabled = false; btn.textContent = MSG.translateLabel;
     if (resp.title_english || resp.description_english || resp.title_italian) {
       var txt = '';
       if (resp.title_english) txt += 'EN Title: ' + resp.title_english + '\n';
@@ -592,10 +638,10 @@ function cpTranslate() {
       itBox.setAttribute('data-title', resp.title_italian || '');
       appBtn.style.display = 'inline-flex';
     } else {
-      enErr.textContent = resp.message || 'Përkthimi nuk u mor.'; enErr.style.display = 'block';
+      enErr.textContent = resp.message || MSG.translationNotAvailable; enErr.style.display = 'block';
     }
   })
-  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = 'Përkthe'; enErr.textContent = 'Gabim rrjeti.'; enErr.style.display = 'block'; });
+  .catch(function() { loading.style.display = 'none'; btn.disabled = false; btn.textContent = MSG.translateLabel; enErr.textContent = MSG.networkError; enErr.style.display = 'block'; });
 }
 
 function cpApplyTrans() {
@@ -620,7 +666,7 @@ function cpPreviewImages(input) {
   var existing = document.querySelectorAll('#cp-img-preview .cp-img-thumb').length;
   Array.from(input.files).forEach(function(file) {
     if (existing + window.cpFiles.length >= 10) {
-      cpShowToast('Maksimumi 10 imazhe.', true);
+      cpShowToast(MSG.max10Images, true);
       return;
     }
     window.cpFiles.push(file);
@@ -640,7 +686,7 @@ var cpAgencyMembers = {{.AgencyMembersJSON}};
 function cpShowChangeOwner() {
   document.getElementById('cp-co-modal').classList.add('cp-co-open');
   var sel = document.getElementById('cp-co-select');
-  sel.innerHTML = '<option value="">Zgjidhni p\u00ebrdoruesin...</option>';
+  sel.innerHTML = '<option value="">' + MSG.selectUserPlaceholder + '</option>';
   var current = (document.getElementById('cp-owner-name') || {}).textContent || '';
   cpAgencyMembers.forEach(function(m) {
     var name = ((m.first_name || '') + ' ' + (m.last_name || '')).trim();
@@ -657,9 +703,9 @@ function cpCloseChangeOwner() {
 function cpConfirmChangeOwner() {
   var sel = document.getElementById('cp-co-select');
   var newId = parseInt(sel.value);
-  if (!newId) { alert('Zgjidhni nj\u00eb p\u00ebrdorues.'); return; }
+  if (!newId) { alert(MSG.selectUser); return; }
   var btn = document.getElementById('cp-co-confirm');
-  btn.disabled = true; btn.textContent = 'Duke ndryshuar...';
+  btn.disabled = true; btn.textContent = MSG.changing_;
   fetch('/api/posts/change-responsable', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF()},
@@ -667,7 +713,7 @@ function cpConfirmChangeOwner() {
   })
   .then(function(r) { return r.json(); })
   .then(function(data) {
-    btn.disabled = false; btn.textContent = 'Ruaj';
+    btn.disabled = false; btn.textContent = MSG.save;
     if (data.success || data.message) {
       var found = cpAgencyMembers.filter(function(m) { return m.id === newId; });
       if (found.length > 0) {
@@ -676,12 +722,12 @@ function cpConfirmChangeOwner() {
         location.reload();
       }
       cpCloseChangeOwner();
-      cpShowToast('Pronari i postimit u ndryshua me sukses.');
+      cpShowToast(MSG.ownerChanged);
     } else {
-      alert(data.error || 'Gabim gjat\u00eb ndryshimit t\u00eb pronarit.');
+      alert(data.error || MSG.ownerChangeError);
     }
   })
-  .catch(function() { btn.disabled = false; btn.textContent = 'Ruaj'; alert('Gabim rrjeti.'); });
+  .catch(function() { btn.disabled = false; btn.textContent = MSG.save; alert(MSG.networkError); });
 }
 
 // ─── Toast ───
@@ -701,7 +747,7 @@ function cpSubmitForm(form) {
   window.cpFiles.forEach(function(f) { fd.append('media[]', f); });
   // Submit via fetch
   var btn = form.querySelector('button[type="submit"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Duke ruajtur...'; }
+  if (btn) { btn.disabled = true; btn.textContent = MSG.saving_; }
   fetch(form.action, { method: 'POST', headers: {'X-CSRF-Token': getCSRF()}, body: fd })
     .then(function(r) {
       if (r.redirected) { window.location.href = r.url; return; }
@@ -709,14 +755,14 @@ function cpSubmitForm(form) {
         if (d.success || d.message || d.id) {
           window.location.href = '/posts';
         } else {
-          alert(d.error || 'Gabim gjatë ruajtjes.');
-          if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || 'Ruaj'; }
+          alert(d.error || MSG.saveError);
+          if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || MSG.save; }
         }
       });
     })
     .catch(function() {
-      alert('Gabim rrjeti.');
-      if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || 'Ruaj'; }
+      alert(MSG.networkError);
+      if (btn) { btn.disabled = false; btn.textContent = btn.getAttribute('data-orig') || MSG.save; }
     });
   return false;
 }
@@ -796,7 +842,7 @@ function cpThumbRefreshBadges(preview) {
   if (first) {
     var badge = document.createElement('span');
     badge.className = 'cp-primary-badge';
-    badge.textContent = 'Kryesor';
+    badge.textContent = MSG.primaryLabel;
     badge.style.cssText = 'position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,0.55);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;z-index:2;';
     first.appendChild(badge);
   }
@@ -970,7 +1016,7 @@ if (typeof MediaStatusesJSON !== 'undefined') {
       // Rejection badge with reason
       var badge = document.createElement('div');
       var reason = match.Reason || 'Refuzuar';
-      badge.textContent = '✕ Refuzuar';
+      badge.textContent = '✕ ' + MSG.delete_;
       badge.title = reason;
       badge.style.cssText = 'position:absolute;top:2px;left:2px;background:#DC2626;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;z-index:4;line-height:14px;white-space:nowrap;';
       thumb.appendChild(badge);
@@ -988,7 +1034,7 @@ if (typeof MediaStatusesJSON !== 'undefined') {
       var badge = document.createElement('div');
       badge.className = 'cp-pending-badge';
       badge.textContent = '⏳';
-      badge.title = 'Duke pritur rishikim';
+      badge.title = MSG.pendingReview;
       badge.style.cssText = 'position:absolute;bottom:2px;right:2px;font-size:10px;z-index:1;line-height:1;background:rgba(255,255,255,0.8);border-radius:3px;padding:1px 3px;color:#6B7280;';
       thumb.appendChild(badge);
     }

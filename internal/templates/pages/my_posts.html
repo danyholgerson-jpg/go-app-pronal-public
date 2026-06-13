@@ -76,9 +76,9 @@
       <div class="mp-card-sub">{{if $l.City}}{{$l.City}}{{end}}{{if $l.County}}, {{$l.County}}{{end}} &bull; {{formatDate $l.CreatedAt}}</div>
       <div class="mp-card-actions">
         <a class="mp-card-btn" href="/edit-post/{{$l.ID}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Ndrysho</a>
-        {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke miratuar...'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Miratim i shpejtë</button>{{end}}
-        <button class="mp-card-btn" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
-        <button class="mp-card-btn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>
+        {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent=MSG.approving_"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Miratim i shpejtë</button>{{end}}
+        <button class="mp-card-btn" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
+        <button class="mp-card-btn" style="color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Fshij</button>
       </div>
     </div>
   </div>
@@ -115,7 +115,7 @@
             <td>
               <div style="display:flex;flex-direction:column;gap:3px">
                 <a href="/edit-post/{{$l.ID}}" class="mp-card-btn" style="justify-content:center;font-size:11px">Ndrysho</a>
-                {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent='Duke miratuar...'">Miratim i shpejtë</button>{{end}}
+                {{if eq $l.Status "pending"}}<button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--brand);border-color:var(--brand-10);background:var(--brand-10)" onclick="event.stopPropagation();mpAskReview({{$l.ID}});this.disabled=true;this.textContent=MSG.approving_">Miratim i shpejtë</button>{{end}}
                 <button class="mp-card-btn" style="justify-content:center;font-size:11px" onclick="event.stopPropagation();mpToggleActive({{$l.ID}}, {{if $l.Active}}0{{else}}1{{end}})">{{if $l.Active}}Çaktivizo{{else}}Aktivizo{{end}}</button>
                 <button class="mp-card-btn" style="justify-content:center;font-size:11px;color:var(--s-rejected-t)" onclick="event.stopPropagation();mpDelete({{$l.ID}})">Fshij</button>
               </div>
@@ -138,6 +138,25 @@
 {{end}}
 
 <script>
+var MSG = {
+  saving: '{{t "messages" "saving" $.Lang}}',
+  networkError: '{{t "messages" "networkError" $.Lang}}',
+  genericError: '{{t "messages" "genericError" $.Lang}}',
+  save: '{{t "messages" "save" $.Lang}}',
+  edit: '{{t "messages" "edit" $.Lang}}',
+  delete_: '{{t "messages" "delete" $.Lang}}',
+  cancel: '{{t "messages" "cancel" $.Lang}}',
+  activate: '{{t "messages" "activate" $.Lang}}',
+  deactivate: '{{t "messages" "deactivate" $.Lang}}',
+  approving: '{{t "messages" "approving" $.Lang}}',
+  deleteConfirm: '{{t "messages" "deletePostConfirm" $.Lang}}',
+  activateConfirm: 'Aktivizo këtë postim?',
+  deactivateConfirm: 'Çaktivizo këtë postim?',
+  deleteConfirmSimple: 'Fshi këtë postim?',
+  approving_: 'Duke miratuar...',
+  postApproved: 'Postimi u rishikua dhe u aktivua.',
+  reviewError: 'Gabim gjatë rishikimit.'
+};
 function mpSwitchView(view) {
   document.querySelectorAll('.mp-tog-btn').forEach(function(b) { b.classList.remove('on'); });
   document.querySelector('.mp-tog-btn[data-view="' + view + '"]').classList.add('on');
@@ -159,26 +178,26 @@ function mpSwitchView(view) {
 <script>
 // Shared action functions
 function mpToggleActive(id, newActive) {
-  var label = newActive ? 'Aktivizo' : 'Çaktivizo';
-  if (!confirm(label + ' këtë postim?')) return;
+  var label = newActive ? MSG.activate : MSG.deactivate;
+  if (!confirm(label + ' k\u00ebt\u00eb postim?')) return;
   var fd = new URLSearchParams();
   fd.append('id', id);
   fd.append('active', newActive);
   fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
   fetch('/api/posts/toggle-active', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
     .then(function(r) { return r.json(); })
-    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || MSG.genericError); })
+    .catch(function() { alert(MSG.networkError); });
 }
 function mpDelete(id) {
-  if (!confirm('Fshi këtë postim?')) return;
+  if (!confirm(MSG.deleteConfirmSimple)) return;
   var fd = new URLSearchParams();
   fd.append('id', id);
   fd.append('_csrf', typeof getCSRFToken === 'function' ? getCSRFToken() : '');
   fetch('/api/posts/delete', { method: 'POST', body: fd, headers: {'Content-Type': 'application/x-www-form-urlencoded'} })
     .then(function(r) { return r.json(); })
-    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || 'Gabim.'); })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .then(function(d) { if (d.success || d.message) location.reload(); else alert(d.error || MSG.genericError); })
+    .catch(function() { alert(MSG.networkError); });
 }
 function mpAskReview(id) {
   var fd = new URLSearchParams();
@@ -188,14 +207,14 @@ function mpAskReview(id) {
     .then(function(r) { return r.json(); })
     .then(function(d) {
       if (d.status === 'success') {
-        alert(d.message || 'Postimi u rishikua dhe u aktivua.');
+        alert(d.message || MSG.postApproved);
         location.reload();
       } else {
-        alert(d.message || 'Gabim gjatë rishikimit.');
+        alert(d.message || MSG.reviewError);
         location.reload();
       }
     })
-    .catch(function() { alert('Gabim rrjeti.'); });
+    .catch(function() { alert(MSG.networkError); });
 }
 </script>
 {{end}}

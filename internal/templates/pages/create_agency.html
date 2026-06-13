@@ -224,10 +224,10 @@ select.ca-fi { cursor:pointer; }
           <div class="ca-card-hd-icon"><i class="ti ti-align-left" aria-hidden="true"></i></div>
           <div class="ca-card-hd-title">Përshkrimi</div>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="ca-ai-btn" id="agency-suggest-btn" style="margin-top:0;"><i class="ti ti-sparkles" aria-hidden="true"></i>Sugjero</button>
-            <button type="button" class="ca-ai-apply" id="btn-apply-suggest-agency-create">Apliko sugjerimet</button>
-            <button type="button" class="ca-ai-btn" id="agency-translate-btn" style="margin-top:0;"><i class="ti ti-language" aria-hidden="true"></i>Përkthe</button>
-            <button type="button" class="ca-ai-apply" id="btn-apply-translate-agency-create">Apliko përkthimin</button>
+            <button type="button" class="ca-ai-btn" id="agency-suggest-btn" style="margin-top:0;"><i class="ti ti-sparkles" aria-hidden="true"></i>{{t "messages" "suggest" .Lang}}</button>
+            <button type="button" class="ca-ai-apply" id="btn-apply-suggest-agency-create">{{t "messages" "save" .Lang}}</button>
+            <button type="button" class="ca-ai-btn" id="agency-translate-btn" style="margin-top:0;"><i class="ti ti-language" aria-hidden="true"></i>{{t "messages" "translate" .Lang}}</button>
+            <button type="button" class="ca-ai-apply" id="btn-apply-translate-agency-create">{{t "messages" "save" .Lang}} {{t "messages" "translate" .Lang}}</button>
           </div>
         </div>
         <div class="ca-card-bd">
@@ -245,7 +245,7 @@ select.ca-fi { cursor:pointer; }
             </div>
             <div id="agency-description-suggestion" class="ca-suggestion"></div>
             <div id="agency-description-error" class="ca-sug-error"></div>
-            <div class="ca-loading" id="agency-suggest-loading"><span class="ca-spinner"></span><span>Duke marrë sugjerimin nga AI...</span></div>
+            <div class="ca-loading" id="agency-suggest-loading"><span class="ca-spinner"></span><span>{{t "messages" "suggesting" .Lang}}</span></div>
           </div>
 
           <div class="ca-lang-panel" id="lp-en">
@@ -266,7 +266,7 @@ select.ca-fi { cursor:pointer; }
             <div id="agency-description-italian-error" class="ca-sug-error"></div>
           </div>
 
-          <div class="ca-loading" id="agency-translate-loading"><span class="ca-spinner"></span><span>Duke përkthyer nga AI...</span></div>
+          <div class="ca-loading" id="agency-translate-loading"><span class="ca-spinner"></span><span>{{t "messages" "translating" .Lang}}</span></div>
         </div>
       </div>
 
@@ -296,7 +296,7 @@ select.ca-fi { cursor:pointer; }
             <div id="create-agency-map" style="height:200px;background:var(--bg);border-radius:10px;border:1px solid var(--border);"></div>
             <input type="hidden" id="agency-lat" name="lat" value="">
             <input type="hidden" id="agency-lng" name="lng" value="">
-            <p class="ca-map-hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Kliko në hartë për të vendosur pinin. Mund ta tërhiqni pinin. Vendndodhja është e detyrueshme.</p>
+            <p class="ca-map-hint"><i class="ti ti-info-circle" aria-hidden="true"></i> {{t "messages" "placeLocationOnMap" .Lang}}</p>
             <p class="ca-map-error" id="agency-map-error">Ju lutem vendosni vendndodhjen në hartë.</p>
           </div>
         </div>
@@ -371,15 +371,15 @@ select.ca-fi { cursor:pointer; }
         <div class="ca-wh">
           <div class="ca-wh-item">
             <div class="ca-wh-num">1</div>
-            <div><div class="ca-wh-text">Agjencia krijohet</div><div class="ca-wh-sub">Profili juaj kalon në tipin "Agency"</div></div>
+            <div><div class="ca-wh-text">{{t "messages" "agencyCreated" .Lang}}</div><div class="ca-wh-sub">{{t "messages" "create" .Lang}}</div></div>
           </div>
           <div class="ca-wh-item">
             <div class="ca-wh-num">2</div>
-            <div><div class="ca-wh-text">Ftoni anëtarë</div><div class="ca-wh-sub">Shtoni agjentë në ekipin tuaj</div></div>
+            <div><div class="ca-wh-text">{{t "messages" "search" .Lang}}</div><div class="ca-wh-sub">{{t "dashboard" "navMyTeamMembers" .Lang}}</div></div>
           </div>
           <div class="ca-wh-item">
             <div class="ca-wh-num">3</div>
-            <div><div class="ca-wh-text">Publikoni prona</div><div class="ca-wh-sub">Filloni të shtoni postime bashkërisht</div></div>
+            <div><div class="ca-wh-text">{{t "dashboard" "navCreateNewPost" .Lang}}</div><div class="ca-wh-sub">{{t "messages" "createNewPost" .Lang}}</div></div>
           </div>
         </div>
       </div>
@@ -387,7 +387,7 @@ select.ca-fi { cursor:pointer; }
       <!-- Info note -->
       <div class="ca-info-note">
         <i class="ti ti-lock" aria-hidden="true"></i>
-        <span>Vendndodhja e agjencisë kërkohet para se të mund të krijoni agjencinë. Klikoni hartën për të vendosur pikën.</span>
+        <span>{{t "messages" "placeLocationOnMap" .Lang}}</span>
       </div>
 
       <!-- Action buttons -->
@@ -401,6 +401,33 @@ select.ca-fi { cursor:pointer; }
 </div>
 
 <script>
+var MSG = {
+    networkError: '{{t "messages" "networkError" .Lang}}',
+    genericError: '{{t "messages" "genericError" .Lang}}',
+    loading: '{{t "messages" "loading" .Lang}}',
+    saving: '{{t "messages" "saving" .Lang}}',
+    sending: '{{t "messages" "sending" .Lang}}',
+    suggest: '{{t "messages" "suggest" .Lang}}',
+    translate: '{{t "messages" "translate" .Lang}}',
+    suggesting: '{{t "messages" "suggesting" .Lang}}',
+    translating: '{{t "messages" "translating" .Lang}}',
+    creationError: '{{t "messages" "creationError" .Lang}}',
+    agencyCreated: '{{t "messages" "agencyCreated" .Lang}}',
+    goToAgencyProfile: '{{t "messages" "goToAgencyProfile" .Lang}}',
+    search: '{{t "messages" "search" .Lang}}',
+    cancel: '{{t "messages" "cancel" .Lang}}',
+    create: '{{t "messages" "create" .Lang}}',
+    delete: '{{t "messages" "delete" .Lang}}',
+    edit: '{{t "messages" "edit" .Lang}}',
+    activate: '{{t "messages" "activate" .Lang}}',
+    deactivate: '{{t "messages" "deactivate" .Lang}}',
+    save: '{{t "messages" "save" .Lang}}',
+    saveError: '{{t "messages" "saveError" .Lang}}',
+    noPosts: '{{t "messages" "noPosts" .Lang}}',
+    loadError: '{{t "messages" "loadError" .Lang}}',
+    placeLocationOnMap: '{{t "messages" "placeLocationOnMap" .Lang}}',
+    agencyNameRequired: '{{t "messages" "agencyNameRequired" .Lang}}'
+};
 function escapeHtml(str) { if (!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;'); }
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
@@ -522,7 +549,7 @@ function updatePreview() {
   if (form) {
     form.addEventListener('submit', function(e) {
       e.preventDefault();
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="ti ti-loader" style="animation:ca-spin 0.8s linear infinite" aria-hidden="true"></i>Duke krijuar...'; }
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="ti ti-loader" style="animation:ca-spin 0.8s linear infinite" aria-hidden="true"></i>' + MSG.saving + ''; }
       if (msgEl) { msgEl.style.display = 'none'; }
 
       var data = {
@@ -555,10 +582,10 @@ function updatePreview() {
       })
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>Krijo agjencinë'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>' + MSG.create + ''; }
         if (data.success) {
           if (msgEl) {
-            msgEl.innerHTML = '<div style="background:rgba(16,185,129,0.1);color:var(--success);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(16,185,129,0.2);">Agjencia u krijua me sukses! <a href="/agency-profile" style="text-decoration:underline;color:var(--brand);">Shko te profili i agjencisë</a></div>';
+            msgEl.innerHTML = '<div style="background:rgba(16,185,129,0.1);color:var(--success);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(16,185,129,0.2);">' + MSG.agencyCreated + ' <a href="/agency-profile" style="text-decoration:underline;color:var(--brand);">' + MSG.goToAgencyProfile + '</a></div>';
             msgEl.style.display = 'block';
           }
           form.querySelectorAll('input, textarea').forEach(function(el) { el.value = ''; });
@@ -571,7 +598,7 @@ function updatePreview() {
         }
       })
       .catch(function() {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>Krijo agjencinë'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="ti ti-building-store" aria-hidden="true"></i>' + MSG.create + ''; }
         if (msgEl) {
           msgEl.innerHTML = '<div style="background:rgba(239,68,68,0.1);color:var(--danger);padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;border:1px solid rgba(239,68,68,0.2);">Gabim rrjeti.</div>';
           msgEl.style.display = 'block';

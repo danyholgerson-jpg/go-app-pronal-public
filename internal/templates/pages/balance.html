@@ -65,10 +65,22 @@
 <div id="payment-error" style="display:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-top:16px;font-size:13px;"></div>
 
 <script>
+var MSG = {
+  processing: '{{t "messages" "processing" .Lang}}',
+  genericError: '{{t "messages" "genericError" .Lang}}',
+  transfer: '{{t "messages" "transfer" .Lang}}',
+  sending: '{{t "messages" "sending" .Lang}}',
+  transferComplete: '{{t "messages" "transferComplete" .Lang}}',
+  transferError: '{{t "messages" "transferError" .Lang}}',
+  networkError: '{{t "messages" "networkError" .Lang}}',
+  noUsersFound: '{{t "messages" "noUsersFound" .Lang}}',
+  userSearchError: '{{t "messages" "userSearchError" .Lang}}'
+};
+
 // NexaPay — Buy credits with card, crypto settlement
 async function buyCreditsNexaPay(packageId) {
   var btn = document.querySelector('[data-nexapay-pkg="' + packageId + '"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Duke procesuar...'; }
+  if (btn) { btn.disabled = true; btn.textContent = MSG.processing; }
 
   try {
     var response = await fetch('/payments/nexapay/create', {
@@ -78,17 +90,17 @@ async function buyCreditsNexaPay(packageId) {
     });
 
     if (!response.ok) {
-      var err = await response.json().catch(function() { return { error: 'Gabim i panjohur' }; });
+      var err = await response.json().catch(function() { return { error: MSG.genericError }; });
       throw new Error(err.error || 'HTTP ' + response.status);
     }
 
     var data = await response.json();
-    if (!data.checkout_url) throw new Error('Nuk u mor URL-i i pagesës');
+    if (!data.checkout_url) throw new Error(MSG.genericError);
     window.location.href = data.checkout_url;
   } catch (error) {
     console.error('NexaPay error:', error);
     var el = document.getElementById('payment-error');
-    el.textContent = 'Gabim: ' + error.message;
+    el.textContent = MSG.genericError + ': ' + error.message;
     el.style.display = 'block';
     setTimeout(function() { el.style.display = 'none'; }, 6000);
     if (btn) { btn.disabled = false; btn.textContent = 'Blej me Kartë'; }
@@ -122,7 +134,7 @@ function buyCreditsStripe(packageId) {
     result.style.display = 'none';
     result.textContent = '';
     btn.disabled = true;
-    btn.textContent = 'Duke transferuar...';
+    btn.textContent = MSG.sending;
 
     var fd = new FormData(form);
     fd.append('_csrf', getCSRFToken());
@@ -137,21 +149,21 @@ function buyCreditsStripe(packageId) {
       result.style.display = 'block';
       if (d.success) {
         result.className = 'alert alert-success';
-        result.innerHTML = '<strong>\u2705</strong> ' + (d.message || 'Transferimi u krye!');
+        result.innerHTML = '<strong>\u2705</strong> ' + (d.message || MSG.transferComplete);
         form.reset();
       } else {
         result.className = 'alert alert-danger';
-        result.innerHTML = '<strong>\u274c</strong> ' + (d.error || 'Gabim gjat&euml; transferimit');
+        result.innerHTML = '<strong>\u274c</strong> ' + (d.error || MSG.transferError);
       }
     })
     .catch(function() {
       result.style.display = 'block';
       result.className = 'alert alert-danger';
-      result.innerHTML = '<strong>\u274c</strong> Gabim n&euml; lidhje. Provo p&euml;rs&euml;ri.';
+      result.innerHTML = '<strong>\u274c</strong> ' + MSG.networkError;
     })
     .finally(function() {
       btn.disabled = false;
-      btn.textContent = 'Transfero';
+      btn.textContent = MSG.transfer;
     });
   });
 })();
@@ -180,7 +192,7 @@ function buyCreditsStripe(packageId) {
         .then(function(users) {
           datalist.innerHTML = '';
           if (users.length === 0) {
-            hint.textContent = 'Nuk u gjet asnjë përdorues';
+            hint.textContent = MSG.noUsersFound;
             return;
           }
           hint.textContent = users.length + ' përdorues u gjetën';
@@ -193,7 +205,7 @@ function buyCreditsStripe(packageId) {
           });
         })
         .catch(function() {
-          hint.textContent = 'Gabim në kërkim';
+          hint.textContent = MSG.userSearchError;
         });
     }, 200);
   });
