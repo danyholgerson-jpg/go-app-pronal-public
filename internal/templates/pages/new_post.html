@@ -814,23 +814,29 @@ function cpTranslate() {
 function cpApplyTrans() {
   var enB = document.getElementById('cpTransEnBox');
   var itB = document.getElementById('cpTransItBox');
+  // Helper: set a field's value, falling back to the base field if the lang-specific doesn't exist
+  function setField(id, fallbackId, val) {
+    if (!val) return;
+    var el = document.getElementById(id) || document.getElementById(fallbackId);
+    if (el) el.value = val;
+  }
   if (currentLang === 'sq') {
-    if (enB.textContent) { document.getElementById('cp-desc-en').value = enB.textContent; }
-    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = enB.getAttribute('data-title'); }
-    if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
-    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
+    setField('cp-desc-en', null, enB.textContent);
+    setField('cp-title-en', null, enB.getAttribute('data-title'));
+    setField('cp-desc-it', null, itB.textContent);
+    setField('cp-title-it', null, itB.getAttribute('data-title'));
   } else if (currentLang === 'en') {
     // enBox holds Albanian translation, itBox holds Italian
-    if (enB.textContent) { document.getElementById('cp-desc-sq').value = enB.textContent; }
-    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-sq').value = enB.getAttribute('data-title'); }
-    if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
-    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
+    setField('cp-desc-sq', 'cp-desc', enB.textContent);
+    setField('cp-title-sq', 'cp-title', enB.getAttribute('data-title'));
+    setField('cp-desc-it', null, itB.textContent);
+    setField('cp-title-it', null, itB.getAttribute('data-title'));
   } else if (currentLang === 'it') {
     // enBox holds Albanian translation, itBox holds English
-    if (enB.textContent) { document.getElementById('cp-desc-sq').value = enB.textContent; }
-    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-sq').value = enB.getAttribute('data-title'); }
-    if (itB.textContent) { document.getElementById('cp-desc-en').value = itB.textContent; }
-    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = itB.getAttribute('data-title'); }
+    setField('cp-desc-sq', 'cp-desc', enB.textContent);
+    setField('cp-title-sq', 'cp-title', enB.getAttribute('data-title'));
+    setField('cp-desc-en', 'cp-desc', itB.textContent);
+    setField('cp-title-en', 'cp-title', itB.getAttribute('data-title'));
   }
   // Hide translation boxes and switch to primary tab
   enB.style.display = 'none'; itB.style.display = 'none';
