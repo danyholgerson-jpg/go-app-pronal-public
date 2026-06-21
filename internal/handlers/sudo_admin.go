@@ -658,8 +658,8 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 	}
 
 	// Delete all users except the configured sudo admin email
-	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = '`+h.SudoAdminEmail+`')`)
-	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != '`+h.SudoAdminEmail+`'`)
+	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = $1)`, h.SudoAdminEmail)
+	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != $1`, h.SudoAdminEmail)
 
 	// Reset sequences (skip users_id_seq — we kept user #1)
 	sequences := []string{

@@ -24,6 +24,7 @@ type PayRamHandler struct {
 	UserModel     *models.UserModel
 	CreditService *services.CreditService
 	AppURL        string
+	APIKey        string
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ type PayRamHandler struct {
 
 type payramCreateReq struct {
 	PackageID string `json:"package_id"`
+	For       string `json:"for"` // "self" or "agency"
 }
 
 type payramCreateResp struct {
@@ -75,6 +77,16 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Determine purchase target: personal wallet or agency pool
+	var agencyID *int
+	if req.For == "agency" {
+		agencyID = h.CreditService.GetUserAgencyID(r.Context(), userID)
+		if agencyID == nil {
+			jsonError(w, "not a member of any agency", http.StatusBadRequest)
+			return
+		}
+	}
+
 	// Call PayRam API to create a payment session
 	payramResp, err := h.Client.CreatePayment(r.Context(), PayRamCreateRequest{
 		CustomerEmail: user.Email,
@@ -89,8 +101,8 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	// Store pending payment in DB
 	_, err = h.DB.ExecContext(r.Context(), `
-		INSERT INTO payments (user_id, amount, currency, gateway, status, credits_purchased, payram_reference_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+		INSERT INTO payments (user_id, amount, currency, gateway, status, credits_purchased, credits_for_agency_id, payram_reference_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
 	`,
 		userID,
 		pkg.AmountUSD,
@@ -98,6 +110,7 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		"payram",
 		"pending",
 		pkg.Credits,
+		agencyID,
 		payramResp.ReferenceID,
 	)
 	if err != nil {
@@ -126,6 +139,14 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 func (h *PayRamHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
+	// Verify API key header — reject unauthenticated webhooks
+	incomingKey := r.Header.Get("X-API-Key")
+	if incomingKey == "" || h.APIKey == "" || incomingKey != h.APIKey {
+		slog.Warn("payram webhook: invalid or missing API key", "remote", r.RemoteAddr)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	var referenceID string
 	var statusParam string
 
@@ -214,6 +235,15 @@ func (h *PayRamHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PayRamHandler) handlePaymentCompleted(r *http.Request, paymentRowID, userID, credits int, referenceID string) error {
+	// Read credits_for_agency_id from the payment row
+	var nullableAgency sql.NullInt64
+	err := h.DB.QueryRowContext(r.Context(),
+		`SELECT credits_for_agency_id FROM payments WHERE id = $1`, paymentRowID,
+	).Scan(&nullableAgency)
+	if err != nil {
+		return fmt.Errorf("read agency_id: %w", err)
+	}
+
 	tx, err := h.DB.Begin()
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
@@ -230,9 +260,14 @@ func (h *PayRamHandler) handlePaymentCompleted(r *http.Request, paymentRowID, us
 		return fmt.Errorf("update payment: %w", err)
 	}
 
-	// Grant credits using existing CreditService — agencyID is nil (credits go to user, not agency)
+	// Grant credits to personal wallet or agency pool
+	var agencyID *int
+	if nullableAgency.Valid {
+		a := int(nullableAgency.Int64)
+		agencyID = &a
+	}
 	uid := userID
-	if err := h.CreditService.AddCredits(&uid, nil, credits, "payram_buy", nil); err != nil {
+	if err := h.CreditService.AddCredits(&uid, agencyID, credits, "payram_buy", nil); err != nil {
 		return fmt.Errorf("add credits: %w", err)
 	}
 

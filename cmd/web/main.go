@@ -138,6 +138,7 @@ func main() {
 		UserModel:     userModel,
 		CreditService: creditService,
 		AppURL:        cfg.AppURL,
+		APIKey:        cfg.PayRamAPIKey,
 	}
 
 	sudoAdminHandler := &handlers.SudoAdminHandler{
