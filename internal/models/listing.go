@@ -319,12 +319,12 @@ func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, l
 			l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 			l.area, l.year_built, l.kati, l.address, l.city, l.county,
 			l.lat, l.lng, l.image, l.images, l.description,
-			l.description_english, l.description_italian, l.feature_ids,
+			l.description_english, l.description_italian, l.description_albanian, l.feature_ids,
 			l.is_featured, l.is_new, l.pending_credits, l.listed_by, l.agent,
 			l.responsable, l.responsable_id, l.status, l.active,
 			l.valid_from, l.valid_until, l.subscription_valid_until,
 			l.reason_not_accepted, l.audit_images, l.show_mobile, l.post_views,
-			l.created_at, l.updated_at`
+			l.primary_lang, l.created_at, l.updated_at`
 	}
 
 	// ---- Assemble final query ----
@@ -369,22 +369,22 @@ func (m *ListingModel) Search(ctx context.Context, filters map[string][]string, 
 	var listings []Listing
 	for rows.Next() {
 		var l Listing
-		var titleEnglish, titleItalian, yearBuilt, kati, lat, lng, image, images sql.NullString
+		var titleEnglish, titleItalian, titleAlbanian, yearBuilt, kati, lat, lng, image, images sql.NullString
 		var description, descriptionEnglish, descriptionItalian, descriptionAlbanian, featureIDs sql.NullString
 		var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
 		var responsableID sql.NullInt64
 
 		err := rows.Scan(
-			&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian,
+			&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian, &titleAlbanian,
 			&l.Type, &l.OfferType, &l.Price, &l.Currency, &l.Rooms, &l.Bathrooms,
 			&l.Area, &yearBuilt, &kati, &l.Address, &l.City, &l.County,
 			&lat, &lng, &image, &images, &description,
-			&descriptionEnglish, &descriptionItalian, &featureIDs,
+			&descriptionEnglish, &descriptionItalian, &descriptionAlbanian, &featureIDs,
 			&l.IsFeatured, &l.IsNew, &l.PendingCredits, &listedBy, &agent,
 			&responsable, &responsableID, &l.Status, &l.Active,
 			&validFrom, &validUntil, &subValidUntil,
 			&reasonNotAccepted, &l.AuditImages, &l.ShowMobile, &l.PostViews,
-			&l.CreatedAt, &l.UpdatedAt,
+			&l.PrimaryLang, &l.CreatedAt, &l.UpdatedAt,
 		)
 		if err != nil {
 			return nil, 0, fmt.Errorf("scan listing: %w", err)
@@ -695,31 +695,31 @@ func (m *ListingModel) GetByID(ctx context.Context, id int) (*Listing, error) {
 		l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 		l.area, l.year_built, l.kati, l.address, l.city, l.county,
 		l.lat, l.lng, l.image, l.images, l.description,
-		l.description_english, l.description_italian, l.feature_ids,
+		l.description_english, l.description_italian, l.description_albanian, l.feature_ids,
 		l.is_featured, l.is_new, l.pending_credits, l.listed_by, l.agent,
 		l.responsable, l.responsable_id, l.status, l.active,
 		l.valid_from, l.valid_until, l.subscription_valid_until,
 		l.reason_not_accepted, l.audit_images, l.show_mobile, l.post_views,
-		l.created_at, l.updated_at
+		l.primary_lang, l.created_at, l.updated_at
 		FROM listings l WHERE l.id = $1`
 
 	var l Listing
-	var titleEnglish, titleItalian, yearBuilt, kati, lat, lng, image, images sql.NullString
-	var description, descriptionEnglish, descriptionItalian, featureIDs sql.NullString
+	var titleEnglish, titleItalian, titleAlbanian, yearBuilt, kati, lat, lng, image, images sql.NullString
+	var description, descriptionEnglish, descriptionItalian, descriptionAlbanian, featureIDs sql.NullString
 	var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
 	var responsableID sql.NullInt64
 
 	err := m.DB.QueryRowContext(ctx, query, id).Scan(
-		&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian,
+		&l.ID, &l.SysID, &l.Title, &titleEnglish, &titleItalian, &titleAlbanian,
 		&l.Type, &l.OfferType, &l.Price, &l.Currency, &l.Rooms, &l.Bathrooms,
 		&l.Area, &yearBuilt, &kati, &l.Address, &l.City, &l.County,
 		&lat, &lng, &image, &images, &description,
-		&descriptionEnglish, &descriptionItalian, &featureIDs,
+		&descriptionEnglish, &descriptionItalian, &descriptionAlbanian, &featureIDs,
 		&l.IsFeatured, &l.IsNew, &l.PendingCredits, &listedBy, &agent,
 		&responsable, &responsableID, &l.Status, &l.Active,
 		&validFrom, &validUntil, &subValidUntil,
 		&reasonNotAccepted, &l.AuditImages, &l.ShowMobile, &l.PostViews,
-		&l.CreatedAt, &l.UpdatedAt,
+		&l.PrimaryLang, &l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
