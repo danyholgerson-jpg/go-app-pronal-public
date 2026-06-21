@@ -469,7 +469,7 @@ Reply with ONLY a JSON object. Use exactly these keys: "pass" (boolean) and "rea
 			}
 		}
 
-		_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'non_accepted', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)
+		_, dbErr := db.ExecContext(r.Context(), `UPDATE listings SET status = 'non_accepted', pending_credits = 0, reason_not_accepted = $1, updated_at = NOW() WHERE id = $2`, reason, id)  /* ref: migration 014_fix_status_check_constraints */
 		if dbErr != nil {
 			slog.Error("ask review: reject update error", "error", dbErr)
 		}

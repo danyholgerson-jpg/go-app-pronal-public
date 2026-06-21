@@ -777,7 +777,7 @@ func (h *DashboardHandler) APIUpdateProfile(w http.ResponseWriter, r *http.Reque
 
 			// Mark old avatars as to_be_deleted in media_manager
 			h.UserModel.DB.ExecContext(r.Context(),
-				`UPDATE media_manager SET status = 'to_be_deleted' WHERE user_id = $1 AND avatar = true`,
+				`UPDATE media_manager SET status = 'to_be_deleted' WHERE user_id = $1 AND avatar = true`,  /* ref: migration 014_fix_status_check_constraints */
 				user.ID,
 			)
 
@@ -1015,6 +1015,20 @@ func (h *DashboardHandler) APITransferCredits(w http.ResponseWriter, r *http.Req
 
 	if err := h.CreditService.TransferCredits(r.Context(), user.ID, toUser.ID, amount); err != nil {
 		slog.Error("dashboard: transfer credits error", "error", err)
+		// Check if user has agency credits but no personal credits
+		agencyID := h.CreditService.GetUserAgencyID(r.Context(), user.ID)
+		if agencyID != nil {
+			if personalBal, _ := h.CreditService.GetBalance(r.Context(), &user.ID, nil); personalBal < amount {
+				if agencyBal, _ := h.CreditService.GetBalance(r.Context(), nil, agencyID); agencyBal > 0 {
+					w.WriteHeader(http.StatusBadRequest)
+					json.NewEncoder(w).Encode(map[string]interface{}{
+						"success": false,
+						"error":   "Transferimi funksionon vetëm nga bilanci personal. Keni " + strconv.Itoa(agencyBal) + " kredite në agjensi, por 0 personale.",
+					})
+					return
+				}
+			}
+		}
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": err.Error()})
 		return
@@ -1324,7 +1338,7 @@ func (h *DashboardHandler) APIDeleteAccountSimple(w http.ResponseWriter, r *http
 	}
 
 	// Step 4: Soft-delete listings (clear responsable_id, set status deleted)
-	_, err = tx.ExecContext(r.Context(), `UPDATE listings SET status = 'deleted', active = false, responsable_id = NULL WHERE responsable_id = $1`, uid)
+	_, err = tx.ExecContext(r.Context(), `UPDATE listings SET status = 'deleted', active = false, responsable_id = NULL WHERE responsable_id = $1`, uid)  /* ref: migration 014_fix_status_check_constraints */
 	if err != nil {
 		slog.Error("delete account update listings error", "error", err)
 		w.Header().Set("Content-Type", "application/json")

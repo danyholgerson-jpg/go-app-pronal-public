@@ -15,8 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"database/sql"
-
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
 )
 
@@ -256,7 +254,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	uid := user.ID
 
 	// Check balance and deduct credits BEFORE creating listing
-	agencyID := h.getUserAgencyID(uid)
+	agencyID := h.CreditService.GetUserAgencyID(r.Context(), uid)
 	ok, deductErr := h.CreditService.UseCredits(&uid, agencyID, pendingCredits, "use_create_post", nil)
 	if deductErr != nil {
 		slog.Error("dashboard: credit check error", "error", deductErr)
@@ -655,7 +653,7 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 
 	// Charge 1 credit
 	uid := user.ID
-	agencyID := h.getUserAgencyID(uid)
+	agencyID := h.CreditService.GetUserAgencyID(r.Context(), uid)
 	if ok, err := h.CreditService.UseCredits(&uid, agencyID, 1, "use_edit_post", &listing.ID); err != nil {
 		slog.Error("dashboard: update listing credit error", "error", err)
 		w.Header().Set("Content-Type", "application/json")
@@ -1018,7 +1016,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "listingNotFound")})
 		return
 	}
-	if listing.ResponsableID == nil || *listing.ResponsableID != user.ID {
+	if listing.ResponsableID == nil || (*listing.ResponsableID != user.ID && !h.isUserAgencyManagerForListing(r.Context(), user.ID, id)) {
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{"error": TE(r, "notPostOwner")})
 		return
@@ -1273,7 +1271,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	listing.PendingCredits = listing.PendingCredits + 1
 
 	uid := user.ID
-	agencyID := h.getUserAgencyID(uid)
+	agencyID := h.CreditService.GetUserAgencyID(r.Context(), uid)
 	if ok, err := h.CreditService.UseCredits(&uid, agencyID, 1, "use_edit_post", &listing.ID); err != nil {
 		slog.Error("dashboard: update listing simple credit error", "error", err)
 		w.WriteHeader(http.StatusPaymentRequired)
@@ -1384,7 +1382,7 @@ func (h *DashboardHandler) RevivePost(w http.ResponseWriter, r *http.Request) {
 
 	// Deduct 1 credit before reviving (use agency credits if applicable)
 	uid := user.ID
-	agencyID := h.getUserAgencyID(uid)
+	agencyID := h.CreditService.GetUserAgencyID(r.Context(), uid)
 	if ok, creditErr := h.CreditService.UseCredits(&uid, agencyID, 1, "use_revive_post", &id); creditErr != nil {
 		slog.Error("dashboard: revive credit error", "error", creditErr)
 		w.WriteHeader(http.StatusPaymentRequired)
@@ -1467,31 +1465,6 @@ func (h *DashboardHandler) isUserAgencyManagerForListing(ctx context.Context, ui
 		 LIMIT 1`, uid, listingID,
 	).Scan(&exists)
 	return err == nil
-}
-
-// getUserAgencyID returns the agency ID for a user if they belong to an agency.
-// Returns nil if the user is not an agent, not in an agency, or not found.
-func (h *DashboardHandler) getUserAgencyID(uid int) *int {
-	if h.UserModel == nil || h.UserModel.DB == nil {
-		return nil
-	}
-	var foundAgencyID sql.NullInt64
-	err := h.UserModel.DB.QueryRow(
-		`SELECT g.agency_id
-		 FROM group_members gm
-		 JOIN "groups" g ON g.id = gm.group_id
-		 WHERE gm.user_id = $1
-		   AND g.is_agency = true
-		   AND g.agency_id IS NOT NULL
-		   AND gm.status = 'active'
-		 LIMIT 1`,
-		uid,
-	).Scan(&foundAgencyID)
-	if err != nil || !foundAgencyID.Valid {
-		return nil
-	}
-	aid := int(foundAgencyID.Int64)
-	return &aid
 }
 
 // EditPostPage renders the edit post page.

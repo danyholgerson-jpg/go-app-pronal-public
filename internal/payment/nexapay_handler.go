@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -55,6 +56,7 @@ func NewNexaPayHandler(db *sql.DB, creditService *services.CreditService) *NexaP
 
 type createPaymentReq struct {
 	PackageID string `json:"package_id"`
+	For       string `json:"for"` // "self" or "agency" — determines credit destination
 }
 
 type createPaymentResp struct {
@@ -103,6 +105,26 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Determine purchase target: personal wallet or agency pool
+	var agencyID *int
+	if req.For == "agency" {
+		agencyID = h.CreditService.GetUserAgencyID(r.Context(), userID)
+		if agencyID == nil {
+			jsonError(w, "not a member of any agency", http.StatusBadRequest)
+			return
+		}
+	}
+
+	// Build metadata
+	metadata := map[string]string{
+		"user_id":    strconv.Itoa(userID),
+		"package_id": pkg.ID,
+		"credits":    strconv.Itoa(pkg.Credits),
+	}
+	if agencyID != nil {
+		metadata["agency_id"] = strconv.Itoa(*agencyID)
+	}
+
 	// Create NexaPay checkout session
 	nexaResp, err := h.Client.CreatePayment(r.Context(), CreatePaymentRequest{
 		Amount:             pkg.AmountUSD,
@@ -111,11 +133,7 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		WalletAddress:      h.WalletAddress,
 		SuccessURL:         fmt.Sprintf("%s/payments/nexapay/success", h.AppURL),
 		CancelURL:          fmt.Sprintf("%s/payments/nexapay/cancel", h.AppURL),
-		Metadata: map[string]string{
-			"user_id":    strconv.Itoa(userID),
-			"package_id": pkg.ID,
-			"credits":    strconv.Itoa(pkg.Credits),
-		},
+		Metadata:           metadata,
 	})
 	if err != nil {
 		slog.Error("nexapay: create payment failed", "user_id", userID, "package_id", pkg.ID, "error", err)
@@ -125,8 +143,8 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 	// Store pending payment in PostgreSQL
 	_, err = h.DB.ExecContext(r.Context(), `
-		INSERT INTO payments (user_id, amount, currency, gateway, status, credits_purchased, nexapay_payment_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+		INSERT INTO payments (user_id, amount, currency, gateway, status, credits_purchased, credits_for_agency_id, nexapay_payment_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
 	`,
 		userID,
 		pkg.AmountUSD,
@@ -134,6 +152,7 @@ func (h *NexaPayHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		"nexapay",
 		"pending",
 		pkg.Credits,
+		agencyID,
 		nexaResp.PaymentID,
 	)
 	if err != nil {
@@ -179,17 +198,16 @@ func (h *NexaPayHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Read raw body for signature verification
-	// We use a TeeReader approach — read all bytes
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1MB cap
 	var rawBody []byte
 	if r.Body != nil {
-		buf := make([]byte, 65536)
-		n, readErr := r.Body.Read(buf)
-		if readErr != nil && readErr.Error() != "EOF" {
-			slog.Error("nexapay webhook: read body error", "error", readErr)
+		var err error
+		rawBody, err = io.ReadAll(r.Body)
+		if err != nil {
+			slog.Error("nexapay webhook: read body error", "error", err)
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		rawBody = buf[:n]
 	}
 	if len(rawBody) == 0 {
 		http.Error(w, "empty body", http.StatusBadRequest)
@@ -236,12 +254,13 @@ func (h *NexaPayHandler) handlePaymentCompleted(ctx context.Context, payload Nex
 	// Idempotency check: fetch the pending payment record
 	var paymentRowID, userID, credits int
 	var status string
+	var nullableAgency sql.NullInt64
 
 	err := h.DB.QueryRowContext(ctx, `
-		SELECT id, user_id, credits_purchased, status
+		SELECT id, user_id, credits_purchased, status, credits_for_agency_id
 		FROM payments
 		WHERE nexapay_payment_id = $1
-	`, payload.PaymentID).Scan(&paymentRowID, &userID, &credits, &status)
+	`, payload.PaymentID).Scan(&paymentRowID, &userID, &credits, &status, &nullableAgency)
 
 	if err != nil {
 		return fmt.Errorf("query payment row: %w", err)
@@ -273,8 +292,14 @@ func (h *NexaPayHandler) handlePaymentCompleted(ctx context.Context, payload Nex
 	}
 
 	// Add credits to user's balance using the existing CreditService
+	// Credits go to the agency pool if credits_for_agency_id is set
+	var agencyID *int
+	if nullableAgency.Valid {
+		a := int(nullableAgency.Int64)
+		agencyID = &a
+	}
 	uid := userID
-	if err := h.CreditService.AddCredits(&uid, nil, credits, "nexapay_buy", nil); err != nil {
+	if err := h.CreditService.AddCredits(&uid, agencyID, credits, "nexapay_buy", nil); err != nil {
 		return fmt.Errorf("add credits: %w", err)
 	}
 

@@ -551,7 +551,7 @@ func (h *AgencyHandler) APIAgencyUploadLogo(w http.ResponseWriter, r *http.Reque
 
 	// Mark old agency logo records in media_manager as to_be_deleted
 	h.UserModel.DB.ExecContext(r.Context(),
-		`UPDATE media_manager SET status = 'to_be_deleted' WHERE agency_id = $1 AND avatar = true`,
+		`UPDATE media_manager SET status = 'to_be_deleted' WHERE agency_id = $1 AND avatar = true`,  /* ref: migration 014_fix_status_check_constraints */
 		id,
 	)
 
@@ -855,8 +855,9 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Verify agency exists
-	_, err = h.AgencyModel.GetByID(r.Context(), id)
+	// Verify agency exists and user is the manager
+	uid := middleware.GetUserID(r)
+	agency, err := h.AgencyModel.GetByID(r.Context(), id)
 	if err != nil {
 		if err == models.ErrNotFound {
 			http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
@@ -864,6 +865,10 @@ func (h *AgencyHandler) APIUpdateAgency(w http.ResponseWriter, r *http.Request) 
 		}
 		slog.Error("get agency error", "error", err)
 		http.Error(w, TE(r, "internalError"), http.StatusInternalServerError)
+		return
+	}
+	if agency.AgencyManagerID == nil || *agency.AgencyManagerID != uid {
+		http.Error(w, TE(r, "notAgencyPermission"), http.StatusForbidden)
 		return
 	}
 
@@ -1227,6 +1232,18 @@ func (h *AgencyHandler) APIInviteMember(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Verify caller is the agency manager
+	uid := middleware.GetUserID(r)
+	agency2, err := h.AgencyModel.GetByID(r.Context(), agencyID)
+	if err != nil {
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
+		return
+	}
+	if agency2.AgencyManagerID == nil || *agency2.AgencyManagerID != uid {
+		http.Error(w, TE(r, "notAgencyPermission"), http.StatusForbidden)
+		return
+	}
+
 	var input struct {
 		Email string `json:"email"`
 	}
@@ -1309,7 +1326,18 @@ func (h *AgencyHandler) APIRemoveMember(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Verify caller is the agency manager
 	uid := middleware.GetUserID(r)
+	agency2, err := h.AgencyModel.GetByID(r.Context(), agencyID)
+	if err != nil {
+		http.Error(w, TE(r, "listingNotFound2"), http.StatusNotFound)
+		return
+	}
+	if agency2.AgencyManagerID == nil || *agency2.AgencyManagerID != uid {
+		http.Error(w, TE(r, "notAgencyPermission"), http.StatusForbidden)
+		return
+	}
+
 	if userID == uid {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1365,6 +1393,19 @@ func (h *AgencyHandler) APIApproveMember(w http.ResponseWriter, r *http.Request)
 	}
 	if input.GroupID < 1 || input.UserID < 1 {
 		http.Error(w, "group_id and user_id are required", http.StatusBadRequest)
+		return
+	}
+
+	// Verify caller is the manager of the agency that owns this group
+	uid := middleware.GetUserID(r)
+	var managerID sql.NullInt64
+	err := h.UserModel.DB.QueryRowContext(r.Context(),
+		`SELECT a.agency_manager_id FROM agencies a
+		 JOIN "groups" g ON g.agency_id = a.id
+		 WHERE g.id = $1 AND g.is_agency = true`, input.GroupID,
+	).Scan(&managerID)
+	if err != nil || !managerID.Valid || int(managerID.Int64) != uid {
+		http.Error(w, "notAgencyPermission", http.StatusForbidden)
 		return
 	}
 

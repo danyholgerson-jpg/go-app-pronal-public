@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/danyholgerson-jpg/pronal-go/internal/middleware"
 	"github.com/danyholgerson-jpg/pronal-go/internal/models"
+	"github.com/danyholgerson-jpg/pronal-go/internal/payment"
 	"github.com/danyholgerson-jpg/pronal-go/internal/services"
 	"github.com/stripe/stripe-go/v74"
 	"github.com/stripe/stripe-go/v74/checkout/session"
@@ -34,20 +36,9 @@ type stripeSessionRecord struct {
 	Processed bool
 }
 
-// CreditPack defines a purchasable credit pack.
-type CreditPack struct {
-	Credits int
-	Price   int64 // in cents (Euro)
-	Label   string
-}
-
-var creditPacks = []CreditPack{
-	{Credits: 10, Price: 1000, Label: "10 Credits"},    // €10
-	{Credits: 100, Price: 10000, Label: "100 Credits"}, // €100
-}
-
 // StripeCheckout creates a Stripe Checkout Session and redirects the user.
-// GET /stripe/checkout?pack=10 or ?pack=100
+// GET /stripe/checkout?pack_id=pack_10 or ?pack_id=pack_100 or ?pack_id=pack_500
+// Legacy: ?pack=10 also accepted (maps to pack_10)
 func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 	if !middleware.IsAuthenticated(r) {
 		http.Error(w, TE(r, "unauthorized"), http.StatusUnauthorized)
@@ -56,48 +47,69 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 
 	userID := middleware.GetUserID(r)
 
-	// Determine which credit pack
-	packStr := r.URL.Query().Get("pack")
-	credits, err := strconv.Atoi(packStr)
-	if err != nil {
+	// Determine which credit pack (accept both pack_id and legacy pack params)
+	packID := r.URL.Query().Get("pack_id")
+	if packID == "" {
+		// Legacy ?pack=N support
+		packStr := r.URL.Query().Get("pack")
+		if credits, err := strconv.Atoi(packStr); err == nil {
+			packID = "pack_" + strconv.Itoa(credits)
+		}
+	}
+	if packID == "" {
 		http.Error(w, TE(r, "invalidAmount"), http.StatusBadRequest)
 		return
 	}
 
-	var selectedPack *CreditPack
-	for _, p := range creditPacks {
-		if p.Credits == credits {
-			selectedPack = &p
-			break
-		}
-	}
-	if selectedPack == nil {
+	pkg, err := payment.GetPackage(packID)
+	if err != nil {
 		http.Error(w, TE(r, "invalidId"), http.StatusBadRequest)
 		return
+	}
+
+	// Determine purchase target: personal wallet or agency pool
+	purchaseFor := r.URL.Query().Get("for")
+	var agencyID *int
+	if purchaseFor == "agency" {
+		agencyID = h.CreditService.GetUserAgencyID(r.Context(), userID)
+		if agencyID == nil {
+			http.Error(w, TE(r, "notAgencyPermission"), http.StatusBadRequest)
+			return
+		}
 	}
 
 	// Set Stripe key
 	stripe.Key = h.Config.StripeKey
 
 	// Generate a unique idempotency key based on user + pack
-	idempotencyKey := fmt.Sprintf("pronal_credits_%d_%d_%d", userID, credits, time.Now().UnixNano())
+	idempotencyKey := fmt.Sprintf("pronal_credits_%d_%d_%d", userID, pkg.Credits, time.Now().UnixNano())
+
+	// Build metadata
+	metadata := map[string]string{
+		"credits": strconv.Itoa(pkg.Credits),
+		"user_id": strconv.Itoa(userID),
+	}
+	if agencyID != nil {
+		metadata["agency_id"] = strconv.Itoa(*agencyID)
+	}
 
 	params := &stripe.CheckoutSessionParams{
 		Mode:              stripe.String(string(stripe.CheckoutSessionModePayment)),
 		SuccessURL:        stripe.String(h.Config.AppURL + "/stripe/success?session_id={CHECKOUT_SESSION_ID}"),
-		CancelURL:         stripe.String(h.Config.AppURL + "/credits"),
+		CancelURL:         stripe.String(h.Config.AppURL + "/balance"),
 		ClientReferenceID: stripe.String(fmt.Sprintf("%d", userID)),
 		Params: stripe.Params{
 			IdempotencyKey: stripe.String(idempotencyKey),
+			Metadata:       metadata,
 		},
 		LineItems: []*stripe.CheckoutSessionLineItemParams{
 			{
 				PriceData: &stripe.CheckoutSessionLineItemPriceDataParams{
 					Currency: stripe.String("eur"),
 					ProductData: &stripe.CheckoutSessionLineItemPriceDataProductDataParams{
-						Name: stripe.String(selectedPack.Label),
+						Name: stripe.String(pkg.Label),
 					},
-					UnitAmount: stripe.Int64(selectedPack.Price),
+					UnitAmount: stripe.Int64(int64(pkg.AmountUSD * 100)),
 				},
 				Quantity: stripe.Int64(1),
 			},
@@ -113,10 +125,10 @@ func (h *StripeHandler) StripeCheckout(w http.ResponseWriter, r *http.Request) {
 
 	// Record the session in the database for idempotency
 	_, dbErr := h.UserModel.DB.Exec(
-		`INSERT INTO stripe_session_processed (session_id, user_id, credits, amount, processed, created_at)
-		 VALUES ($1, $2, $3, $4, false, NOW())
+		`INSERT INTO stripe_session_processed (session_id, user_id, credits, amount, processed, created_at, agency_id)
+		 VALUES ($1, $2, $3, $4, false, NOW(), $5)
 		 ON CONFLICT (session_id) DO NOTHING`,
-		s.ID, userID, credits, selectedPack.Price/100,
+		s.ID, userID, pkg.Credits, int(pkg.AmountUSD), agencyID,
 	)
 	if dbErr != nil {
 		slog.Error("stripe: record session error", "error", dbErr)
@@ -146,20 +158,26 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 	var processed bool
 	var recordCredits int
 	var recordUserID int
+	var recordAgencyID *int
+	var nullableAgency sql.NullInt64
 	err := h.UserModel.DB.QueryRow(
-		`SELECT processed, credits, user_id FROM stripe_session_processed WHERE session_id = $1`,
+		`SELECT processed, credits, user_id, agency_id FROM stripe_session_processed WHERE session_id = $1`,
 		sessionID,
-	).Scan(&processed, &recordCredits, &recordUserID)
+	).Scan(&processed, &recordCredits, &recordUserID, &nullableAgency)
 	if err != nil {
 		slog.Error("stripe: session lookup error", "error", err)
 		// Session not found in our DB — verify with Stripe API
 		h.verifyAndProcess(w, r, sessionID, userID)
 		return
 	}
+	if nullableAgency.Valid {
+		a := int(nullableAgency.Int64)
+		recordAgencyID = &a
+	}
 
 	if processed {
-		// Already processed — redirect to credits page with success
-		http.Redirect(w, r, "/credits?success=already_processed", http.StatusSeeOther)
+		// Already processed — redirect to balance page with success
+		http.Redirect(w, r, "/balance?success=already_processed", http.StatusSeeOther)
 		return
 	}
 
@@ -182,9 +200,9 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Grant credits
+	// Grant credits (to agency pool if applicable, else personal)
 	uid := userID
-	err = h.CreditService.AddCredits(&uid, nil, recordCredits, "buy", nil)
+	err = h.CreditService.AddCredits(&uid, recordAgencyID, recordCredits, "buy", nil)
 	if err != nil {
 		slog.Error("stripe: add credits error", "error", err)
 		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
@@ -202,8 +220,8 @@ func (h *StripeHandler) StripeSuccess(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info("stripe: user purchased credits", "user_id", userID, "credits", recordCredits, "session", sessionID)
 
-	// Redirect to credits page with success
-	http.Redirect(w, r, "/credits?success=true", http.StatusSeeOther)
+	// Redirect to balance page with success
+	http.Redirect(w, r, "/balance?success=true", http.StatusSeeOther)
 }
 
 // verifyAndProcess is a fallback that retrieves the session from Stripe API directly
@@ -226,14 +244,22 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 	creditsStr := s.Metadata["credits"]
 	credits, err := strconv.Atoi(creditsStr)
 	if err != nil {
-		slog.Info("stripe: invalid credits metadata", "value", creditsStr)
+		slog.Error("stripe: invalid credits metadata", "value", creditsStr)
 		// Default to 10 if metadata not available
 		credits = 10
 	}
 
-	// Grant credits
+	// Get agency_id from metadata (if purchasing for agency)
+	var agencyID *int
+	if agencyStr, ok := s.Metadata["agency_id"]; ok && agencyStr != "" {
+		if aid, convErr := strconv.Atoi(agencyStr); convErr == nil {
+			agencyID = &aid
+		}
+	}
+
+	// Grant credits (to agency pool if applicable, else personal)
 	uid := userID
-	err = h.CreditService.AddCredits(&uid, nil, credits, "buy", nil)
+	err = h.CreditService.AddCredits(&uid, agencyID, credits, "buy", nil)
 	if err != nil {
 		slog.Error("stripe: add credits (fallback) error", "error", err)
 		http.Error(w, TE(r, "genericError"), http.StatusInternalServerError)
@@ -242,22 +268,22 @@ func (h *StripeHandler) verifyAndProcess(w http.ResponseWriter, r *http.Request,
 
 	// Record the session to prevent future processing
 	_, dbErr := h.UserModel.DB.Exec(
-		`INSERT INTO stripe_session_processed (session_id, user_id, credits, amount, processed, processed_at, created_at)
-		 VALUES ($1, $2, $3, $4, true, NOW(), NOW())
+		`INSERT INTO stripe_session_processed (session_id, user_id, credits, amount, processed, processed_at, created_at, agency_id)
+		 VALUES ($1, $2, $3, $4, true, NOW(), NOW(), $5)
 		 ON CONFLICT (session_id) DO UPDATE SET processed = true, processed_at = NOW()`,
-		sessionID, userID, credits, s.AmountTotal/100,
+		sessionID, userID, credits, s.AmountTotal/100, agencyID,
 	)
 	if dbErr != nil {
 		slog.Error("stripe: record session (fallback) error", "error", dbErr)
 	}
 
 	slog.Info("stripe: user purchased credits (fallback)", "user_id", userID, "credits", credits, "session", sessionID)
-	http.Redirect(w, r, "/credits?success=true", http.StatusSeeOther)
+	http.Redirect(w, r, "/balance?success=true", http.StatusSeeOther)
 }
 
 // GetCreditPacks returns the available credit packs as JSON.
 // GET /api/credit-packs
 func (h *StripeHandler) GetCreditPacks(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(creditPacks)
+	json.NewEncoder(w).Encode(payment.Packages)
 }

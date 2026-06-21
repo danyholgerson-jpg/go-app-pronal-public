@@ -149,6 +149,12 @@ func main() {
 		AppURL:             cfg.AppURL,
 		GoogleClientID:     cfg.GoogleClientID,
 		GoogleClientSecret: cfg.GoogleClientSecret,
+		SudoAdminEmail:     cfg.SudoAdminEmail,
+		SudoAdminPassword:  cfg.SudoAdminFinalPassword,
+	}
+
+	if cfg.SudoAdminEmail == "" || cfg.SudoAdminFinalPassword == "" {
+		slog.Warn("sudo-admin console is DISABLED: SUDO_ADMIN_EMAIL or SUDO_ADMIN_FINAL_PASSWORD not set")
 	}
 
 	contactHandler := &handlers.ContactHandler{

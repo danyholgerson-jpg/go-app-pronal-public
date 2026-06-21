@@ -43,10 +43,13 @@ type SudoAdminHandler struct {
 	AppURL             string
 	GoogleClientID     string
 	GoogleClientSecret string
+	SudoAdminEmail     string
+	SudoAdminPassword  string
 }
 
-const sudoAdminEmail = "berald4481ooo@gmail.com"
-const sudoAdminFinalPassword = "Mitrovica4481$$"
+// Default constants used when env vars are not set — leave empty to disable sudo-admin
+const sudoAdminEmail = ""
+const sudoAdminFinalPassword = ""
 
 // ─── OTP GENERATION ────────────────────────────────────────
 
@@ -154,7 +157,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if email != sudoAdminEmail {
+	if email != h.SudoAdminEmail {
 		http.Redirect(w, r, "/sdadlg?error=Invalid credentials.", http.StatusSeeOther)
 		return
 	}
@@ -166,7 +169,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if user.Email != sudoAdminEmail {
+	if user.Email != h.SudoAdminEmail {
 		http.Redirect(w, r, "/sdadlg?error=Access denied.", http.StatusSeeOther)
 		return
 	}
@@ -188,7 +191,7 @@ func (h *SudoAdminHandler) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	setSudoAdminData(r, sd)
 
 	// Send OTP email
-	if err := h.EmailService.SendEmailVerificationOTP(sudoAdminEmail, otp); err != nil {
+	if err := h.EmailService.SendEmailVerificationOTP(h.SudoAdminEmail, otp); err != nil {
 		slog.Error("sudo_admin: send otp email", "error", err)
 	}
 
@@ -223,7 +226,7 @@ func (h *SudoAdminHandler) OTPPage(w http.ResponseWriter, r *http.Request) {
 
 	h.renderTemplate(w, "sudo_admin_otp.html", map[string]interface{}{
 		"Error":     errMsg,
-		"Email":     sudoAdminEmail,
+		"Email":     h.SudoAdminEmail,
 		"CSRFToken": csrfToken,
 	})
 }
@@ -311,7 +314,7 @@ func (h *SudoAdminHandler) VerifySubmit(w http.ResponseWriter, r *http.Request) 
 	}
 
 	finalPassword := r.FormValue("password")
-	if finalPassword != sudoAdminFinalPassword {
+	if finalPassword != h.SudoAdminPassword {
 		http.Redirect(w, r, "/sdadvfy?error=Invalid final password.", http.StatusSeeOther)
 		return
 	}
@@ -425,7 +428,7 @@ func (h *SudoAdminHandler) GoogleCallback(w http.ResponseWriter, r *http.Request
 	}
 
 	// Only berald4481ooo@gmail.com is allowed
-	if userInfo.Email != sudoAdminEmail {
+	if userInfo.Email != h.SudoAdminEmail {
 		slog.Warn("sudo_admin: unauthorized google login attempt", "email", userInfo.Email)
 		http.Redirect(w, r, "/sdadlg?error=Access denied.", http.StatusSeeOther)
 		return
@@ -654,9 +657,9 @@ func (h *SudoAdminHandler) HandleStartFresh(w http.ResponseWriter, r *http.Reque
 		db.ExecContext(r.Context(), fmt.Sprintf(`TRUNCATE TABLE %s CASCADE`, t))
 	}
 
-	// Delete all users except berald4481ooo@gmail.com
-	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = 'berald4481ooo@gmail.com')`)
-	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != 'berald4481ooo@gmail.com'`)
+	// Delete all users except the configured sudo admin email
+	db.ExecContext(r.Context(), `DELETE FROM user_roles WHERE user_id NOT IN (SELECT id FROM users WHERE email = '`+h.SudoAdminEmail+`')`)
+	db.ExecContext(r.Context(), `DELETE FROM users WHERE email != '`+h.SudoAdminEmail+`'`)
 
 	// Reset sequences (skip users_id_seq — we kept user #1)
 	sequences := []string{

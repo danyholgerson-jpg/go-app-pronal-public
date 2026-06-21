@@ -38,13 +38,25 @@ func (s *CreditService) AddCredits(userID, agencyID *int, amount int, txType str
 
 	// Upsert credits row
 	if userID != nil {
-		_, err = tx.Exec(
-			`INSERT INTO credits (user_id, agency_id, credits)
-			 VALUES ($1, $2, $3)
-			 ON CONFLICT (user_id, agency_id)
-			 DO UPDATE SET credits = credits.credits + $3`,
-			*userID, agencyID, amount,
-		)
+		if agencyID != nil {
+			// Agency-scoped: upsert on agency_id alone
+			_, err = tx.Exec(
+				`INSERT INTO credits (user_id, agency_id, credits)
+				 VALUES ($1, $2, $3)
+				 ON CONFLICT (agency_id) WHERE agency_id IS NOT NULL
+				 DO UPDATE SET credits = credits.credits + $3`,
+				*userID, *agencyID, amount,
+			)
+		} else {
+			// Personal wallet: upsert on user_id WHERE agency_id IS NULL
+			_, err = tx.Exec(
+				`INSERT INTO credits (user_id, agency_id, credits)
+				 VALUES ($1, NULL, $2)
+				 ON CONFLICT (user_id) WHERE agency_id IS NULL
+				 DO UPDATE SET credits = credits.credits + $2`,
+				*userID, amount,
+			)
+		}
 		if err != nil {
 			return fmt.Errorf("credits: upsert: %w", err)
 		}
@@ -65,7 +77,8 @@ func (s *CreditService) AddCredits(userID, agencyID *int, amount int, txType str
 }
 
 // GetBalance returns the total credit balance for a user or agency.
-// If both userID and agencyID are provided, returns the combined balance.
+// If both userID and agencyID are provided, returns the combined balance
+// (personal wallet + agency pool, using separate conditions to avoid over-summing).
 func (s *CreditService) GetBalance(ctx context.Context, userID, agencyID *int) (int, error) {
 	var total sql.NullInt64
 
@@ -74,13 +87,22 @@ func (s *CreditService) GetBalance(ctx context.Context, userID, agencyID *int) (
 	var conditions []string
 
 	argIdx := 1
-	if userID != nil {
-		conditions = append(conditions, fmt.Sprintf("user_id = $%d", argIdx))
+	if userID != nil && agencyID != nil {
+		// Both: personal row OR agency pool row
+		conditions = append(conditions, fmt.Sprintf("(user_id = $%d AND agency_id IS NULL)", argIdx))
 		args = append(args, *userID)
 		argIdx++
-	}
-	if agencyID != nil {
-		conditions = append(conditions, fmt.Sprintf("agency_id = $%d", argIdx))
+		conditions = append(conditions, fmt.Sprintf("(agency_id = $%d)", argIdx))
+		args = append(args, *agencyID)
+		argIdx++
+	} else if userID != nil {
+		// Personal only
+		conditions = append(conditions, fmt.Sprintf("(user_id = $%d AND agency_id IS NULL)", argIdx))
+		args = append(args, *userID)
+		argIdx++
+	} else if agencyID != nil {
+		// Agency only
+		conditions = append(conditions, fmt.Sprintf("(agency_id = $%d)", argIdx))
 		args = append(args, *agencyID)
 		argIdx++
 	}
@@ -216,10 +238,19 @@ func (s *CreditService) UseCredits(userID, agencyID *int, amount int, txType str
 
 	// Check balance
 	var currentBalance sql.NullInt64
-	err = tx.QueryRow(
-		`SELECT SUM(credits) FROM credits WHERE user_id = $1 AND (agency_id = $2 OR (agency_id IS NULL AND $2 IS NULL))`,
-		userID, agencyID,
-	).Scan(&currentBalance)
+	if agencyID != nil {
+		// Agency pool: query by agency_id alone
+		err = tx.QueryRow(
+			`SELECT credits FROM credits WHERE agency_id = $1`,
+			*agencyID,
+		).Scan(&currentBalance)
+	} else {
+		// Personal wallet: query by user_id with agency_id IS NULL
+		err = tx.QueryRow(
+			`SELECT credits FROM credits WHERE user_id = $1 AND agency_id IS NULL`,
+			*userID,
+		).Scan(&currentBalance)
+	}
 	if err != nil {
 		if err == sql.ErrNoRows {
 			currentBalance.Int64 = 0
@@ -235,22 +266,24 @@ func (s *CreditService) UseCredits(userID, agencyID *int, amount int, txType str
 	}
 
 	// Deduct credits
-	var condition string
-	var args []interface{}
-	args = append(args, amount, userID)
+	var dedResult sql.Result
 	if agencyID != nil {
-		condition = "agency_id = $3"
-		args = append(args, *agencyID)
+		dedResult, err = tx.Exec(
+			`UPDATE credits SET credits = credits - $1 WHERE agency_id = $2 AND credits >= $1`,
+			amount, *agencyID,
+		)
 	} else {
-		condition = "agency_id IS NULL"
+		dedResult, err = tx.Exec(
+			`UPDATE credits SET credits = credits - $1 WHERE user_id = $2 AND agency_id IS NULL AND credits >= $1`,
+			amount, *userID,
+		)
 	}
-
-	_, err = tx.Exec(
-		`UPDATE credits SET credits = credits - $1 WHERE user_id = $2 AND `+condition,
-		args...,
-	)
 	if err != nil {
 		return false, fmt.Errorf("credits: deduct: %w", err)
+	}
+	rows, _ := dedResult.RowsAffected()
+	if rows < 1 {
+		return false, nil // race: balance changed between check and update
 	}
 
 	// Record history
@@ -304,6 +337,31 @@ func mapTxTypeToHistory(txType string) string {
 // If agencyID is nil, returns only the user's personal balance.
 func (s *CreditService) GetBalanceForUserAndAgency(ctx context.Context, userID int, agencyID *int) (int, error) {
 	return s.GetBalance(ctx, &userID, agencyID)
+}
+
+// GetUserAgencyID returns the agency ID for a user if they belong to
+// an agency. Returns nil if the user is not in an agency, or not found.
+func (s *CreditService) GetUserAgencyID(ctx context.Context, uid int) *int {
+	if s.DB == nil {
+		return nil
+	}
+	var foundAgencyID sql.NullInt64
+	err := s.DB.QueryRowContext(ctx,
+		`SELECT g.agency_id
+		 FROM group_members gm
+		 JOIN "groups" g ON g.id = gm.group_id
+		 WHERE gm.user_id = $1
+		   AND g.is_agency = true
+		   AND g.agency_id IS NOT NULL
+		   AND gm.status = 'active'
+		 LIMIT 1`,
+		uid,
+	).Scan(&foundAgencyID)
+	if err != nil || !foundAgencyID.Valid {
+		return nil
+	}
+	aid := int(foundAgencyID.Int64)
+	return &aid
 }
 
 // Helper to join conditions with an operator.

@@ -41,6 +41,8 @@ type Config struct {
 	StripeEnabled        bool
 	SMTPEnabled          bool
 	MediaDir             string
+	SudoAdminEmail       string
+	SudoAdminFinalPassword string
 }
 
 // Load reads configuration from .env file and environment variables.
@@ -82,6 +84,8 @@ func Load() *Config {
 		StripeEnabled:        getEnv("STRIPE_ENABLED", "true") == "true",
 		SMTPEnabled:          getEnv("SMTP_ENABLED", "false") == "true",
 		MediaDir:             getEnv("MEDIA_DIR", "/var/www/html/pronal/media/img"),
+		SudoAdminEmail:       getEnv("SUDO_ADMIN_EMAIL", ""),
+		SudoAdminFinalPassword: getEnv("SUDO_ADMIN_FINAL_PASSWORD", ""),
 	}
 }
 

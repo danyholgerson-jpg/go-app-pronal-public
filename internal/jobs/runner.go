@@ -260,7 +260,7 @@ func (r *Runner) RunPendingReview() {
 		validUntil := time.Now().AddDate(0, 0, 30).Format("2006-01-02")
 		_, updateErr := r.DB.ExecContext(context.Background(),
 			`UPDATE listings SET
-				status = 'accepted',
+				status = 'accepted',  /* ref: migration 014_fix_status_check_constraints */
 				pending_credits = 0,
 				title_english = COALESCE(NULLIF($1, ''), title_english),
 				description_english = COALESCE(NULLIF($2, ''), description_english),
@@ -323,7 +323,7 @@ func (r *Runner) RunExpireListings() {
 func (r *Runner) RunToBeDeleted() {
 	slog.Info("cron: ToBeDeleted: marking old expired listings")
 	result, err := r.DB.ExecContext(context.Background(),
-		`UPDATE listings SET status = 'to_be_deleted', updated_at = NOW()
+		`UPDATE listings SET status = 'to_be_deleted', updated_at = NOW()  /* ref: migration 014_fix_status_check_constraints */
 		 WHERE status = 'expired'
 		 AND valid_until IS NOT NULL
 		 AND valid_until < CURRENT_DATE - INTERVAL '30 days'`,
@@ -406,31 +406,18 @@ func (r *Runner) RunMediaCleaner() {
 		rows3.Close()
 	}
 
-	// Collect from agencies.logo and agencies.cover
-	rows4, err := r.DB.QueryContext(context.Background(), `SELECT logo FROM agencies WHERE logo IS NOT NULL`)
+	// Collect from agencies.agency_profile_image_id (no cover column exists — see P1-3)
+	rows4, err := r.DB.QueryContext(context.Background(), `SELECT agency_profile_image_id FROM agencies WHERE agency_profile_image_id IS NOT NULL`)
 	if err != nil {
-		slog.Error("cron: MediaCleaner: query agencies.logo error", "error", err)
+		slog.Error("cron: MediaCleaner: query agencies.agency_profile_image_id error", "error", err)
 	} else {
 		for rows4.Next() {
-			var logo string
-			if err := rows4.Scan(&logo); err == nil {
-				referenced[filepath.Base(logo)] = true
+			var img string
+			if err := rows4.Scan(&img); err == nil {
+				referenced[filepath.Base(img)] = true
 			}
 		}
 		rows4.Close()
-	}
-
-	rows5, err := r.DB.QueryContext(context.Background(), `SELECT cover FROM agencies WHERE cover IS NOT NULL`)
-	if err != nil {
-		slog.Error("cron: MediaCleaner: query agencies.cover error", "error", err)
-	} else {
-		for rows5.Next() {
-			var cover string
-			if err := rows5.Scan(&cover); err == nil {
-				referenced[filepath.Base(cover)] = true
-			}
-		}
-		rows5.Close()
 	}
 
 	// Now clean each folder
@@ -450,7 +437,7 @@ func (r *Runner) RunMediaCleaner() {
 // cleanMediaManagerDeleted deletes media_manager records with status='to_be_deleted' and their files.
 func (r *Runner) cleanMediaManagerDeleted() {
 	rows, err := r.DB.QueryContext(context.Background(),
-		`SELECT id, media_url FROM media_manager WHERE status = 'to_be_deleted'`)
+		`SELECT id, media_url FROM media_manager WHERE status = 'to_be_deleted'`)  /* ref: migration 014_fix_status_check_constraints */
 	if err != nil {
 		slog.Error("cron: MediaCleaner: query to_be_deleted error", "error", err)
 		return
