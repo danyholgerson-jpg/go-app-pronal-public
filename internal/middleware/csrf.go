@@ -154,7 +154,8 @@ func CSRFMiddlewareWithCookie(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Skip CSRF for payment webhooks (signature verified internally), audit-images endpoint,
 		// and sudo-admin POST endpoints (already protected via getSudoAdminData + sudo session auth)
-		if r.URL.Path == "/payments/nexapay/webhook" || r.URL.Path == "/api/audit-images" ||
+		if r.URL.Path == "/payments/nexapay/webhook" || r.URL.Path == "/payments/payram/webhook" ||
+			r.URL.Path == "/api/audit-images" ||
 			r.URL.Path == "/sdadstartfresh" || r.URL.Path == "/sdadkillsessions" {
 			next.ServeHTTP(w, r)
 			return

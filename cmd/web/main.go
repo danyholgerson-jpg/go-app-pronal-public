@@ -360,6 +360,7 @@ func main() {
 	if cfg.PayRamEnabled {
 		r.With(middleware.RateLimitAPI).Post("/payments/payram/create", payramHandler.HandleCreate)
 		r.Get("/payments/payram/webhook", payramHandler.HandleWebhook)
+		r.Post("/payments/payram/webhook", payramHandler.HandleWebhook)
 		r.Get("/payments/payram/success", payramHandler.HandleSuccess)
 		r.Get("/payments/payram/cancel", payramHandler.HandleCancel)
 	}

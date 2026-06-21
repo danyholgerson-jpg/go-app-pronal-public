@@ -126,14 +126,43 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 func (h *PayRamHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
-	referenceID := r.URL.Query().Get("reference_id")
+	var referenceID string
+	var statusParam string
+
+	if r.Method == http.MethodPost {
+		// POST webhook — read JSON body
+		var payload struct {
+			ReferenceID      string  `json:"reference_id"`
+			Status           string  `json:"status"`
+			CustomerID       string  `json:"customer_id"`
+			InvoiceID        string  `json:"invoice_id"`
+			Amount           string  `json:"amount"`
+			Currency         string  `json:"currency"`
+			FilledAmount     float64 `json:"filled_amount"`
+			FilledAmountUSD  float64 `json:"filled_amount_in_usd"`
+			Timestamp        string  `json:"timestamp"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			slog.Warn("payram webhook: invalid JSON body", "error", err)
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		defer r.Body.Close()
+		referenceID = payload.ReferenceID
+		statusParam = payload.Status
+	} else {
+		// GET webhook — read query params (original PayRam behavior)
+		referenceID = r.URL.Query().Get("reference_id")
+		statusParam = r.URL.Query().Get("status")
+	}
+
+	slog.Info("payram webhook: received", "reference_id", referenceID, "status_param", statusParam)
+
 	if referenceID == "" {
 		slog.Warn("payram webhook: missing reference_id")
 		http.Error(w, "missing reference_id", http.StatusBadRequest)
 		return
 	}
-
-	slog.Info("payram webhook: received", "reference_id", referenceID, "status_param", r.URL.Query().Get("status"))
 
 	// Lookup pending payment in DB — validates reference_id exists and belongs to us
 	var paymentRowID, userID, credits int
