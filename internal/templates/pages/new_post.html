@@ -196,15 +196,6 @@ select.cp-fi{cursor:pointer}
               {{end}}
             </div>
           </div>
-          <div id="cpSuggestLoading" style="display:none;padding:8px 0;text-align:center;">
-            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
-            <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
-          </div>
-          <div id="cpTransLoading" style="display:none;padding:8px 0;text-align:center;">
-            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
-            <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
-          </div>
-          <style>@keyframes cp-spin{to{transform:rotate(360deg)}}</style>
           <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
@@ -256,6 +247,18 @@ select.cp-fi{cursor:pointer}
           <div id="cpTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransItErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
+        <!-- Shared AI loading spinners and suggestion output (outside tab panels so always visible) -->
+        <div id="cpSuggestLoading" style="display:none;padding:8px 0;text-align:center;">
+          <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+          <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
+        </div>
+        <div id="cpTransLoading" style="display:none;padding:8px 0;text-align:center;">
+          <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+          <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+        </div>
+        <style>@keyframes cp-spin{to{transform:rotate(360deg)}}</style>
+        <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+        <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
       </div>
     </div>
 
