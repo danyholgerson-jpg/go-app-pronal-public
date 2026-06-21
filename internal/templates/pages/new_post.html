@@ -453,10 +453,10 @@ function cpPickTag(el, name) {
 }
 
 function cpToggleActive() {
-  var newActive = !{{.Listing.Active}};
+  var newActive = !{{if .Listing}}{{.Listing.Active}}{{else}}true{{end}};
   var label = newActive ? MSG.activate.toLowerCase() : MSG.deactivate.toLowerCase();
   var fd = new URLSearchParams();
-  fd.append('id', {{.Listing.ID}});
+  fd.append('id', {{if .Listing}}{{.Listing.ID}}{{else}}0{{end}});
   fd.append('active', newActive ? '1' : '0');
   fd.append('_csrf', getCSRF());
   fetch('/api/posts/toggle-active', {
