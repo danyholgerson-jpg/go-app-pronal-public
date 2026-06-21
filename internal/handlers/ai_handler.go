@@ -105,7 +105,6 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 	if lang == "" {
 		lang = "sq"
 	}
-	langName := map[string]string{"sq": "Albanian", "en": "English", "it": "Italian"}[lang]
 
 	if title == "" && description == "" {
 		json.NewEncoder(w).Encode(SuggestResponse{
@@ -124,9 +123,25 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		descLabel = "Original description: (not provided)"
 	}
 
-	systemPrompt := fmt.Sprintf(`You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing in %s. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Keep the text in %s ONLY — do NOT switch languages. Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`, langName, langName)
+	systemPrompt := ""
+	switch lang {
+	case "en":
+		systemPrompt = `You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing in English. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`
+	case "it":
+		systemPrompt = `Sei un copywriter esperto di immobili per il mercato albanese. L'utente fornisce un TITOLO e una DESCRIZIONE di un annuncio immobiliare in Italiano. Il tuo compito è migliorare il testo — rendere il titolo più accattivante e descrittivo, e migliorare la descrizione per renderla più convincente mantenendo i fatti accurati. Mantieni tutte le informazioni fattuali (prezzo, stanze, superficie, posizione, caratteristiche). Rispondi SOLO con un oggetto JSON valido con esattamente queste chiavi: "improved_title" e "improved_description" (entrambe stringhe). Non includere altro testo prima o dopo il JSON.`
+	default:
+		systemPrompt = `Ju jeni një shkrimtar ekspert i pasurive të paluajtshme për tregun shqiptar. Përdoruesi ofron një TITULL dhe PËRSHKRIM të një prone në Shqip. Detyra juaj është të përmirësoni tekstin — bëni titullin më tërheqës dhe përshkrues, dhe përmirësoni përshkrimin për ta bërë më bindës duke ruajtur saktësinë faktike. Ruani të gjitha informacionet faktike (çmimi, dhomat, sipërfaqja, vendndodhja, karakteristikat). Përgjigjuni VETËM me një objekt JSON të vlefshëm me këto çelësa: "improved_title" dhe "improved_description" (të dyja vargje). Mos përfshini asnjë tekst tjetër para ose pas JSON.`
+	}
 
-	userPrompt := titleLabel + "\n\n" + descLabel + "\n\nRemember: respond only with JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
+	userPrompt := ""
+	switch lang {
+	case "en":
+		userPrompt = titleLabel + "\n\n" + descLabel + "\n\nRemember: respond only with JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
+	case "it":
+		userPrompt = titleLabel + "\n\n" + descLabel + "\n\nRicorda: rispondi solo con JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
+	default:
+		userPrompt = titleLabel + "\n\n" + descLabel + "\n\nMos harroni: përgjigjuni vetëm me JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
+	}
 
 	resp, err := h.callDeepSeek(systemPrompt, userPrompt, 1024)
 	if err != nil {
@@ -206,15 +221,19 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Build language names
-	langNames := map[string]string{"sq": "Albanian", "en": "English", "it": "Italian"}
-	sourceName := langNames[sourceLang]
-	if sourceName == "" {
-		sourceName = "Albanian"
+	systemPrompt := ""
+	userPrompt := ""
+	switch sourceLang {
+	case "en":
+		systemPrompt = `You are a precise translator for real estate listings. The user provides the TITLE and DESCRIPTION in English. Your job is to translate them into Albanian and Italian. Preserve the meaning but do NOT add new information. IMPORTANT: Reply ONLY with a valid JSON object with exactly these keys: "title_albanian", "description_albanian", "title_english", "description_english", "title_italian", "description_italian" (all strings). Do not include any other text before or after the JSON. Preserve line breaks in descriptions.`
+		userPrompt = fmt.Sprintf("Translate the following English listing into Albanian and Italian.\n\nTitle (English):\n%s\n\nDescription (English):\n%s\n\nRemember: respond only with JSON.", title, description)
+	case "it":
+		systemPrompt = `Sei un traduttore preciso per annunci immobiliari. L'utente fornisce il TITOLO e la DESCRIZIONE in Italiano. Il tuo compito è tradurli in Albanese e Inglese. Mantieni il significato ma NON aggiungere nuove informazioni. IMPORTANTE: Rispondi SOLO con un oggetto JSON valido con esattamente queste chiavi: "title_albanian", "description_albanian", "title_english", "description_english", "title_italian", "description_italian" (tutte stringhe). Non includere altro testo prima o dopo il JSON. Mantieni le interruzioni di riga nelle descrizioni.`
+		userPrompt = fmt.Sprintf("Traduci il seguente annuncio in Italiano in Albanese e Inglese.\n\nTitolo (Italiano):\n%s\n\nDescrizione (Italiano):\n%s\n\nRicorda: rispondi solo con JSON.", title, description)
+	default:
+		systemPrompt = `Ju jeni një përkthyes i saktë për listimet e pasurive të paluajtshme. Përdoruesi ofron TITULLIN dhe PËRSHKRIMIN në Shqip. Detyra juaj është t'i përktheni ato në Anglisht dhe Italianisht. Ruani kuptimin por MOS shtoni informacione të reja. E RËNDËSISHME: Përgjigjuni VETËM me një objekt JSON të vlefshëm me saktësisht këta çelësa: "title_albanian", "description_albanian", "title_english", "description_english", "title_italian", "description_italian" (të gjitha vargje). Mos përfshini asnjë tekst tjetër para ose pas JSON. Ruani ndarjet e rreshtave në përshkrime.`
+		userPrompt = fmt.Sprintf("Përktheni listimin e mëposhtëm në Shqip në Anglisht dhe Italianisht.\n\nTitulli (Shqip):\n%s\n\nPërshkrimi (Shqip):\n%s\n\nMos harroni: përgjigjuni vetëm me JSON.", title, description)
 	}
-
-	systemPrompt := fmt.Sprintf(`You are a precise translator for real estate listings. The user provides the TITLE and DESCRIPTION in %s. Your job is to translate them into the other two of these three languages: Albanian, English, Italian. Do NOT translate into %[1]s — just echo the original back for that language's keys. Preserve the meaning but do NOT add new information. IMPORTANT: Reply ONLY with a valid JSON object with exactly these keys: "title_albanian", "description_albanian", "title_english", "description_english", "title_italian", "description_italian" (all strings). Do not include any other text before or after the JSON. Preserve line breaks in descriptions.`, sourceName)
-
-	userPrompt := fmt.Sprintf("Translate the following %s listing into the other two languages.\n\nTitle (%s):\n%s\n\nDescription (%s):\n%s\n\nRemember: respond only with JSON.", sourceName, sourceName, title, sourceName, description)
 
 	resp, err := h.callDeepSeek(systemPrompt, userPrompt, 1024)
 	if err != nil {
