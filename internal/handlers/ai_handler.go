@@ -114,13 +114,36 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	titleLabel := "Original title:\n" + title
-	if title == "" {
-		titleLabel = "Original title: (not provided)"
-	}
-	descLabel := "Original description:\n" + description
-	if description == "" {
-		descLabel = "Original description: (not provided)"
+	titleLabel := ""
+	descLabel := ""
+	switch lang {
+	case "en":
+		titleLabel = "Original title:\n" + title
+		if title == "" {
+			titleLabel = "Original title: (not provided)"
+		}
+		descLabel = "Original description:\n" + description
+		if description == "" {
+			descLabel = "Original description: (not provided)"
+		}
+	case "it":
+		titleLabel = "Titolo originale:\n" + title
+		if title == "" {
+			titleLabel = "Titolo originale: (non fornito)"
+		}
+		descLabel = "Descrizione originale:\n" + description
+		if description == "" {
+			descLabel = "Descrizione originale: (non fornita)"
+		}
+	default:
+		titleLabel = "Titulli origjinal:\n" + title
+		if title == "" {
+			titleLabel = "Titulli origjinal: (nuk u dha)"
+		}
+		descLabel = "Përshkrimi origjinal:\n" + description
+		if description == "" {
+			descLabel = "Përshkrimi origjinal: (nuk u dha)"
+		}
 	}
 
 	systemPrompt := ""
