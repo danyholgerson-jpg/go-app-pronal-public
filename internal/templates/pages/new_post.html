@@ -703,8 +703,14 @@ function cpSuggest() {
   // Find the currently visible language tab
   var activeLang = 'sq';
   document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
-  var title = document.getElementById('cp-title').value.trim();
-  var desc = document.getElementById('cp-desc').value.trim();
+  // Read from the active tab's visible fields (primary tab uses base fields, others use lang-specific)
+  var isPrimary = (primaryLang === activeLang);
+  var titleField = isPrimary ? 'cp-title' : 'cp-title-' + activeLang;
+  var descField = isPrimary ? 'cp-desc' : 'cp-desc-' + activeLang;
+  var titleEl = document.getElementById(titleField);
+  var descEl = document.getElementById(descField);
+  var title = titleEl ? titleEl.value.trim() : '';
+  var desc = descEl ? descEl.value.trim() : '';
   var box = document.getElementById('cpSuggestBox-' + activeLang);
   var err = document.getElementById('cpSuggestErr-' + activeLang);
   var appBtn = document.getElementById('cpApplySuggestBtn');
@@ -742,15 +748,18 @@ function cpSuggest() {
 function cpApplySuggest() {
   var activeLang = 'sq';
   document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
+  var isPrimary = (primaryLang === activeLang);
+  var titleField = isPrimary ? 'cp-title' : 'cp-title-' + activeLang;
+  var descField = isPrimary ? 'cp-desc' : 'cp-desc-' + activeLang;
   var box = document.getElementById('cpSuggestBox-' + activeLang);
   if (box && box.textContent) {
     var txt = box.textContent;
     var titleMatch = txt.match(/\[Suggested title: ([^\]]+)\]/);
     if (titleMatch) {
-      document.getElementById('cp-title').value = titleMatch[1];
-      document.getElementById('cp-desc').value = txt.replace(/\n\n\[Suggested title: [^\]]+\]/, '');
+      var te = document.getElementById(titleField); if (te) te.value = titleMatch[1];
+      var de = document.getElementById(descField); if (de) de.value = txt.replace(/\n\n\[Suggested title: [^\]]+\]/, '');
     } else {
-      document.getElementById('cp-desc').value = txt;
+      var de = document.getElementById(descField); if (de) de.value = txt;
     }
   }
   document.getElementById('cpApplySuggestBtn').style.display = 'none';
@@ -758,10 +767,16 @@ function cpApplySuggest() {
 }
 
 function cpTranslate() {
-  var activeLang = 'sq';
-  document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
-  var title = document.getElementById('cp-title').value.trim();
-  var desc = document.getElementById('cp-desc').value.trim();
+  var srcLang = 'sq';
+  document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) srcLang = m[1]; } });
+  // Read from the active tab's visible fields for the source language
+  var isPrimary = (primaryLang === srcLang);
+  var titleField = isPrimary ? 'cp-title' : 'cp-title-' + srcLang;
+  var descField = isPrimary ? 'cp-desc' : 'cp-desc-' + srcLang;
+  var titleEl = document.getElementById(titleField);
+  var descEl = document.getElementById(descField);
+  var title = titleEl ? titleEl.value.trim() : '';
+  var desc = descEl ? descEl.value.trim() : '';
   var sqBox = document.getElementById('cpTransSqBox');
   var enBox = document.getElementById('cpTransEnBox');
   var itBox = document.getElementById('cpTransItBox');
@@ -769,7 +784,7 @@ function cpTranslate() {
   var enErr = document.getElementById('cpTransEnErr');
   var itErr = document.getElementById('cpTransItErr');
   var appBtn = document.getElementById('cpApplyTransBtn');
-  var loading = document.getElementById('cpTransLoading-' + activeLang);
+  var loading = document.getElementById('cpTransLoading-' + srcLang);
   sqBox.style.display = 'none'; enBox.style.display = 'none'; itBox.style.display = 'none';
   sqErr.style.display = 'none'; enErr.style.display = 'none'; itErr.style.display = 'none';
   appBtn.style.display = 'none'; loading.style.display = 'none';
@@ -780,7 +795,7 @@ function cpTranslate() {
   var fd = new URLSearchParams();
   fd.append('title', title);
   fd.append('description', desc);
-  fd.append('source_lang', primaryLang);
+  fd.append('source_lang', srcLang);
   fetch('/api/ai/translate', {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
@@ -792,19 +807,19 @@ function cpTranslate() {
     btn.disabled = false; btn.textContent = MSG.translateLabel;
     var gotAny = false;
     // Show each translation in its tab — skip the source language
-    if (primaryLang !== 'sq' && (resp.title_albanian || resp.description_albanian)) {
+    if (srcLang !== 'sq' && (resp.title_albanian || resp.description_albanian)) {
       sqBox.textContent = resp.description_albanian || '';
       sqBox.setAttribute('data-title', resp.title_albanian || '');
       sqBox.style.display = resp.description_albanian ? 'block' : 'none';
       gotAny = true;
     }
-    if (primaryLang !== 'en' && (resp.title_english || resp.description_english)) {
+    if (srcLang !== 'en' && (resp.title_english || resp.description_english)) {
       enBox.textContent = resp.description_english || '';
       enBox.setAttribute('data-title', resp.title_english || '');
       enBox.style.display = resp.description_english ? 'block' : 'none';
       gotAny = true;
     }
-    if (primaryLang !== 'it' && (resp.title_italian || resp.description_italian)) {
+    if (srcLang !== 'it' && (resp.title_italian || resp.description_italian)) {
       itBox.textContent = resp.description_italian || '';
       itBox.setAttribute('data-title', resp.title_italian || '');
       itBox.style.display = resp.description_italian ? 'block' : 'none';
@@ -812,6 +827,7 @@ function cpTranslate() {
     }
     if (gotAny) {
       appBtn.style.display = 'inline-flex';
+      appBtn.setAttribute('data-src-lang', srcLang);
     } else {
       enErr.textContent = resp.message || MSG.translationNotAvailable; enErr.style.display = 'block';
     }
@@ -823,6 +839,8 @@ function cpApplyTrans() {
   var sqB = document.getElementById('cpTransSqBox');
   var enB = document.getElementById('cpTransEnBox');
   var itB = document.getElementById('cpTransItBox');
+  var appBtn = document.getElementById('cpApplyTransBtn');
+  var srcLang = appBtn.getAttribute('data-src-lang') || primaryLang;
   // Helper: set a field's value, falling back to base field if lang-specific doesn't exist
   function setField(id, fallbackId, val) {
     if (!val) return;
@@ -830,20 +848,21 @@ function cpApplyTrans() {
     if (el) el.value = val;
   }
   // Write each translation to the correct field — skip the source language
-  if (primaryLang !== 'sq') {
+  if (srcLang !== 'sq') {
     setField('cp-desc-sq', 'cp-desc', sqB.textContent);
     setField('cp-title-sq', 'cp-title', sqB.getAttribute('data-title'));
   }
-  if (primaryLang !== 'en') {
+  if (srcLang !== 'en') {
     setField('cp-desc-en', 'cp-desc', enB.textContent);
     setField('cp-title-en', 'cp-title', enB.getAttribute('data-title'));
   }
-  if (primaryLang !== 'it') {
+  if (srcLang !== 'it') {
     setField('cp-desc-it', 'cp-desc', itB.textContent);
     setField('cp-title-it', 'cp-title', itB.getAttribute('data-title'));
   }
-  // Hide translation boxes and switch to the session language tab
+  // Hide translation boxes and button, switch to the session language tab
   sqB.style.display = 'none'; enB.style.display = 'none'; itB.style.display = 'none';
+  appBtn.style.display = 'none';
   var tab = document.querySelector('.cp-ltab[onclick*="' + currentLang + '"]');
   if (tab) cpSwitchLang(tab, currentLang);
 }
