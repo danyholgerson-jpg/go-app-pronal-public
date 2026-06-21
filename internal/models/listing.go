@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -566,6 +567,66 @@ func (m *ListingModel) SearchCards(ctx context.Context, filters map[string][]str
 
 	if listings == nil {
 		listings = []ListingCard{}
+	}
+
+	// Filter out rejected (banned) images from card listings
+	if len(listings) > 0 {
+		var listingIDs []string
+		idSet := make(map[int]bool)
+		for _, l := range listings {
+			if !idSet[l.ID] {
+				idSet[l.ID] = true
+				listingIDs = append(listingIDs, strconv.Itoa(l.ID))
+			}
+		}
+		if len(listingIDs) > 0 {
+			rejectedQuery := `SELECT listing_id, media_url FROM media_manager WHERE listing_id IN (` +
+				strings.Join(listingIDs, ",") + `) AND audit_status = 'rejected'`
+			rRows, rErr := m.DB.QueryContext(ctx, rejectedQuery)
+			if rErr == nil {
+				rejectedByListing := make(map[int][]string)
+				for rRows.Next() {
+					var lid int
+					var mu string
+					rRows.Scan(&lid, &mu)
+					if mu != "" {
+						rejPath := strings.Replace(mu, "media/img/original_img/", "", 1)
+						rejectedByListing[lid] = append(rejectedByListing[lid], rejPath)
+					}
+				}
+				rRows.Close()
+
+				if len(rejectedByListing) > 0 {
+					for i, l := range listings {
+						if rej, ok := rejectedByListing[l.ID]; ok && len(rej) > 0 && l.Images != nil && *l.Images != "" {
+							var imageList []string
+							if err := json.Unmarshal([]byte(*l.Images), &imageList); err == nil {
+								var filtered []string
+								for _, img := range imageList {
+									isRejected := false
+									for _, rp := range rej {
+										if img == rp {
+											isRejected = true
+											break
+										}
+									}
+									if !isRejected {
+										filtered = append(filtered, img)
+									}
+								}
+								if len(filtered) > 0 {
+									filteredJSON, _ := json.Marshal(filtered)
+									filteredStr := string(filteredJSON)
+									listings[i].Images = &filteredStr
+								} else {
+									listings[i].Images = nil
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 
 	return listings, total, nil
