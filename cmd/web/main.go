@@ -129,6 +129,17 @@ func main() {
 		AppURL:        cfg.AppURL,
 	}
 
+	payramHandler := &payment.PayRamHandler{
+		Client: payment.NewPayRamClient(
+			cfg.PayRamAPIKey,
+			cfg.PayRamBaseURL,
+		),
+		DB:            db,
+		UserModel:     userModel,
+		CreditService: creditService,
+		AppURL:        cfg.AppURL,
+	}
+
 	sudoAdminHandler := &handlers.SudoAdminHandler{
 		UserModel:          userModel,
 		EmailService:       emailService,
@@ -344,6 +355,14 @@ func main() {
 	r.Post("/payments/nexapay/webhook", nexapayHandler.HandleWebhook)
 	r.Get("/payments/nexapay/success", nexapayHandler.HandleSuccess)
 	r.Get("/payments/nexapay/cancel", nexapayHandler.HandleCancel)
+
+	// PayRam card-to-crypto payment routes (default gateway)
+	if cfg.PayRamEnabled {
+		r.With(middleware.RateLimitAPI).Post("/payments/payram/create", payramHandler.HandleCreate)
+		r.Get("/payments/payram/webhook", payramHandler.HandleWebhook)
+		r.Get("/payments/payram/success", payramHandler.HandleSuccess)
+		r.Get("/payments/payram/cancel", payramHandler.HandleCancel)
+	}
 
 	// Contact form
 	r.With(middleware.RateLimitContact).Post("/property/{id}/contact", contactHandler.HandleContactForm)

@@ -25,6 +25,8 @@ func CreditsPageData() map[string]any {
 		"Packages": Packages,
 
 		// Gateway visibility flags — read from .env at runtime
+		// PayRam is the default gateway
+		"PayRamEnabled":  os.Getenv("PAYRAM_ENABLED") == "true",
 		// STRIPE HIDDEN — re-enable by setting STRIPE_ENABLED=true in .env
 		"StripeEnabled":  os.Getenv("STRIPE_ENABLED") == "true",
 		"NexaPayEnabled": os.Getenv("NEXAPAY_ENABLED") == "true",

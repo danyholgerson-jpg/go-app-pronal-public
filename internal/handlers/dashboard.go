@@ -634,6 +634,8 @@ func (h *DashboardHandler) BalancePage(w http.ResponseWriter, r *http.Request) {
 		"Packages":            payData["Packages"],
 		"StripeEnabled":       payData["StripeEnabled"],
 		"NexaPayEnabled":      payData["NexaPayEnabled"],
+		"PayRamEnabled":       payData["PayRamEnabled"],
+		"PayRamSuccess":       r.URL.Query().Get("payram") == "success",
 	})
 }
 

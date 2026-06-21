@@ -34,6 +34,9 @@ type Config struct {
 	NexaPayAPIBase       string
 	NexaPaySettlementCur string
 	NexaPayWalletAddress string
+	PayRamAPIKey         string
+	PayRamBaseURL        string
+	PayRamEnabled        bool
 	NexaPayEnabled       bool
 	StripeEnabled        bool
 	SMTPEnabled          bool
@@ -67,6 +70,9 @@ func Load() *Config {
 		AppEnv:               getEnv("APP_ENV", "development"),
 		AppURL:               getEnv("APP_URL", ""),
 		PhpBaseURL:           getEnv("PHP_BASE_URL", "http://localhost:9090/pronal"),
+		PayRamAPIKey:         getEnv("PAYRAM_API_KEY", ""),
+		PayRamBaseURL:        getEnv("PAYRAM_BASE_URL", ""),
+		PayRamEnabled:        getEnv("PAYRAM_ENABLED", "true") == "true",   // DEFAULT TRUE — PayRam is the default gateway
 		NexaPayAPIKey:        getEnv("NEXAPAY_API_KEY", ""),
 		NexaPayWebhookSecret: getEnv("NEXAPAY_WEBHOOK_SECRET", ""),
 		NexaPayAPIBase:       getEnv("NEXAPAY_API_BASE", "https://nexapay.one/api/v1"),
