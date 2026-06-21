@@ -180,7 +180,7 @@ select.cp-fi{cursor:pointer}
         <div class="cp-lpanel{{if eq $.Lang "sq"}} on{{end}}" id="cp-lp-sq">
           <div class="cp-frow full" style="margin-bottom:10px">
             <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label>
-              {{if eq $.Lang "sq"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "sq")) (and (not $.IsEdit) (eq $.Lang "sq"))}}
               <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
               {{else}}
               <input type="text" name="title_albanian" id="cp-title-sq" class="cp-fi" maxlength="255" placeholder="Shqip (opsionale)" value="{{if $.IsEdit}}{{if $.Listing.TitleAlbanian}}{{$.Listing.TitleAlbanian}}{{end}}{{end}}" />
@@ -189,7 +189,7 @@ select.cp-fi{cursor:pointer}
           </div>
           <div class="cp-frow full">
             <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label>
-              {{if eq $.Lang "sq"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "sq")) (and (not $.IsEdit) (eq $.Lang "sq"))}}
               <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
               {{else}}
               <textarea name="description_albanian" id="cp-desc-sq" class="cp-fi" rows="4" placeholder="Shqip (opsionale)">{{if $.IsEdit}}{{if $.Listing.DescriptionAlbanian}}{{$.Listing.DescriptionAlbanian}}{{end}}{{end}}</textarea>
@@ -213,7 +213,7 @@ select.cp-fi{cursor:pointer}
         <div class="cp-lpanel{{if eq $.Lang "en"}} on{{end}}" id="cp-lp-en">
           <div class="cp-frow full" style="margin-bottom:10px">
             <div class="cp-fg"><label class="cp-fl">Title</label>
-              {{if eq $.Lang "en"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "en")) (and (not $.IsEdit) (eq $.Lang "en"))}}
               <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="e.g. Apartment in center" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
               {{else}}
               <input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" />
@@ -222,7 +222,7 @@ select.cp-fi{cursor:pointer}
           </div>
           <div class="cp-frow full">
             <div class="cp-fg"><label class="cp-fl">Description</label>
-              {{if eq $.Lang "en"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "en")) (and (not $.IsEdit) (eq $.Lang "en"))}}
               <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Describe your property...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
               {{else}}
               <textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea>
@@ -237,7 +237,7 @@ select.cp-fi{cursor:pointer}
         <div class="cp-lpanel{{if eq $.Lang "it"}} on{{end}}" id="cp-lp-it">
           <div class="cp-frow full" style="margin-bottom:10px">
             <div class="cp-fg"><label class="cp-fl">Titolo</label>
-              {{if eq $.Lang "it"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "it")) (and (not $.IsEdit) (eq $.Lang "it"))}}
               <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="es. Appartamento in centro" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
               {{else}}
               <input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" />
@@ -246,7 +246,7 @@ select.cp-fi{cursor:pointer}
           </div>
           <div class="cp-frow full">
             <div class="cp-fg"><label class="cp-fl">Descrizione</label>
-              {{if eq $.Lang "it"}}
+              {{if or (and $.IsEdit (eq $.Listing.PrimaryLang "it")) (and (not $.IsEdit) (eq $.Lang "it"))}}
               <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Descrivi la tua proprietà...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
               {{else}}
               <textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea>

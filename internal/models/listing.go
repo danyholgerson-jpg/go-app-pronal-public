@@ -315,7 +315,7 @@ func (m *ListingModel) BuildListingsQuery(filters map[string][]string, offset, l
 	} else if forMap {
 		columns = "l.id, l.price, l.lat, l.lng"
 	} else {
-		columns = `l.id, l.sys_id, l.title, l.title_english, l.title_italian,
+		columns = `l.id, l.sys_id, l.title, l.title_english, l.title_italian, l.title_albanian,
 			l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 			l.area, l.year_built, l.kati, l.address, l.city, l.county,
 			l.lat, l.lng, l.image, l.images, l.description,
