@@ -43,6 +43,8 @@ type SuggestResponse struct {
 // TranslateResponse mirrors the PHP translate_text.php JSON shape.
 type TranslateResponse struct {
 	Status             string `json:"status"`
+	TitleAlbanian      string `json:"title_albanian,omitempty"`
+	DescriptionAlbanian string `json:"description_albanian,omitempty"`
 	TitleEnglish       string `json:"title_english,omitempty"`
 	DescriptionEnglish string `json:"description_english,omitempty"`
 	TitleItalian       string `json:"title_italian,omitempty"`
@@ -117,7 +119,7 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		descLabel = "Original description: (not provided)"
 	}
 
-	systemPrompt := `You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing that may be in Albanian, English, or mixed. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`
+	systemPrompt := `You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing that may be in Albanian, English, Italian, or mixed. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Keep the text in whatever language(s) the input is already in — do NOT switch languages. Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`
 
 	userPrompt := titleLabel + "\n\n" + descLabel + "\n\nRemember: respond only with JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
 
@@ -176,20 +178,38 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	sourceLang := r.FormValue("source_lang")
+	if sourceLang == "" {
+		sourceLang = "sq" // backward compatibility
+	}
+
 	title := strings.TrimSpace(r.FormValue("title"))
 	description := strings.TrimSpace(r.FormValue("description"))
 
 	if title == "" && description == "" {
+		msg := "Please write a title and/or description first."
+		if sourceLang == "sq" {
+			msg = "Shkruani fillimisht titullin dhe/ose përshkrimin."
+		} else if sourceLang == "it" {
+			msg = "Scrivi prima un titolo e/o una descrizione."
+		}
 		json.NewEncoder(w).Encode(TranslateResponse{
 			Status:  "error",
-			Message: "Please write a title and/or description in Albanian first.",
+			Message: msg,
 		})
 		return
 	}
 
-	systemPrompt := `You are a precise translator for real estate listings. The user provides the TITLE and DESCRIPTION of a property listing in Albanian. Your job is to translate them into clear, natural English and into Italian, preserving the meaning but NOT adding new information. Do NOT try to rewrite or improve marketing style; just provide good, faithful translations. IMPORTANT: Reply ONLY with a valid JSON object with exactly these keys: "title_english", "description_english", "title_italian", "description_italian" (all strings). Do not include any other text before or after the JSON. Preserve line breaks in descriptions.`
+	// Build language names
+	langNames := map[string]string{"sq": "Albanian", "en": "English", "it": "Italian"}
+	sourceName := langNames[sourceLang]
+	if sourceName == "" {
+		sourceName = "Albanian"
+	}
 
-	userPrompt := "Translate the following Albanian listing into English and into Italian.\n\nTitle (Albanian):\n" + title + "\n\nDescription (Albanian):\n" + description + "\n\nRemember: respond only with JSON: {\"title_english\": \"...\", \"description_english\": \"...\", \"title_italian\": \"...\", \"description_italian\": \"...\"}"
+	systemPrompt := fmt.Sprintf(`You are a precise translator for real estate listings. The user provides the TITLE and DESCRIPTION in %s. Your job is to translate them into the other two of these three languages: Albanian, English, Italian. Do NOT translate into %[1]s — just echo the original back for that language's keys. Preserve the meaning but do NOT add new information. IMPORTANT: Reply ONLY with a valid JSON object with exactly these keys: "title_albanian", "description_albanian", "title_english", "description_english", "title_italian", "description_italian" (all strings). Do not include any other text before or after the JSON. Preserve line breaks in descriptions.`, sourceName)
+
+	userPrompt := fmt.Sprintf("Translate the following %s listing into the other two languages.\n\nTitle (%s):\n%s\n\nDescription (%s):\n%s\n\nRemember: respond only with JSON.", sourceName, sourceName, title, sourceName, description)
 
 	resp, err := h.callDeepSeek(systemPrompt, userPrompt, 1024)
 	if err != nil {
@@ -202,10 +222,12 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var result struct {
-		TitleEnglish       string `json:"title_english"`
-		DescriptionEnglish string `json:"description_english"`
-		TitleItalian       string `json:"title_italian"`
-		DescriptionItalian string `json:"description_italian"`
+		TitleAlbanian       string `json:"title_albanian"`
+		DescriptionAlbanian string `json:"description_albanian"`
+		TitleEnglish        string `json:"title_english"`
+		DescriptionEnglish  string `json:"description_english"`
+		TitleItalian        string `json:"title_italian"`
+		DescriptionItalian  string `json:"description_italian"`
 	}
 	if err := json.Unmarshal([]byte(resp), &result); err != nil {
 		slog.Error("ai translate: parse error", "error", err, "raw", resp)
@@ -217,11 +239,13 @@ func (h *AIHandler) Translate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(TranslateResponse{
-		Status:             "success",
-		TitleEnglish:       result.TitleEnglish,
-		DescriptionEnglish: result.DescriptionEnglish,
-		TitleItalian:       result.TitleItalian,
-		DescriptionItalian: result.DescriptionItalian,
+		Status:              "success",
+		TitleAlbanian:       result.TitleAlbanian,
+		DescriptionAlbanian: result.DescriptionAlbanian,
+		TitleEnglish:        result.TitleEnglish,
+		DescriptionEnglish:  result.DescriptionEnglish,
+		TitleItalian:        result.TitleItalian,
+		DescriptionItalian:  result.DescriptionItalian,
 	})
 }
 

@@ -1637,6 +1637,26 @@
             "sq": "Transfero",
             "it": "Trasferisci"
         },
+        "suggestButton": {
+            "en": "Suggest",
+            "sq": "Sugjero",
+            "it": "Suggerisci"
+        },
+        "applySuggestionButton": {
+            "en": "Apply suggestion",
+            "sq": "Apliko sugjerimin",
+            "it": "Applica suggerimento"
+        },
+        "translateButton": {
+            "en": "Translate",
+            "sq": "Përkthe",
+            "it": "Traduci"
+        },
+        "applyTranslationButton": {
+            "en": "Apply translation",
+            "sq": "Apliko përkthimin",
+            "it": "Applica traduzione"
+        },
         "createNewAgencyData": {
             "en": "Create New Agency Data",
             "sq": "Krijo të dhëna agjensie",

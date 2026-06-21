@@ -295,7 +295,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	listing := &models.Listing{
 		Title:              title,
 		TitleEnglish:       titleEng,
-		TitleItalian:       titleIta,
+		TitleItalian:       titleIta,  // update
 		Type:               propType,
 		OfferType:          offerType,
 		Price:              price,
@@ -319,6 +319,7 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		IsFeatured:         isFeatured,
 		IsNew:              true,
 		PendingCredits:     pendingCredits,
+		PrimaryLang:         r.FormValue("primary_lang"),
 		AuditImages:        true,
 		ListedBy:           &listedBy,
 		ResponsableID:      &uid,
@@ -775,20 +776,26 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	}
 
 	// Multi-language fields
-	var titleEng, titleIta *string
+	var titleEng, titleIta, titleAlb *string
 	if te := strings.TrimSpace(r.FormValue("title_english")); te != "" {
 		titleEng = &te
 	}
 	if ti := strings.TrimSpace(r.FormValue("title_italian")); ti != "" {
 		titleIta = &ti
 	}
+	if ta := strings.TrimSpace(r.FormValue("title_albanian")); ta != "" {
+		titleAlb = &ta
+	}
 
-	var descEng, descIta *string
+	var descEng, descIta, descAlb *string
 	if de := strings.TrimSpace(r.FormValue("description_english")); de != "" {
 		descEng = &de
 	}
 	if di := strings.TrimSpace(r.FormValue("description_italian")); di != "" {
 		descIta = &di
+	}
+	if da := strings.TrimSpace(r.FormValue("description_albanian")); da != "" {
+		descAlb = &da
 	}
 
 	// Features
@@ -922,7 +929,8 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 	listing := &models.Listing{
 		Title:              title,
 		TitleEnglish:       titleEng,
-		TitleItalian:       titleIta,
+		TitleItalian:       titleIta,  // update
+		TitleAlbanian:       titleAlb,
 		Type:               propType,
 		OfferType:          offerType,
 		Price:              price,
@@ -942,10 +950,12 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 		Description:        &content,
 		DescriptionEnglish: descEng,
 		DescriptionItalian: descIta,
+		DescriptionAlbanian: descAlb,
 		FeatureIDs:         featureIDsJSON,
 		IsFeatured:         isFeatured,
 		IsNew:              true,
 		PendingCredits:     pendingCredits,
+		PrimaryLang:         r.FormValue("primary_lang"),
 		AuditImages:        true,
 		ListedBy:           &listedBy,
 		ResponsableID:      &uid,
@@ -1084,7 +1094,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	var titleEng, titleIta *string
+	var titleEng, titleIta, titleAlb *string
 	if te := strings.TrimSpace(r.FormValue("title_english")); te != "" {
 		titleEng = &te
 	}
@@ -1092,7 +1102,7 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 		titleIta = &ti
 	}
 
-	var descEng, descIta *string
+	var descEng, descIta, descAlb *string
 	if de := strings.TrimSpace(r.FormValue("description_english")); de != "" {
 		descEng = &de
 	}
@@ -1262,8 +1272,10 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 	listing.Image = primaryImage
 	listing.Images = imagesJSON
 	listing.Description = &content
+	listing.TitleAlbanian = titleAlb
 	listing.DescriptionEnglish = descEng
 	listing.DescriptionItalian = descIta
+	listing.DescriptionAlbanian = descAlb
 	listing.FeatureIDs = featureIDsJSON
 	listing.IsFeatured = isFeatured
 	listing.ShowMobile = showMobile

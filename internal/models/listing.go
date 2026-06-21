@@ -37,6 +37,9 @@ type Listing struct {
 	Description            *string   `json:"description,omitempty"`
 	DescriptionEnglish     *string   `json:"description_english,omitempty"`
 	DescriptionItalian     *string   `json:"description_italian,omitempty"`
+	TitleAlbanian          *string   `json:"title_albanian,omitempty"`
+	DescriptionAlbanian    *string   `json:"description_albanian,omitempty"`
+	PrimaryLang            string    `json:"primary_lang"`
 	FeatureIDs             *string   `json:"feature_ids,omitempty"`
 	IsFeatured             bool      `json:"is_featured"`
 	IsNew                  bool      `json:"is_new"`
@@ -73,6 +76,8 @@ type ListingCard struct {
 	Title      string    `json:"title"`
 	TitleEnglish *string `json:"title_english,omitempty"`
 	TitleItalian *string `json:"title_italian,omitempty"`
+	TitleAlbanian *string `json:"title_albanian,omitempty"`
+	PrimaryLang   string  `json:"primary_lang"`
 	Type       string    `json:"type"`
 	OfferType  string    `json:"offer_type"`
 	Price      float64   `json:"price"`
@@ -365,7 +370,7 @@ func (m *ListingModel) Search(ctx context.Context, filters map[string][]string, 
 	for rows.Next() {
 		var l Listing
 		var titleEnglish, titleItalian, yearBuilt, kati, lat, lng, image, images sql.NullString
-		var description, descriptionEnglish, descriptionItalian, featureIDs sql.NullString
+		var description, descriptionEnglish, descriptionItalian, descriptionAlbanian, featureIDs sql.NullString
 		var listedBy, agent, responsable, validFrom, validUntil, subValidUntil, reasonNotAccepted sql.NullString
 		var responsableID sql.NullInt64
 
@@ -421,6 +426,9 @@ func (m *ListingModel) Search(ctx context.Context, filters map[string][]string, 
 		}
 		if descriptionItalian.Valid {
 			l.DescriptionItalian = &descriptionItalian.String
+		}
+		if descriptionAlbanian.Valid {
+			l.DescriptionAlbanian = &descriptionAlbanian.String
 		}
 		if featureIDs.Valid {
 			l.FeatureIDs = &featureIDs.String
@@ -683,7 +691,7 @@ func (m *ListingModel) GetMapPins(ctx context.Context, filters map[string][]stri
 
 // GetByID retrieves a single listing by its primary key.
 func (m *ListingModel) GetByID(ctx context.Context, id int) (*Listing, error) {
-	query := `SELECT l.id, l.sys_id, l.title, l.title_english, l.title_italian,
+	query := `SELECT l.id, l.sys_id, l.title, l.title_english, l.title_italian, l.title_albanian,
 		l.type, l.offer_type, l.price, l.currency, l.rooms, l.bathrooms,
 		l.area, l.year_built, l.kati, l.address, l.city, l.county,
 		l.lat, l.lng, l.image, l.images, l.description,
@@ -794,26 +802,26 @@ func (m *ListingModel) Create(ctx context.Context, l *Listing) (int, error) {
 	var id int
 	err := m.DB.QueryRowContext(ctx,
 		`INSERT INTO listings (
-			title, title_english, title_italian, type, offer_type, price, currency,
+			title, title_english, title_italian, title_albanian, type, offer_type, price, currency,
 			rooms, bathrooms, area, year_built, kati,
 			address, city, county, lat, lng,
-			image, images, description, description_english, description_italian,
+			image, images, description, description_english, description_italian, description_albanian,
 			feature_ids, is_featured, is_new, listed_by, responsable, responsable_id,
-			status, active, audit_images, show_mobile, pending_credits, created_at, updated_at
+			status, active, audit_images, show_mobile, pending_credits, primary_lang, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7,
-			$8, $9, $10, $11, $12,
-			$13, $14, $15, $16, $17,
-			$18, $19, $20, $21, $22,
-			$23, $24, $25, $26, $27, $28,
-			$29, $30, $31, $32, $33, NOW(), NOW()
+			$1, $2, $3, $4, $5, $6, $7, $8,
+			$9, $10, $11, $12, $13,
+			$14, $15, $16, $17, $18,
+			$19, $20, $21, $22, $23, $24,
+			$25, $26, $27, $28, $29, $30,
+			$31, $32, $33, $34, $35, $36, NOW(), NOW()
 		) RETURNING id`,
-		l.Title, l.TitleEnglish, l.TitleItalian, l.Type, l.OfferType, l.Price, l.Currency,
+		l.Title, l.TitleEnglish, l.TitleItalian, l.TitleAlbanian, l.Type, l.OfferType, l.Price, l.Currency,
 		l.Rooms, l.Bathrooms, l.Area, l.YearBuilt, l.Kati,
 		l.Address, l.City, l.County, l.Lat, l.Lng,
-		l.Image, l.Images, l.Description, l.DescriptionEnglish, l.DescriptionItalian,
+		l.Image, l.Images, l.Description, l.DescriptionEnglish, l.DescriptionItalian, l.DescriptionAlbanian,
 		l.FeatureIDs, l.IsFeatured, l.IsNew, l.ListedBy, l.Responsable, l.ResponsableID,
-		l.Status, l.Active, l.AuditImages, l.ShowMobile, l.PendingCredits,
+		l.Status, l.Active, l.AuditImages, l.ShowMobile, l.PendingCredits, l.PrimaryLang,
 	).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("create listing: %w", err)
@@ -829,22 +837,22 @@ func (m *ListingModel) Update(ctx context.Context, l *Listing) error {
 			rooms = $6, bathrooms = $7, area = $8, address = $9,
 			city = $10, county = $11, lat = $12, lng = $13,
 			image = $14, images = $15, description = $16,
-			title_english = $17, title_italian = $18,
-			description_english = $19, description_italian = $20,
-			year_built = $21, kati = $22, feature_ids = $23,
-			is_featured = $24, show_mobile = $25,
-			status = $26, pending_credits = $27,
+			title_english = $17, title_italian = $18, title_albanian = $19,
+			description_english = $20, description_italian = $21, description_albanian = $22,
+			year_built = $23, kati = $24, feature_ids = $25,
+			is_featured = $26, show_mobile = $27,
+			status = $28, pending_credits = $29, primary_lang = $30,
 			updated_at = NOW()
-		 WHERE id = $28`,
+		 WHERE id = $31`,
 		l.Title, l.Type, l.OfferType, l.Price, l.Currency,
 		l.Rooms, l.Bathrooms, l.Area, l.Address,
 		l.City, l.County, l.Lat, l.Lng,
 		l.Image, l.Images, l.Description,
-		l.TitleEnglish, l.TitleItalian,
-		l.DescriptionEnglish, l.DescriptionItalian,
+		l.TitleEnglish, l.TitleItalian, l.TitleAlbanian,
+		l.DescriptionEnglish, l.DescriptionItalian, l.DescriptionAlbanian,
 		l.YearBuilt, l.Kati, l.FeatureIDs,
 		l.IsFeatured, l.ShowMobile,
-		l.Status, l.PendingCredits,
+		l.Status, l.PendingCredits, l.PrimaryLang,
 		l.ID,
 	)
 	if err != nil {

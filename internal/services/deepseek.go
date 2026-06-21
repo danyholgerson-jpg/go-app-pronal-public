@@ -146,11 +146,19 @@ If the content is inappropriate, set pass to false and provide a clear reason in
 	return result.Pass, result.Reason, nil
 }
 
-// TranslateContent translates a listing title and description from Albanian
-// to English and Italian. Returns the translated versions.
-func (s *DeepSeekService) TranslateContent(title, description string) (titleEn, descEn, titleIt, descIt string, err error) {
-	systemPrompt := `You are a translator for a real estate platform called PronaAL.
-Translate the given real estate listing title and description from Albanian to English and Italian.
+// TranslateContent translates a listing title and description from the
+// source language to the other two supported languages (Albanian, English, Italian).
+func (s *DeepSeekService) TranslateContent(title, description, sourceLang string) (titleEn, descEn, titleIt, descIt string, err error) {
+	langName := "Albanian"
+	if sourceLang == "en" {
+		langName = "English"
+	} else if sourceLang == "it" {
+		langName = "Italian"
+	}
+
+	systemPrompt := fmt.Sprintf(`You are a translator for a real estate platform called PronaAL.
+Translate the given real estate listing title and description from %s to the other two languages (Albanian, English, Italian).
+Do NOT translate into %[1]s — just echo the original for that language.
 Keep the translations natural and appropriate for a real estate context.
 
 Respond ONLY with a JSON object in this exact format (no markdown, no backticks):
@@ -162,7 +170,7 @@ Respond ONLY with a JSON object in this exact format (no markdown, no backticks)
 }
 
 If the input is already in English, translate to Albanian and Italian.
-If the input is already in Italian, translate to Albanian and English.`
+If the input is already in Italian, translate to Albanian and English.`, langName)
 
 	userPrompt := fmt.Sprintf("Title: %s\n\nDescription: %s", title, description)
 

@@ -143,6 +143,8 @@ func (r *Runner) RunPendingReview() {
 
 	rows, err := r.DB.QueryContext(context.Background(),
 		`SELECT id, title, description, title_english, description_english,
+			title_italian, description_italian,
+			title_albanian, description_albanian, primary_lang,
 			responsable_id, pending_credits FROM listings
 		 WHERE status = 'pending' AND active = true
 		 ORDER BY id ASC LIMIT 50`,
@@ -159,15 +161,20 @@ func (r *Runner) RunPendingReview() {
 		Description       string
 		TitleEnglish      string
 		DescriptionEnglish string
+		TitleItalian      string
+		DescriptionItalian string
+		TitleAlbanian     string
+		DescriptionAlbanian string
+		PrimaryLang       string
 		ResponsableID     int
 		PendingCredits    int
 	}
 	var items []pendingItem
 	for rows.Next() {
 		var item pendingItem
-		var desc, titleEn, descEn sql.NullString
+		var desc, titleEn, descEn, titleIta, descIta, titleAlb, descAlb sql.NullString
 		var respID sql.NullInt64
-		if err := rows.Scan(&item.ID, &item.Title, &desc, &titleEn, &descEn, &respID, &item.PendingCredits); err != nil {
+		if err := rows.Scan(&item.ID, &item.Title, &desc, &titleEn, &descEn, &titleIta, &descIta, &titleAlb, &descAlb, &item.PrimaryLang, &respID, &item.PendingCredits); err != nil {
 			slog.Error("cron: PendingReview: scan error", "error", err)
 			continue
 		}
@@ -179,6 +186,18 @@ func (r *Runner) RunPendingReview() {
 		}
 		if descEn.Valid {
 			item.DescriptionEnglish = descEn.String
+		}
+		if titleIta.Valid {
+			item.TitleItalian = titleIta.String
+		}
+		if descIta.Valid {
+			item.DescriptionItalian = descIta.String
+		}
+		if titleAlb.Valid {
+			item.TitleAlbanian = titleAlb.String
+		}
+		if descAlb.Valid {
+			item.DescriptionAlbanian = descAlb.String
 		}
 		if respID.Valid {
 			item.ResponsableID = int(respID.Int64)
@@ -243,12 +262,24 @@ func (r *Runner) RunPendingReview() {
 			continue
 		}
 
-		// Step 2: Translate content only if english fields are empty (matches PHP)
-		needTranslation := item.TitleEnglish == "" && item.DescriptionEnglish == ""
+		// Step 2: Translate content based on primary language
+		needTranslation := false
+		var translateSrc string
+		switch item.PrimaryLang {
+		case "en":
+			needTranslation = item.TitleAlbanian == "" || item.TitleItalian == ""
+			translateSrc = "en"
+		case "it":
+			needTranslation = item.TitleAlbanian == "" || item.TitleEnglish == ""
+			translateSrc = "it"
+		default: // "sq" or empty
+			needTranslation = item.TitleEnglish == "" && item.DescriptionEnglish == ""
+			translateSrc = "sq"
+		}
 		var titleEn, descEn, titleIt, descIt string
 		if needTranslation {
 			var tErr error
-			titleEn, descEn, titleIt, descIt, tErr = r.DeepSeek.TranslateContent(item.Title, item.Description)
+			titleEn, descEn, titleIt, descIt, tErr = r.DeepSeek.TranslateContent(item.Title, item.Description, translateSrc)
 			if tErr != nil {
 				slog.Error("cron: PendingReview: translation error", "listing_id", item.ID, "error", tErr)
 				// Continue without translation — just accept (PHP also continues)
@@ -266,12 +297,14 @@ func (r *Runner) RunPendingReview() {
 				description_english = COALESCE(NULLIF($2, ''), description_english),
 				title_italian = COALESCE(NULLIF($3, ''), title_italian),
 				description_italian = COALESCE(NULLIF($4, ''), description_italian),
-				valid_from = $5,
-				valid_until = $6,
-				subscription_valid_until = $6,
+				title_albanian = COALESCE(NULLIF($5, ''), title_albanian),
+				description_albanian = COALESCE(NULLIF($6, ''), description_albanian),
+				valid_from = $7,
+				valid_until = $8,
+				subscription_valid_until = $8,
 				updated_at = NOW()
-			 WHERE id = $7`,
-			titleEn, descEn, titleIt, descIt, validFrom, validUntil, item.ID,
+			 WHERE id = $9`,
+			titleEn, descEn, titleIt, descIt, "", "", validFrom, validUntil, item.ID,
 		)
 		if updateErr != nil {
 			slog.Error("cron: PendingReview: accept update error", "listing_id", item.ID, "error", updateErr)

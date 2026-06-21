@@ -118,6 +118,7 @@ select.cp-fi{cursor:pointer}
 
 <form method="POST" action="{{if .IsEdit}}/api/posts/update-simple{{else}}/api/posts/create-simple{{end}}" enctype="multipart/form-data" id="cpForm" onsubmit="return cpSubmitForm(this)">
 {{if .IsEdit}}<input type="hidden" name="id" value="{{.Listing.ID}}" />{{end}}
+<input type="hidden" name="primary_lang" value="{{$.Lang}}" />
 
 {{if .IsEdit}}
 <!-- Post identity banner -->
@@ -162,41 +163,34 @@ select.cp-fi{cursor:pointer}
         <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
         <div class="cp-ch-title">Lloji i ofertës</div>
       </div>
-      <div class="cp-bd">
-        <div class="cp-tags">
-          <div class="cp-tag{{if not .IsEdit}} on{{end}}{{if .IsEdit}}{{if eq .Listing.OfferType "sale"}} on{{end}}{{end}}" data-val="sale" onclick="cpPickTag(this,'offer-type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Shitje</div>
-          <div class="cp-tag{{if .IsEdit}}{{if eq .Listing.OfferType "rent"}} on{{end}}{{end}}" data-val="rent" onclick="cpPickTag(this,'offer-type');cpUpdateSummary()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Qira</div>
-        </div>
-        <input type="hidden" name="offer_type" id="cp-offer-type" value="{{if .IsEdit}}{{.Listing.OfferType}}{{else}}sale{{end}}" />
-      </div>
-    </div>
-
-    <!-- Title & Description -->
-    <div class="cp-card">
-      <div class="cp-ch">
-        <div class="cp-ch-ico"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
-        <div class="cp-ch-title">Titulli &amp; Përshkrimi</div>
-        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="btn-outline btn-sm" id="cpSuggestBtn" onclick="cpSuggest()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Sugjero</button>
-          <button type="button" class="btn-outline btn-sm" id="cpApplySuggestBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplySuggest()">Apliko sugjerimin</button>
-          <button type="button" class="btn-outline btn-sm" id="cpTransBtn" onclick="cpTranslate()"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 2a10 10 0 1 0 10 10h-10V2z"/><path d="M2 12h10V2"/></svg>Përkthe</button>
-          <button type="button" class="btn-outline btn-sm" id="cpApplyTransBtn" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);border-color:var(--s-active-bg)" onclick="cpApplyTrans()">Apliko përkthimin</button>
-        </div>
-      </div>
-      <div class="cp-bd">
+            <div class="cp-bd">
         <div class="cp-ltabs">
-          <div class="cp-ltab on" onclick="cpSwitchLang(this,'sq')">Shqip</div>
-          <div class="cp-ltab" onclick="cpSwitchLang(this,'en')">English</div>
-          <div class="cp-ltab" onclick="cpSwitchLang(this,'it')">Italiano</div>
+          <div class="cp-ltab{{if eq $.Lang "sq"}} on{{end}}" onclick="cpSwitchLang(this,'sq')">Shqip</div>
+          <div class="cp-ltab{{if eq $.Lang "en"}} on{{end}}" onclick="cpSwitchLang(this,'en')">English</div>
+          <div class="cp-ltab{{if eq $.Lang "it"}} on{{end}}" onclick="cpSwitchLang(this,'it')">Italiano</div>
         </div>
 
-        <div class="cp-lpanel on" id="cp-lp-sq">
+        {{/* sq panel */}}
+        <div class="cp-lpanel{{if eq $.Lang "sq"}} on{{end}}" id="cp-lp-sq">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label><input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Titulli <span class="req">*</span></label>
+              {{if eq $.Lang "sq"}}
+              <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="p.sh. Apartament në qender" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
+              {{else}}
+              <input type="text" name="title_albanian" id="cp-title-sq" class="cp-fi" maxlength="255" placeholder="Shqip (opsionale)" value="{{if $.IsEdit}}{{if $.Listing.TitleAlbanian}}{{$.Listing.TitleAlbanian}}{{end}}{{end}}" />
+              {{end}}
+            </div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label><textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Përshkrimi <span class="req">*</span></label>
+              {{if eq $.Lang "sq"}}
+              <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Përshkruani pronën tuaj...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
+              {{else}}
+              <textarea name="description_albanian" id="cp-desc-sq" class="cp-fi" rows="4" placeholder="Shqip (opsionale)">{{if $.IsEdit}}{{if $.Listing.DescriptionAlbanian}}{{$.Listing.DescriptionAlbanian}}{{end}}{{end}}</textarea>
+              {{end}}
+            </div>
           </div>
+          {{if eq $.Lang "sq"}}
           <div id="cpSuggestLoading" style="display:none;padding:8px 0;text-align:center;">
             <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
             <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
@@ -208,30 +202,58 @@ select.cp-fi{cursor:pointer}
           <style>@keyframes cp-spin{to{transform:rotate(360deg)}}</style>
           <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          {{end}}
         </div>
 
-        <div class="cp-lpanel" id="cp-lp-en">
+        {{/* en panel */}}
+        <div class="cp-lpanel{{if eq $.Lang "en"}} on{{end}}" id="cp-lp-en">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Title</label><input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Title</label>
+              {{if eq $.Lang "en"}}
+              <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="e.g. Apartment in center" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
+              {{else}}
+              <input type="text" name="title_english" id="cp-title-en" class="cp-fi" maxlength="255" placeholder="Leave empty for auto-translation" value="{{if $.IsEdit}}{{if $.Listing.TitleEnglish}}{{$.Listing.TitleEnglish}}{{end}}{{end}}" />
+              {{end}}
+            </div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Description</label><textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Description</label>
+              {{if eq $.Lang "en"}}
+              <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Describe your property...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
+              {{else}}
+              <textarea name="description_english" id="cp-desc-en" class="cp-fi" rows="4" placeholder="Leave empty for auto-translation">{{if $.IsEdit}}{{if $.Listing.DescriptionEnglish}}{{$.Listing.DescriptionEnglish}}{{end}}{{end}}</textarea>
+              {{end}}
+            </div>
           </div>
           <div id="cpTransEnBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransEnErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
 
-        <div class="cp-lpanel" id="cp-lp-it">
+        {{/* it panel */}}
+        <div class="cp-lpanel{{if eq $.Lang "it"}} on{{end}}" id="cp-lp-it">
           <div class="cp-frow full" style="margin-bottom:10px">
-            <div class="cp-fg"><label class="cp-fl">Titolo</label><input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" /></div>
+            <div class="cp-fg"><label class="cp-fl">Titolo</label>
+              {{if eq $.Lang "it"}}
+              <input type="text" name="title" id="cp-title" class="cp-fi" required maxlength="255" placeholder="es. Appartamento in centro" value="{{if $.IsEdit}}{{$.Listing.Title}}{{end}}" />
+              {{else}}
+              <input type="text" name="title_italian" id="cp-title-it" class="cp-fi" maxlength="255" placeholder="Lascia vuoto per traduzione automatica" value="{{if $.IsEdit}}{{if $.Listing.TitleItalian}}{{$.Listing.TitleItalian}}{{end}}{{end}}" />
+              {{end}}
+            </div>
           </div>
           <div class="cp-frow full">
-            <div class="cp-fg"><label class="cp-fl">Descrizione</label><textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea></div>
+            <div class="cp-fg"><label class="cp-fl">Descrizione</label>
+              {{if eq $.Lang "it"}}
+              <textarea name="description" id="cp-desc" class="cp-fi" required rows="4" placeholder="Descrivi la tua proprietà...">{{if $.IsEdit}}{{$.Listing.Description}}{{end}}</textarea>
+              {{else}}
+              <textarea name="description_italian" id="cp-desc-it" class="cp-fi" rows="4" placeholder="Lascia vuoto per traduzione automatica">{{if $.IsEdit}}{{if $.Listing.DescriptionItalian}}{{$.Listing.DescriptionItalian}}{{end}}{{end}}</textarea>
+              {{end}}
+            </div>
           </div>
           <div id="cpTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransItErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
         </div>
       </div>
+
     </div>
 
     <!-- Property details -->
@@ -447,6 +469,7 @@ var MSG = {
   suggestedTitle: 'Titulli i sugjeruar',
   pendingReview: 'Duke pritur rishikim'
 };
+var currentLang = '{{$.Lang}}'; // sq, en, or it — used by cpTranslate/cpApplyTrans
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function escapeHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -707,6 +730,7 @@ function cpTranslate() {
   var fd = new URLSearchParams();
   fd.append('title', title);
   fd.append('description', desc);
+  fd.append('source_lang', currentLang);
   fetch('/api/ai/translate', {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
@@ -716,17 +740,48 @@ function cpTranslate() {
   .then(function(resp) {
     loading.style.display = 'none';
     btn.disabled = false; btn.textContent = MSG.translateLabel;
-    if (resp.title_english || resp.description_english || resp.title_italian) {
-      var txt = '';
-      if (resp.title_english) txt += 'EN Title: ' + resp.title_english + '\n';
-      if (resp.description_english) txt += 'EN: ' + resp.description_english + '\n\n';
-      if (resp.title_italian) txt += 'IT Title: ' + resp.title_italian + '\n';
-      if (resp.description_italian) txt += 'IT: ' + resp.description_italian;
-      enBox.textContent = resp.description_english || ''; enBox.style.display = resp.description_english ? 'block' : 'none';
-      itBox.textContent = resp.description_italian || ''; itBox.style.display = resp.description_italian ? 'block' : 'none';
-      // Store titles for apply
-      enBox.setAttribute('data-title', resp.title_english || '');
-      itBox.setAttribute('data-title', resp.title_italian || '');
+    var gotAny = false;
+    // Fill boxes dynamically based on source language
+    var boxes = [];
+    if (currentLang === 'sq') {
+      if (resp.title_english || resp.description_english) {
+        enBox.textContent = resp.description_english || ''; enBox.style.display = resp.description_english ? 'block' : 'none';
+        enBox.setAttribute('data-title', resp.title_english || '');
+        gotAny = true;
+      }
+      if (resp.title_italian || resp.description_italian) {
+        itBox.textContent = resp.description_italian || ''; itBox.style.display = resp.description_italian ? 'block' : 'none';
+        itBox.setAttribute('data-title', resp.title_italian || '');
+        gotAny = true;
+      }
+    } else if (currentLang === 'en') {
+      // Source is English — fill SQ and IT boxes
+      var sqBox = document.getElementById('cpTransEnBox'); // reuse enBox for sq since only en panel has a trans box
+      // Actually we need sq-specific boxes — but let's reuse enBox for sq display and itBox for it
+      if (resp.title_albanian || resp.description_albanian) {
+        enBox.textContent = resp.description_albanian || ''; enBox.style.display = resp.description_albanian ? 'block' : 'none';
+        enBox.setAttribute('data-title', resp.title_albanian || '');
+        gotAny = true;
+      }
+      if (resp.title_italian || resp.description_italian) {
+        itBox.textContent = resp.description_italian || ''; itBox.style.display = resp.description_italian ? 'block' : 'none';
+        itBox.setAttribute('data-title', resp.title_italian || '');
+        gotAny = true;
+      }
+    } else if (currentLang === 'it') {
+      // Source is Italian — fill SQ and EN boxes
+      if (resp.title_albanian || resp.description_albanian) {
+        enBox.textContent = resp.description_albanian || ''; enBox.style.display = resp.description_albanian ? 'block' : 'none';
+        enBox.setAttribute('data-title', resp.title_albanian || '');
+        gotAny = true;
+      }
+      if (resp.title_english || resp.description_english) {
+        itBox.textContent = resp.description_english || ''; itBox.style.display = resp.description_english ? 'block' : 'none';
+        itBox.setAttribute('data-title', resp.title_english || '');
+        gotAny = true;
+      }
+    }
+    if (gotAny) {
       appBtn.style.display = 'inline-flex';
     } else {
       enErr.textContent = resp.message || MSG.translationNotAvailable; enErr.style.display = 'block';
@@ -738,15 +793,28 @@ function cpTranslate() {
 function cpApplyTrans() {
   var enB = document.getElementById('cpTransEnBox');
   var itB = document.getElementById('cpTransItBox');
-  if (enB.textContent) { document.getElementById('cp-desc-en').value = enB.textContent; }
-  if (enB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = enB.getAttribute('data-title'); }
-  if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
-  if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
-  document.getElementById('cpApplyTransBtn').style.display = 'none';
+  if (currentLang === 'sq') {
+    if (enB.textContent) { document.getElementById('cp-desc-en').value = enB.textContent; }
+    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = enB.getAttribute('data-title'); }
+    if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
+    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
+  } else if (currentLang === 'en') {
+    // enBox holds Albanian translation, itBox holds Italian
+    if (enB.textContent) { document.getElementById('cp-desc-sq').value = enB.textContent; }
+    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-sq').value = enB.getAttribute('data-title'); }
+    if (itB.textContent) { document.getElementById('cp-desc-it').value = itB.textContent; }
+    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-it').value = itB.getAttribute('data-title'); }
+  } else if (currentLang === 'it') {
+    // enBox holds Albanian translation, itBox holds English
+    if (enB.textContent) { document.getElementById('cp-desc-sq').value = enB.textContent; }
+    if (enB.getAttribute('data-title')) { document.getElementById('cp-title-sq').value = enB.getAttribute('data-title'); }
+    if (itB.textContent) { document.getElementById('cp-desc-en').value = itB.textContent; }
+    if (itB.getAttribute('data-title')) { document.getElementById('cp-title-en').value = itB.getAttribute('data-title'); }
+  }
+  // Hide translation boxes and switch to primary tab
   enB.style.display = 'none'; itB.style.display = 'none';
-  // Switch to English tab to show the user the translation was applied
-  var enTab = document.querySelector('.cp-ltab[onclick*="\'en\'"]');
-  if (enTab) cpSwitchLang(enTab, 'en');
+  var tab = document.querySelector('.cp-ltab[onclick*="' + currentLang + '"]');
+  if (tab) cpSwitchLang(tab, currentLang);
 }
 
 // Accumulate files for submission
