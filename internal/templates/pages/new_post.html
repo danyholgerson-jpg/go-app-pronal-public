@@ -196,10 +196,18 @@ select.cp-fi{cursor:pointer}
               {{end}}
             </div>
           </div>
-          <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
-          <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          <div id="cpSuggestBox-sq" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpSuggestErr-sq" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
           <div id="cpTransSqBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransSqErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          <div id="cpSuggestLoading-sq" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
+          </div>
+          <div id="cpTransLoading-sq" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+          </div>
         </div>
 
         {{/* en panel */}}
@@ -224,6 +232,16 @@ select.cp-fi{cursor:pointer}
           </div>
           <div id="cpTransEnBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransEnErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          <div id="cpSuggestBox-en" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpSuggestErr-en" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          <div id="cpSuggestLoading-en" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
+          </div>
+          <div id="cpTransLoading-en" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+          </div>
         </div>
 
         {{/* it panel */}}
@@ -248,19 +266,18 @@ select.cp-fi{cursor:pointer}
           </div>
           <div id="cpTransItBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
           <div id="cpTransItErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
-        </div>
-        <!-- Shared AI loading spinners and suggestion output (outside tab panels so always visible) -->
-        <div id="cpSuggestLoading" style="display:none;padding:8px 0;text-align:center;">
-          <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
-          <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
-        </div>
-        <div id="cpTransLoading" style="display:none;padding:8px 0;text-align:center;">
-          <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
-          <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+          <div id="cpSuggestBox-it" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
+          <div id="cpSuggestErr-it" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
+          <div id="cpSuggestLoading-it" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke marrë sugjerimin nga AI...</span>
+          </div>
+          <div id="cpTransLoading-it" style="display:none;padding:8px 0;text-align:center;">
+            <span style="display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--brand);border-radius:50%;animation:cp-spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>
+            <span style="font-size:13px;color:var(--text-muted);">Duke përkthyer nga AI...</span>
+          </div>
         </div>
         <style>@keyframes cp-spin{to{transform:rotate(360deg)}}</style>
-        <div id="cpSuggestBox" style="display:none;background:var(--s-active-bg);color:var(--s-active-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;white-space:pre-wrap;"></div>
-        <div id="cpSuggestErr" style="display:none;background:var(--s-pending-bg);color:var(--s-pending-t);padding:10px 14px;border-radius:8px;font-size:13px;margin-top:6px;"></div>
       </div>
     </div>
 
@@ -683,12 +700,15 @@ var cpDescs = {
 };
 
 function cpSuggest() {
+  // Find the currently visible language tab
+  var activeLang = 'sq';
+  document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
   var title = document.getElementById('cp-title').value.trim();
   var desc = document.getElementById('cp-desc').value.trim();
-  var box = document.getElementById('cpSuggestBox');
-  var err = document.getElementById('cpSuggestErr');
+  var box = document.getElementById('cpSuggestBox-' + activeLang);
+  var err = document.getElementById('cpSuggestErr-' + activeLang);
   var appBtn = document.getElementById('cpApplySuggestBtn');
-  var loading = document.getElementById('cpSuggestLoading');
+  var loading = document.getElementById('cpSuggestLoading-' + activeLang);
   box.style.display = 'none'; err.style.display = 'none'; appBtn.style.display = 'none'; loading.style.display = 'none';
   if (!title && !desc) { err.textContent = MSG.writeTitleOrDesc; err.style.display = 'block'; return; }
   var btn = document.getElementById('cpSuggestBtn');
@@ -720,7 +740,9 @@ function cpSuggest() {
 }
 
 function cpApplySuggest() {
-  var box = document.getElementById('cpSuggestBox');
+  var activeLang = 'sq';
+  document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
+  var box = document.getElementById('cpSuggestBox-' + activeLang);
   if (box && box.textContent) {
     var txt = box.textContent;
     var titleMatch = txt.match(/\[Suggested title: ([^\]]+)\]/);
@@ -736,6 +758,8 @@ function cpApplySuggest() {
 }
 
 function cpTranslate() {
+  var activeLang = 'sq';
+  document.querySelectorAll('.cp-lpanel').forEach(function(p) { if (p.classList.contains('on')) { var m = p.id.match(/cp-lp-(.+)/); if (m) activeLang = m[1]; } });
   var title = document.getElementById('cp-title').value.trim();
   var desc = document.getElementById('cp-desc').value.trim();
   var sqBox = document.getElementById('cpTransSqBox');
@@ -745,7 +769,7 @@ function cpTranslate() {
   var enErr = document.getElementById('cpTransEnErr');
   var itErr = document.getElementById('cpTransItErr');
   var appBtn = document.getElementById('cpApplyTransBtn');
-  var loading = document.getElementById('cpTransLoading');
+  var loading = document.getElementById('cpTransLoading-' + activeLang);
   sqBox.style.display = 'none'; enBox.style.display = 'none'; itBox.style.display = 'none';
   sqErr.style.display = 'none'; enErr.style.display = 'none'; itErr.style.display = 'none';
   appBtn.style.display = 'none'; loading.style.display = 'none';
