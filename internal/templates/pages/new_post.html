@@ -511,6 +511,7 @@ var MSG = {
 };
 var currentLang = '{{$.Lang}}'; // sq, en, or it — used by cpSwitchLang for tab UI
 var primaryLang = '{{if $.IsEdit}}{{$.Listing.PrimaryLang}}{{else}}{{$.Lang}}{{end}}'; // source language for translate/suggest
+cpRefreshLabels(currentLang);
 function getCSRF() { return typeof getCSRFToken === 'function' ? getCSRFToken() : ''; }
 function escapeHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -558,6 +559,20 @@ function cpSwitchLang(el, lang) {
   el.classList.add('on');
   document.querySelectorAll('.cp-lpanel').forEach(function(p) { p.classList.remove('on'); });
   document.getElementById('cp-lp-' + lang).classList.add('on');
+  cpRefreshLabels(lang);
+}
+
+function cpRefreshLabels(lang) {
+  var labels = {
+    sq: {suggest:'Sugjero',applySuggest:'Apliko sugjerimin',translate:'Përkthe',applyTrans:'Apliko përkthimin'},
+    en: {suggest:'Suggest',applySuggest:'Apply suggestion',translate:'Translate',applyTrans:'Apply translation'},
+    it: {suggest:'Suggerisci',applySuggest:'Applica suggerimento',translate:'Traduci',applyTrans:'Applica traduzione'}
+  };
+  var l = labels[lang] || labels.sq;
+  var sb = document.getElementById('cpSuggestBtn'); if (sb) sb.textContent = l.suggest;
+  var ab = document.getElementById('cpApplySuggestBtn'); if (ab) ab.textContent = l.applySuggest;
+  var tb = document.getElementById('cpTransBtn'); if (tb) tb.textContent = l.translate;
+  var atb = document.getElementById('cpApplyTransBtn'); if (atb) atb.textContent = l.applyTrans;
 }
 
 function cpToggleChar(el) {
