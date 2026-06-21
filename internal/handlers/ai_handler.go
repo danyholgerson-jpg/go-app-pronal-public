@@ -101,6 +101,11 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 
 	title := strings.TrimSpace(r.FormValue("title"))
 	description := strings.TrimSpace(r.FormValue("description"))
+	lang := strings.TrimSpace(r.FormValue("lang"))
+	if lang == "" {
+		lang = "sq"
+	}
+	langName := map[string]string{"sq": "Albanian", "en": "English", "it": "Italian"}[lang]
 
 	if title == "" && description == "" {
 		json.NewEncoder(w).Encode(SuggestResponse{
@@ -119,7 +124,7 @@ func (h *AIHandler) Suggest(w http.ResponseWriter, r *http.Request) {
 		descLabel = "Original description: (not provided)"
 	}
 
-	systemPrompt := `You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing that may be in Albanian, English, Italian, or mixed. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Keep the text in whatever language(s) the input is already in — do NOT switch languages. Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`
+	systemPrompt := fmt.Sprintf(`You are an expert real estate copywriter for the Albanian market. The user provides a TITLE and DESCRIPTION of a property listing in %s. Your job is to improve the text — make the title more attractive and descriptive, and improve the description to be more compelling while keeping it factual and accurate. Preserve all factual information (price, rooms, area, location, features). Keep the text in %s ONLY — do NOT switch languages. Reply ONLY with a valid JSON object with exactly these keys: "improved_title" and "improved_description" (both strings). Do not include any other text before or after the JSON.`, langName, langName)
 
 	userPrompt := titleLabel + "\n\n" + descLabel + "\n\nRemember: respond only with JSON: {\"improved_title\": \"...\", \"improved_description\": \"...\"}"
 

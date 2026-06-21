@@ -723,6 +723,7 @@ function cpSuggest() {
   var fd = new URLSearchParams();
   fd.append('title', title);
   fd.append('description', desc);
+  fd.append('lang', activeLang);
   fetch('/api/ai/suggest', {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': getCSRF()},
