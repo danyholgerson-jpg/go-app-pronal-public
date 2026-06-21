@@ -98,6 +98,10 @@ select.cp-fi{cursor:pointer}
 .cp-co-title{font-size:15px;font-weight:700;color:var(--text-primary)}
 .cp-co-close{background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0;line-height:1}
 .cp-co-close:hover{color:var(--text-primary)}
+.cp-primary-radio{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 0;font-size:10px;color:var(--text-muted);cursor:pointer;border-top:1px solid var(--border);background:var(--bg)}
+.cp-primary-radio input[type="radio"]{width:12px;height:12px;margin:0;cursor:pointer;accent-color:var(--brand)}
+.cp-primary-radio span{line-height:1}
+.cp-primary-radio input:checked + span{color:var(--brand);font-weight:600}
 .cp-co-body{padding:18px}
 .cp-co-label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:6px}
 .cp-co-select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-primary);font-size:13px;font-family:inherit;outline:none}
@@ -321,9 +325,10 @@ select.cp-fi{cursor:pointer}
         </div>
         <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
         <div class="cp-img-preview" id="cp-img-preview">
-          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /></div>{{end}}{{end}}
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.Listing.Image $img}}checked{{end}} onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
         </div>
         <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
+        <input type="hidden" name="primary_image" id="cp-primary-img" value="{{if $.IsEdit}}{{$.Listing.Image}}{{end}}" />
       </div>
     </div>
 
@@ -746,6 +751,7 @@ window.cpFiles = [];
 function cpPreviewImages(input) {
   if (!input.files || !input.files.length) return;
   var existing = document.querySelectorAll('#cp-img-preview .cp-img-thumb').length;
+  var firstNew = true;
   Array.from(input.files).forEach(function(file) {
     if (existing + window.cpFiles.length >= 10) {
       cpShowToast(MSG.max10Images, true);
@@ -756,7 +762,16 @@ function cpPreviewImages(input) {
     reader.onload = function(e) {
       var div = cpCreateThumb(e.target.result, file.name);
       document.getElementById('cp-img-preview').appendChild(div);
-      cpThumbRefreshBadges(document.getElementById('cp-img-preview'));
+      // Auto-select first new upload as primary if no primary set yet
+      var primaryInput = document.getElementById('cp-primary-img');
+      if (firstNew && (!primaryInput.value || primaryInput.value === '')) {
+        firstNew = false;
+        var radio = div.querySelector('input[type="radio"]');
+        if (radio) {
+          radio.checked = true;
+          cpSetPrimary(file.name);
+        }
+      }
     };
     reader.readAsDataURL(file);
   });
@@ -858,15 +873,42 @@ function cpSubmitForm(form) {
     cpAddDragListeners(el);
     cpAddDeleteBtn(el);
   });
-  cpThumbRefreshBadges(preview);
+  // Auto-select radio matching the current primary image
+  var primaryVal = document.getElementById('cp-primary-img');
+  if (primaryVal && primaryVal.value) {
+    preview.querySelectorAll('.cp-img-thumb input[type="radio"]').forEach(function(r) {
+      if (r.value === primaryVal.value) {
+        r.checked = true;
+      }
+    });
+  }
 })();
+
+function cpSetPrimary(filename) {
+  document.getElementById('cp-primary-img').value = filename;
+  // Update badge to match selected primary
+  var preview = document.getElementById('cp-img-preview');
+  if (!preview) return;
+  preview.querySelectorAll('.cp-img-thumb .cp-primary-badge').forEach(function(b) { b.remove(); });
+  preview.querySelectorAll('.cp-img-thumb').forEach(function(t) {
+    if (t.getAttribute('data-filename') === filename) {
+      var badge = document.createElement('span');
+      badge.className = 'cp-primary-badge';
+      badge.textContent = MSG.primaryLabel;
+      badge.style.cssText = 'position:absolute;top:2px;left:2px;background:var(--brand);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;z-index:5;';
+      t.appendChild(badge);
+    }
+  });
+}
 
 function cpCreateThumb(src, filename) {
   var div = document.createElement('div');
   div.className = 'cp-img-thumb';
   div.setAttribute('draggable', 'true');
-  div.style.cssText = 'position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
-  div.innerHTML = '<img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" />';
+  div.setAttribute('data-filename', filename);
+  div.style.cssText = 'position:relative;width:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
+  div.innerHTML = '<div style="width:72px;height:72px;overflow:hidden;"><img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" /></div>';
+  div.innerHTML += '<label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="' + filename + '" onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label>';
   cpAddDeleteBtn(div);
   cpAddDragListeners(div);
   return div;
@@ -889,9 +931,13 @@ function cpAddDeleteBtn(div) {
         arr.push(filename);
         hidden.value = JSON.stringify(arr);
       }
+      // If deleted image was primary, clear primary selection
+      var primaryInput = document.getElementById('cp-primary-img');
+      if (primaryInput && primaryInput.value === filename) {
+        primaryInput.value = '';
+      }
     }
     parent.parentNode.removeChild(parent);
-    cpThumbRefreshBadges(document.getElementById('cp-img-preview'));
   };
   div.appendChild(del);
 }

@@ -287,6 +287,19 @@ func (h *ListingsHandler) PropertyDetail(w http.ResponseWriter, r *http.Request)
 				}
 			}
 			imageList = filtered
+			// If primary image is rejected, auto-fallback to first approved image
+			if listing.Image != nil && *listing.Image != "" {
+				isRejectedPrimary := false
+				for _, rp := range rejectedPaths {
+					if *listing.Image == rp {
+						isRejectedPrimary = true
+						break
+					}
+				}
+				if isRejectedPrimary && len(imageList) > 0 {
+					listing.Image = &imageList[0]
+				}
+			}
 		}
 	}
 	if imageList == nil {

@@ -228,8 +228,25 @@ func (h *DashboardHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	var primaryImage *string
 	if len(paths) > 0 {
-		p := paths[0]
-		primaryImage = &p
+		// Use user-selected primary image if available and valid
+		formPrimary := ""
+		if r.MultipartForm != nil {
+			formPrimary = r.FormValue("primary_image")
+		}
+		found := false
+		if formPrimary != "" {
+			for _, p := range paths {
+				if p == formPrimary {
+					primaryImage = &p
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			p := paths[0]
+			primaryImage = &p
+		}
 	}
 
 	listedBy := "owner"
@@ -585,8 +602,25 @@ func (h *DashboardHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 
 	var primaryImage *string
 	if len(keptImages) > 0 {
-		p := keptImages[0]
-		primaryImage = &p
+		// Use user-selected primary image if available and valid
+		formPrimary := ""
+		if r.MultipartForm != nil {
+			formPrimary = r.FormValue("primary_image")
+		}
+		found := false
+		if formPrimary != "" {
+			for _, p := range keptImages {
+				if p == formPrimary {
+					primaryImage = &p
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			p := keptImages[0]
+			primaryImage = &p
+		}
 	}
 
 	listing.Title = title
@@ -848,8 +882,25 @@ func (h *DashboardHandler) CreatePostSimple(w http.ResponseWriter, r *http.Reque
 
 	var primaryImage *string
 	if len(paths) > 0 {
-		p := paths[0]
-		primaryImage = &p
+		// Use user-selected primary image if available and valid
+		formPrimary := ""
+		if r.MultipartForm != nil {
+			formPrimary = r.FormValue("primary_image")
+		}
+		found := false
+		if formPrimary != "" {
+			for _, p := range paths {
+				if p == formPrimary {
+					primaryImage = &p
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			p := paths[0]
+			primaryImage = &p
+		}
 	}
 
 	listedBy := "owner"
@@ -1172,8 +1223,25 @@ func (h *DashboardHandler) UpdatePostSimple(w http.ResponseWriter, r *http.Reque
 
 	var primaryImage *string
 	if len(keptImages) > 0 {
-		p := keptImages[0]
-		primaryImage = &p
+		// Use user-selected primary image if available and valid
+		formPrimary := ""
+		if r.MultipartForm != nil {
+			formPrimary = r.FormValue("primary_image")
+		}
+		found := false
+		if formPrimary != "" {
+			for _, p := range keptImages {
+				if p == formPrimary {
+					primaryImage = &p
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			p := keptImages[0]
+			primaryImage = &p
+		}
 	}
 
 	listing.Title = title

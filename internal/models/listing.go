@@ -618,6 +618,19 @@ func (m *ListingModel) SearchCards(ctx context.Context, filters map[string][]str
 									filteredJSON, _ := json.Marshal(filtered)
 									filteredStr := string(filteredJSON)
 									listings[i].Images = &filteredStr
+									// If primary image is rejected, auto-fallback to first approved image
+									if l.Image != nil && *l.Image != "" {
+										isRejectedPrimary := false
+										for _, rp := range rej {
+											if *l.Image == rp {
+												isRejectedPrimary = true
+												break
+											}
+										}
+										if isRejectedPrimary && len(filtered) > 0 {
+											listings[i].Image = &filtered[0]
+										}
+									}
 								} else {
 									listings[i].Images = nil
 								}
