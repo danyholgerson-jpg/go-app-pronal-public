@@ -139,8 +139,8 @@ func (h *PayRamHandler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 func (h *PayRamHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
-	// Verify API key header — reject unauthenticated webhooks
-	incomingKey := r.Header.Get("X-API-Key")
+	// Verify API key header — match PayRam's own convention (sends "API-Key", not "X-API-Key")
+	incomingKey := r.Header.Get("API-Key")
 	if incomingKey == "" || h.APIKey == "" || incomingKey != h.APIKey {
 		slog.Warn("payram webhook: invalid or missing API key", "remote", r.RemoteAddr)
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
