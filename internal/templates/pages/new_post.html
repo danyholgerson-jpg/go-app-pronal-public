@@ -66,7 +66,8 @@ select.cp-fi{cursor:pointer}
 .cp-uz-title{font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:3px}
 .cp-uz-sub{font-size:11px;color:var(--text-muted)}
 .cp-img-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.cp-img-thumb{width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--border);position:relative}
+.cp-img-thumb{width:64px;border-radius:8px;overflow:hidden;border:1px solid var(--border);position:relative}
+.cp-img-thumb .cp-thumb-img{width:64px;height:64px;overflow:hidden}
 .cp-img-thumb img{width:100%;height:100%;object-fit:cover}
 
 .cp-map{height:360px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px}
@@ -98,9 +99,10 @@ select.cp-fi{cursor:pointer}
 .cp-co-title{font-size:15px;font-weight:700;color:var(--text-primary)}
 .cp-co-close{background:none;border:none;font-size:22px;color:var(--text-muted);cursor:pointer;padding:0;line-height:1}
 .cp-co-close:hover{color:var(--text-primary)}
-.cp-primary-radio{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 0;font-size:10px;color:var(--text-muted);cursor:pointer;border-top:1px solid var(--border);background:var(--bg)}
-.cp-primary-radio input[type="radio"]{width:12px;height:12px;margin:0;cursor:pointer;accent-color:var(--brand)}
-.cp-primary-radio span{line-height:1}
+.cp-primary-radio{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 0;font-size:10px;color:var(--text-muted);cursor:pointer;border-top:1px solid var(--border);background:var(--bg);transition:background 0.15s}
+.cp-primary-radio:hover{background:var(--brand-10)}
+.cp-primary-radio input[type="radio"]{width:14px;height:14px;margin:0;cursor:pointer;accent-color:var(--brand)}
+.cp-primary-radio span{line-height:1;font-size:10px}
 .cp-primary-radio input:checked + span{color:var(--brand);font-weight:600}
 .cp-co-body{padding:18px}
 .cp-co-label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:6px}
@@ -325,7 +327,7 @@ select.cp-fi{cursor:pointer}
         </div>
         <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
         <div class="cp-img-preview" id="cp-img-preview">
-          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.PrimaryImage $img}}checked{{end}} onclick="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><div class="cp-thumb-img"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /></div><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.PrimaryImage $img}}checked{{end}} onclick="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
         </div>
         <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
         <input type="hidden" name="primary_image" id="cp-primary-img" value="{{if $.IsEdit}}{{$.PrimaryImage}}{{end}}" />
@@ -909,8 +911,8 @@ function cpCreateThumb(src, filename) {
   div.className = 'cp-img-thumb';
   div.setAttribute('draggable', 'true');
   div.setAttribute('data-filename', filename);
-  div.style.cssText = 'position:relative;width:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
-  div.innerHTML = '<div style="width:72px;height:72px;overflow:hidden;"><img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" /></div>';
+  div.style.cssText = 'position:relative;width:64px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
+  div.innerHTML = '<div class="cp-thumb-img"><img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" /></div>';
   div.innerHTML += '<label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="' + filename + '" onclick="cpSetPrimary(this.value)" /><span>Kryesor</span></label>';
   cpAddDeleteBtn(div);
   cpAddDragListeners(div);
