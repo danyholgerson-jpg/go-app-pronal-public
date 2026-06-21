@@ -325,7 +325,7 @@ select.cp-fi{cursor:pointer}
         </div>
         <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
         <div class="cp-img-preview" id="cp-img-preview">
-          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.PrimaryImage $img}}checked{{end}} onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.PrimaryImage $img}}checked{{end}} onclick="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
         </div>
         <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
         <input type="hidden" name="primary_image" id="cp-primary-img" value="{{if $.IsEdit}}{{$.PrimaryImage}}{{end}}" />
@@ -875,12 +875,13 @@ function cpSubmitForm(form) {
     cpAddDragListeners(el);
     cpAddDeleteBtn(el);
   });
-  // Auto-select radio matching the current primary image
+  // Auto-select radio matching the current primary image and show badge
   var primaryVal = document.getElementById('cp-primary-img');
   if (primaryVal && primaryVal.value) {
     preview.querySelectorAll('.cp-img-thumb input[type="radio"]').forEach(function(r) {
       if (r.value === primaryVal.value) {
         r.checked = true;
+        cpSetPrimary(primaryVal.value);
       }
     });
   }
@@ -910,7 +911,7 @@ function cpCreateThumb(src, filename) {
   div.setAttribute('data-filename', filename);
   div.style.cssText = 'position:relative;width:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:grab;user-select:none;';
   div.innerHTML = '<div style="width:72px;height:72px;overflow:hidden;"><img src="' + src + '" style="width:100%;height:100%;object-fit:cover;pointer-events:none;" /></div>';
-  div.innerHTML += '<label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="' + filename + '" onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label>';
+  div.innerHTML += '<label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="' + filename + '" onclick="cpSetPrimary(this.value)" /><span>Kryesor</span></label>';
   cpAddDeleteBtn(div);
   cpAddDragListeners(div);
   return div;
