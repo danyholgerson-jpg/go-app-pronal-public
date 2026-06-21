@@ -74,6 +74,10 @@
 <div id="payment-error" style="display:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-top:16px;font-size:13px;"></div>
 
 <script>
+function getCSRF() {
+  return typeof getCSRFToken === 'function' ? getCSRFToken() : '';
+}
+
 var MSG = {
   processing: '{{t "messages" "processing" .Lang}}',
   genericError: '{{t "messages" "genericError" .Lang}}',
@@ -244,9 +248,8 @@ function buyCreditsStripe(packageId) {
           hint.textContent = users.length + ' përdorues u gjetën';
           users.forEach(function(u) {
             var opt = document.createElement('option');
-            var name = (u.first_name || '') + ' ' + (u.last_name || '');
             opt.value = u.email;
-            opt.label = u.email + (name.trim() ? ' — ' + name.trim() : '');
+            opt.label = u.email;
             datalist.appendChild(opt);
           });
         })
