@@ -325,10 +325,10 @@ select.cp-fi{cursor:pointer}
         </div>
         <input type="file" id="cp-media" name="media[]" multiple accept="image/jpeg,image/png,image/gif" style="display:none" onchange="cpPreviewImages(this)" />
         <div class="cp-img-preview" id="cp-img-preview">
-          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.Listing.Image $img}}checked{{end}} onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
+          {{if $.IsEdit}}{{range $i, $img := $.EditImages}}<div class="cp-img-thumb" data-filename="{{$img}}"><img src="/media/img/thumb/{{$img}}" onerror="this.onerror=null;this.src='/media/img/medium_img/{{$img}}'" alt="" /><label class="cp-primary-radio"><input type="radio" name="cp-primary-select" value="{{$img}}" {{if eq $.PrimaryImage $img}}checked{{end}} onchange="cpSetPrimary(this.value)" /><span>Kryesor</span></label></div>{{end}}{{end}}
         </div>
         <input type="hidden" name="removed_images" id="cp-removed-imgs" value="" />
-        <input type="hidden" name="primary_image" id="cp-primary-img" value="{{if $.IsEdit}}{{$.Listing.Image}}{{end}}" />
+        <input type="hidden" name="primary_image" id="cp-primary-img" value="{{if $.IsEdit}}{{$.PrimaryImage}}{{end}}" />
       </div>
     </div>
 
@@ -397,6 +397,8 @@ select.cp-fi{cursor:pointer}
 </form>
 
 <script>
+// HERMES-DEBUG: script loaded
+console.log('new_post script loaded');
 var MSG = {
   saving: "{{t "messages" "saving" $.Lang}}",
   sending: "{{t "messages" "sending" $.Lang}}",

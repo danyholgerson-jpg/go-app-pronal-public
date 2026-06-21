@@ -1627,6 +1627,7 @@ func (h *DashboardHandler) EditPostPage(w http.ResponseWriter, r *http.Request) 
 		"Listing":          listing,
 		"Features":         features,
 		"IsEdit":           true,
+		"PrimaryImage":     derefStr(listing.Image),
 		"SelectedFeatures": featureMap,
 		"EditImages":       editImages,
 		"EditLat": func() string {
